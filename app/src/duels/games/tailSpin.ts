@@ -66,13 +66,18 @@ export const tailSpin: DuelDef = {
         ctx.save(); boil(ctx, 7, 640, 390, 0.5);
         paperRect(ctx, OX - 18, OY - 18, BW + 36, BH + 36, "night", 13, true, { rim: 0, ink: 3, lift: 12 });
         frameStrips(ctx, OX - 18, OY - 18, BW + 36, BH + 36, 13);
-        paperRect(ctx, OX, OY, BW, BH, "night", 17, false, { ink: 3, jag: 2, texScale: 0.9 });
-        ctx.fillStyle = "rgba(243,230,207,0.035)"; ctx.fillRect(OX, OY, BW, BH);
-        // chalk grid
-        ctx.strokeStyle = "rgba(243,230,207,0.1)"; ctx.lineWidth = 1.5; ctx.beginPath();
+        // the floor: an asphalt sheet ruled like graph paper, fine cells and a bolder line every four
+        paperRect(ctx, OX, OY, BW, BH, "road", 17, false, { ink: 3, jag: 2, grain: 0.2 });
+        ctx.strokeStyle = "rgba(243,230,207,0.07)"; ctx.lineWidth = 1; ctx.beginPath();
+        for (let x = 1; x < COLS; x++) { ctx.moveTo(OX + x * CELL, OY + 3); ctx.lineTo(OX + x * CELL, OY + BH - 3); }
+        for (let y = 1; y < ROWS; y++) { ctx.moveTo(OX + 3, OY + y * CELL); ctx.lineTo(OX + BW - 3, OY + y * CELL); }
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(243,230,207,0.22)"; ctx.lineWidth = 2; ctx.beginPath();
         for (let x = 4; x < COLS; x += 4) { ctx.moveTo(OX + x * CELL, OY + 3); ctx.lineTo(OX + x * CELL, OY + BH - 3); }
         for (let y = 4; y < ROWS; y += 4) { ctx.moveTo(OX + 3, OY + y * CELL); ctx.lineTo(OX + BW - 3, OY + y * CELL); }
         ctx.stroke();
+        // a cream border line inset from the edge, like a painted arena boundary
+        ctx.strokeStyle = C.cream; ctx.lineWidth = 4; ctx.strokeRect(OX + 6, OY + 6, BW - 12, BH - 12);
         tape(ctx, OX + 30, OY - 8, 110, -0.35, "a");
         tape(ctx, OX + BW - 30, OY + BH + 8, 110, -0.35, "b");
         ctx.restore();

@@ -1,7 +1,7 @@
 import { DuelDef, PadState } from "../types";
 const pad = (o: Partial<PadState> = {}): PadState => ({ up: false, down: false, left: false, right: false, action: false, actionHit: false, anyHit: false, ...o });
 
-import { C, PLAYER, boil, frameStrips, label, paperRect, playerToken, ropeStroke, table, tape, token } from "../draw";
+import { C, PLAYER, boil, faceOf, frameStrips, label, paperRect, playerToken, ropeStroke, sticker, table, tape, token } from "../draw";
 
 // Rhythm tug of war. Pull on the beat to gain ground; off-beat pulls slip. Mashing loses.
 const BEAT = 0.5, WINDOW = 0.13, GAIN = 0.075, SLIP = 0.04;
@@ -53,9 +53,12 @@ export const tugLine: DuelDef = {
         ctx.globalAlpha = 0.35 + beatK * 0.65;
         token(ctx, 640, 200, 30 + beatK * 18, beatK > 0.7 ? "#fff6ea" : "kraft", undefined, 4); // neutral: the beat belongs to both
         ctx.restore();
-        label(ctx, "pull on the beat: Space or Enter", 640, 274, 18, "cream", C.ink, { font: "type", rot: -0.015, seed: 8 });
+        // the rivals dig in either side, behind the strip
+        sticker(ctx, faceOf(0).src, 300, 352, 250, -0.06);
+        sticker(ctx, faceOf(1).src, 980, 352, 250, 0.06);
         ctx.save(); boil(ctx, 31, 640, 430, 0.6);
         paperRect(ctx, 120, 330, 1040, 200, "night", 31, true, { rim: 0, ink: 3, lift: 12 });
+        paperRect(ctx, 140, 348, 1000, 164, "kraft", 35, false, { ink: 3, jag: 2, grain: 0.25 });
         frameStrips(ctx, 120, 330, 1040, 200, 31);
         // win lines: strips of each player's paper
         paperRect(ctx, 326, 338, 14, 184, PLAYER[0].paper, 32, true, { rim: 3, ink: 2.5, lift: 4, jag: 2 });

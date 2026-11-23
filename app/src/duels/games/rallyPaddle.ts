@@ -76,7 +76,7 @@ export const rallyPaddle: DuelDef = {
         ctx.save(); boil(ctx, 11, 640, 400, 0.6);
         paperRect(ctx, F.x - 24, F.y - 24, F.w + 48, F.h + 48, "night", 11, true, { rim: 0, ink: 3, lift: 12 });
         frameStrips(ctx, F.x - 24, F.y - 24, F.w + 48, F.h + 48, 11);
-        paperRect(ctx, F.x, F.y, F.w, F.h, "#1d1d1d", 5, false, { ink: 3, jag: 2.5, grain: 0.35 });
+        paperRect(ctx, F.x, F.y, F.w, F.h, "kraft", 5, false, { ink: 3, jag: 2.5, grain: 0.25 }); // a kraft table, cream lines
         // white table lines, cut from cream paper
         ctx.strokeStyle = C.cream; ctx.lineWidth = 6;
         ctx.strokeRect(F.x + 12, F.y + 12, F.w - 24, F.h - 24);
