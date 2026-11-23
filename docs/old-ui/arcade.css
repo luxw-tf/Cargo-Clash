@@ -1,0 +1,177 @@
+/* ================= The arcade: the landing is the claw machine ================= */
+.arcade { position: relative; height: calc(100svh - 64px); min-height: 480px; overflow: hidden; background: #0a0912; isolation: isolate; }
+
+/* ---------- outside: the machine under a stage light ---------- */
+.ar-out {
+  position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center;
+  padding: 0 clamp(20px, 5vw, 80px); gap: clamp(16px, 3vw, 48px);
+  transition: transform 1s cubic-bezier(.7, 0, .2, 1), opacity 400ms 650ms;
+}
+.arcade.in .ar-out { opacity: 0; pointer-events: none; }
+.ar-room { position: absolute; inset: -20px; z-index: -2; background: url(/art/bg/arcade-room.webp) center / cover; filter: brightness(.5); }
+.ar-spot { position: absolute; z-index: -1; left: 50%; width: 50%; top: 0; bottom: 0; pointer-events: none; }
+.ar-spot span {
+  position: absolute; inset: 0; transform-origin: 50% 0;
+  background: linear-gradient(to bottom, rgb(255 236 200 / .32), rgb(255 222 170 / .1) 70%, transparent);
+  clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); animation: sway 8s ease-in-out infinite alternate;
+}
+@keyframes sway { from { rotate: -1.6deg; } to { rotate: 1.6deg; } }
+.ar-copy { display: grid; gap: 18px; justify-items: start; max-width: 520px; }
+.ar-h { margin: 0; display: grid; gap: 10px; justify-items: start; }
+.ar-tag { padding: .18em .45em .12em; font-family: var(--display); font-weight: 800; font-stretch: 78%; text-transform: uppercase; font-size: clamp(28px, 3.4vw, 48px); line-height: 1; transform: rotate(-2.5deg); }
+.ar-big { padding: .1em .3em .06em; font-family: var(--display); font-weight: 800; font-stretch: 76%; text-transform: uppercase; font-size: clamp(56px, 8vw, 124px); line-height: .9; transform: rotate(1deg); }
+.ar-line { margin: 0; max-width: 36ch; font-size: clamp(16px, 1.4vw, 19px); line-height: 1.5; font-weight: 600; }
+.ar-ctas { display: flex; gap: 14px; flex-wrap: wrap; }
+.ar-machine { justify-self: center; height: min(86%, 760px); aspect-ratio: 1086 / 1448; padding: 0; border: 0; background: none; cursor: zoom-in; animation: idle 4s ease-in-out infinite; }
+.ar-machine img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 26px 30px rgb(0 0 0 / .6)); }
+.ar-machine:hover { scale: 1.015; }
+@keyframes idle { 50% { translate: 0 -6px; } }
+.ar-scroll { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; margin: 0; font-family: var(--type); font-size: 15px; color: var(--dim); }
+.ar-scroll::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; rotate: 45deg; translate: 0 -3px; animation: nudge 1.4s ease-in-out infinite; }
+@keyframes nudge { 50% { translate: 0 2px; } }
+.arcade.entering .ar-copy, .arcade.entering .ar-scroll { opacity: 0; transition: opacity 250ms; }
+
+/* ---------- inside: the screen is the glass ---------- */
+.ar-in { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; opacity: 0; pointer-events: none; transition: opacity 500ms; }
+.arcade.in .ar-in { opacity: 1; pointer-events: auto; }
+.ar-glass {
+  position: relative; overflow: hidden; cursor: crosshair; touch-action: pan-y;
+  background: radial-gradient(ellipse 60% 80% at 50% 0, #1f2245, #11132a 55%, #0b0c1c);
+  border: 14px solid transparent; border-image: url(/art/tex/kraft.jpg) 30 round; border-bottom: 0;
+}
+.ar-light { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to bottom, rgb(255 238 205 / .2), transparent 75%); clip-path: polygon(38% 0, 62% 0, 92% 100%, 8% 100%); animation: sway 9s ease-in-out infinite alternate; transform-origin: 50% 0; }
+.ar-mote { position: absolute; left: calc(20% + var(--x) * .6); top: var(--y); width: 3px; height: 3px; border-radius: 50%; background: rgb(255 240 210 / .7); animation: mote var(--d) ease-in-out infinite; animation-delay: var(--o); pointer-events: none; }
+@keyframes mote { 0%, 100% { translate: 0 0; opacity: .1; } 50% { translate: 16px -40px; opacity: .8; } }
+.ar-reflect { position: absolute; inset: 0; pointer-events: none; z-index: 6;
+  background: linear-gradient(115deg, transparent 20%, rgb(255 255 255 / .07) 21%, rgb(255 255 255 / .02) 28%, transparent 29%), linear-gradient(115deg, transparent 62%, rgb(255 255 255 / .05) 63%, transparent 66%);
+  background-size: 200% 100%; animation: glint 10s ease-in-out infinite; }
+@keyframes glint { 50% { background-position: 25% 0; } }
+
+.ar-rail { position: absolute; left: 0; right: 0; top: 14px; height: 14px; z-index: 3; background: #a9a293 url(/art/tex/corrugated.jpg) center / 260px; box-shadow: 0 3px 0 #08091a; }
+.ar-carriage { position: absolute; left: -22px; top: -6px; width: 44px; height: 26px; border-radius: 6px; background: var(--orange) url(/art/tex/orange.jpg) center / 200px; box-shadow: inset 0 0 0 3px #08091a; }
+.ar-cord { position: absolute; left: -3px; top: 0; width: 6px; z-index: 2; background: #b48a55 url(/art/tex/corrugated.jpg) center / 50px; box-shadow: inset 0 0 0 1.5px #5b4026; }
+.ar-claw { position: absolute; left: 0; top: 0; z-index: 4; --a: 0rad; --cs: .35; }
+.ar-arm, .ar-hub { position: absolute; background-image: url(/art/claw/claw-open.webp); background-repeat: no-repeat; background-size: calc(455px * var(--cs)) calc(464px * var(--cs)); filter: drop-shadow(0 5px 3px rgb(0 0 0 / .45)); }
+.ar-arm { top: calc(-50px * var(--cs)); width: calc(227px * var(--cs)); height: calc(309px * var(--cs)); }
+.ar-arm.l { left: calc(-227px * var(--cs)); background-position: 0 calc(-155px * var(--cs)); transform-origin: 100% calc(50px * var(--cs)); rotate: calc(var(--a) * -1); }
+.ar-arm.r { left: 0; background-position: calc(-227px * var(--cs)) calc(-155px * var(--cs)); transform-origin: 0 calc(50px * var(--cs)); rotate: var(--a); }
+.ar-hub { left: calc(-48px * var(--cs)); top: calc(-48px * var(--cs)); width: calc(96px * var(--cs)); height: calc(96px * var(--cs)); border-radius: 50%; background-position: calc(-179px * var(--cs)) calc(-157px * var(--cs)); filter: none; }
+
+.ar-balls { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.ar-ball { position: absolute; left: 0; top: 0; width: var(--D); height: var(--D); background: center / contain no-repeat; will-change: transform; filter: drop-shadow(0 4px 3px rgb(0 0 0 / .5)); }
+.ar-bumper { position: absolute; translate: -50% -50%; background: center / contain no-repeat; transition: scale 400ms cubic-bezier(.6, 0, .4, 1), opacity 400ms; }
+.ar-bumper.out { scale: 0; opacity: 0; }
+
+.ar-chute { position: absolute; left: 0; bottom: 0; width: var(--chute); height: calc(var(--D) * 2.2); z-index: 2; background: linear-gradient(#000 0, #08091a); box-shadow: inset -10px 0 0 #7a5b3a, inset 0 0 0 3px #08091a; display: grid; place-items: start center; }
+.ar-chute span { margin-top: 10px; padding: 3px 8px; font-family: var(--display); font-weight: 800; font-stretch: 80%; text-transform: uppercase; font-size: 14px; color: var(--night); background: var(--lime) url(/art/tex/lime.jpg) center / 200px; transform: rotate(-4deg); }
+
+.ar-sign { position: absolute; right: 24px; top: 46px; z-index: 5; display: grid; gap: 4px; padding: 12px 16px 14px; max-width: 250px; transform: rotate(2deg); box-shadow: 0 8px 12px rgb(0 0 0 / .4); pointer-events: none; }
+.ar-sign b { font-family: var(--display); font-weight: 800; font-stretch: 80%; text-transform: uppercase; font-size: 24px; line-height: 1; }
+.ar-sign span { font-weight: 600; font-size: 15px; }
+.ar-sign small { font-family: var(--type); font-size: 13px; line-height: 1.35; color: #4a4250; }
+.ar-how-touch { display: none; }
+@media (hover: none) { .ar-how-touch { display: inline; } .ar-how-mouse { display: none; } }
+
+.ar-panel {
+  display: flex; align-items: center; gap: 18px; padding: 12px clamp(16px, 3vw, 40px); flex-wrap: wrap;
+  background: #14152a url(/art/tex/road.jpg) center / 400px; border-top: 4px solid #08091a; box-shadow: 0 -6px 0 var(--kraft);
+}
+.ar-keys { color: var(--dim); font-size: 14px; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
+.ar-keys kbd { font-family: var(--type); padding: 1px 7px; border-radius: 3px; background: var(--white); color: var(--night); }
+.ar-drop {
+  width: 64px; height: 64px; border-radius: 50%; border: 0; margin-left: auto;
+  background: var(--orange) url(/art/tex/orange.jpg) center / 200px; color: var(--night);
+  font-family: var(--display); font-weight: 800; font-stretch: 80%; text-transform: uppercase; font-size: 16px;
+  box-shadow: inset 0 0 0 3px #08091a, 0 6px 0 #08091a; transition: translate 80ms, box-shadow 80ms;
+}
+.ar-drop:active { translate: 0 5px; box-shadow: inset 0 0 0 3px #08091a, 0 1px 0 #08091a; }
+.ar-more { font-family: var(--type); font-size: 14px; color: var(--dim); }
+
+/* prize card */
+.ar-prize { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; background: rgb(5 5 12 / .6); opacity: 0; pointer-events: none; transition: opacity 300ms; }
+.arcade.prize .ar-prize { opacity: 1; pointer-events: auto; }
+.ar-prize-card { display: grid; justify-items: center; gap: 8px; width: min(360px, 86vw); padding: 18px 18px 20px; background: var(--white) url(/art/tex/cream.jpg) center / 500px; color: var(--night); box-shadow: 0 20px 40px rgb(0 0 0 / .5); transform: scale(.7) rotate(-4deg); transition: transform 500ms cubic-bezier(.34, 1.56, .64, 1); }
+.arcade.prize .ar-prize-card { transform: rotate(-1.5deg); }
+.ar-prize-art { width: 100%; height: auto; }
+.ar-prize-title { font-family: var(--display); font-weight: 800; font-stretch: 78%; text-transform: uppercase; font-size: 34px; line-height: 1; }
+.ar-prize-blurb { font-family: var(--type); font-size: 15px; text-align: center; }
+.ar-prize-ctas { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+
+@media (max-width: 760px) {
+  .ar-out { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); padding: 20px 16px 40px; align-items: start; }
+  .ar-machine { height: 100%; max-height: 52svh; }
+  .ar-spot { left: 0; width: 100%; top: 30%; }
+  .ar-big { font-size: clamp(48px, 15vw, 80px); }
+  .ar-sign { right: 10px; top: 40px; max-width: 190px; padding: 8px 12px 10px; }
+  .ar-sign b { font-size: 19px; }
+  .ar-keys, .ar-more { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .ar-spot span, .ar-light, .ar-mote, .ar-reflect, .ar-machine, .ar-scroll::after { animation: none; } }
+
+/* ---------- the crane, made grand ---------- */
+.ar-glass { --cx: 50%; --lift: 1; }
+.ar-glass.thud { animation: thud 300ms cubic-bezier(.36, .07, .19, .97); }
+@keyframes thud { 25% { transform: translateY(3px); } 50% { transform: translateY(-2px); } 75% { transform: translateY(1px); } }
+/* the spotlight hangs over the claw and follows it */
+.ar-light { left: calc(var(--cx) - 50%); right: auto; width: 100%; transition: none; }
+.ar-shadow { position: absolute; z-index: 2; bottom: 6px; left: var(--cx); width: calc(var(--D) * 3.4); height: calc(var(--D) * .5); translate: -50% 0; border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / .55), transparent); opacity: calc(.35 + (1 - var(--lift)) * .5); scale: calc(.6 + (1 - var(--lift)) * .5) 1; pointer-events: none; }
+
+/* gantry: a heavy girder with a back rail, carriage with wheels and a warning light */
+.ar-rail { top: 12px; height: 22px; background: #8e8778 url(/art/tex/corrugated.jpg) center / 220px; box-shadow: inset 0 0 0 3px #08091a, 0 6px 0 rgb(0 0 0 / .35);
+  background-image: radial-gradient(circle, #3b3a34 0 2.5px, transparent 3px), url(/art/tex/corrugated.jpg); background-size: 46px 22px, 220px; background-position: 12px 50%, center; }
+.ar-rail-back { position: absolute; left: 0; right: 0; top: -10px; height: 8px; background: #5d584e; box-shadow: inset 0 0 0 2px #08091a; }
+.ar-carriage { left: -60px; top: -14px; width: 120px; height: 48px; border-radius: 8px;
+  background: linear-gradient(transparent 62%, #08091a 62% 66%, transparent 66%), var(--orange) url(/art/tex/orange.jpg) center / 220px;
+  box-shadow: inset 0 0 0 3.5px #08091a, 0 8px 10px rgb(0 0 0 / .45); }
+.ar-carriage::before, .ar-carriage::after { content: ""; position: absolute; top: -9px; width: 20px; height: 20px; border-radius: 50%; background: #c9c2b3; box-shadow: inset 0 0 0 3px #08091a, inset 0 0 0 7px #8d877b; }
+.ar-carriage::before { left: 14px; }
+.ar-carriage::after { right: 14px; }
+.ar-carriage i { position: absolute; left: 50%; top: 9px; width: 14px; height: 14px; translate: -50% 0; border-radius: 50%; background: #5a2b10; box-shadow: inset 0 0 0 2.5px #08091a; }
+.ar-claw.busy ~ * .ar-carriage i, .arcade .ar-glass:has(.ar-claw.busy) .ar-carriage i { animation: warn .5s steps(1) infinite; }
+@keyframes warn { 50% { background: var(--lime); } }
+
+/* braided cable */
+.ar-cord { left: -5px; width: 10px; transform-origin: 50% 0;
+  background: repeating-linear-gradient(45deg, #c49a62 0 5px, #8a6236 5px 8px); box-shadow: inset 0 0 0 2px #4a321b; }
+
+/* the claw itself: bigger, chunkier shadow, hub light while busy */
+.ar-claw { transform-origin: 0 0; }
+.ar-arm, .ar-hub { filter: drop-shadow(0 10px 6px rgb(0 0 0 / .5)); }
+.ar-hub::after { content: ""; position: absolute; inset: 30%; border-radius: 50%; background: #3a2410; box-shadow: inset 0 0 0 2px #08091a; }
+.ar-claw.busy .ar-hub::after { animation: warn .4s steps(1) infinite; }
+
+/* ---------- looking out through the back glass: the cast is outside, playing ---------- */
+.ar-back { position: absolute; left: 7%; right: 7%; top: 40px; bottom: 0; overflow: hidden; z-index: 0; }
+.ar-world { position: absolute; inset: -30px; background: url(/art/bg/arcade-room.webp) center 30% / cover; filter: blur(2px) brightness(.7) saturate(.9); }
+.ar-crowd { position: absolute; inset: 0; }
+.ar-kid { position: absolute; bottom: 0; filter: brightness(.86) saturate(.95); transition: translate 600ms var(--ease), scale 600ms var(--ease); }
+.ar-kid .pose { position: absolute; bottom: 0; left: 50%; translate: -50% 0; height: 100%; width: auto; opacity: 0; transition: opacity 180ms; }
+.ar-kid .pose.on { opacity: 1; }
+.k-rush { left: 6%; width: 22%; height: 86%; animation: bob 2.4s ease-in-out infinite; }
+.k-brick { right: 6%; width: 24%; height: 76%; animation: bob 2.4s ease-in-out -1.2s infinite; }
+.k-dot { left: 27%; bottom: 8%; width: 20%; height: auto; animation: bob 3s ease-in-out -.6s infinite; }
+.k-vex { right: 28%; bottom: 10%; width: 19%; height: auto; animation: bob 3.2s ease-in-out -1.9s infinite; }
+@keyframes bob { 50% { transform: translateY(-6px); } }
+/* everyone follows the claw a little, leans in while it works, jumps when it pays out */
+.ar-crowd .ar-kid { translate: calc((var(--cx) - 50vw) * .025) 0; }
+.ar-crowd[data-mood="watch"] .ar-kid { scale: 1.06; translate: calc((var(--cx) - 50vw) * .05) -8px; }
+.ar-crowd[data-mood="win"] .ar-kid { animation: cheer .45s ease-in-out infinite; }
+.ar-crowd[data-mood="miss"] .ar-kid { translate: 0 10px; filter: brightness(.7) saturate(.8); }
+@keyframes cheer { 50% { transform: translateY(-26px); } }
+/* the back glass between them and us */
+.ar-backglass { position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / .1) 31%, rgb(255 255 255 / .03) 40%, transparent 41%), linear-gradient(to bottom, rgb(20 22 50 / .35), rgb(10 11 28 / .6)); box-shadow: inset 0 0 0 4px rgb(8 9 26 / .8), inset 0 0 60px rgb(0 0 0 / .6); }
+
+/* perspective: side walls and ceiling of the machine */
+.ar-walls i { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.w-l { background: linear-gradient(to right, #4a3423, #2a1d14) ; clip-path: polygon(0 0, 7% 40px, 7% 100%, 0 100%); }
+.w-r { background: linear-gradient(to left, #4a3423, #2a1d14); clip-path: polygon(100% 0, 93% 40px, 93% 100%, 100% 100%); }
+.w-top { background: linear-gradient(#5b4129, #3a2a1b); clip-path: polygon(0 0, 100% 0, 93% 40px, 7% 40px); }
+.ar-light { z-index: 1; }
+.ar-glass { background: #0b0c1c; }
+.ar-keys b { color: var(--white); }
+@media (max-width: 760px) {
+  .k-rush { width: 34%; height: 60%; left: -4%; } .k-brick { width: 34%; height: 54%; right: -4%; }
+  .k-dot { left: 22%; width: 30%; } .k-vex { right: 20%; width: 28%; }
+}
+@media (prefers-reduced-motion: reduce) { .ar-kid { animation: none !important; } }
