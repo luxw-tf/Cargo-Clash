@@ -1,0 +1,36 @@
+# deps and builds
+node_modules/
+dist/
+app/dist/
+target/
+.anchor/
+test-ledger/
+
+# secrets: never commit
+.env
+.env.*
+!.env.example
+*.keypair.json
+id.json
+keys/
+
+# editor/os
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# local design-tool state and screenshots
+.impeccable/
+.taste-skill/
+.playwright-mcp/
+*.log
+
+# design source art stays local (about 90 MB). The shipped, cut assets live in app/public/art.
+# Only the two images the slot-machine scripts rebuild from are tracked.
+docs/*.png
+docs/art/*
+!docs/art/raw/
+docs/art/raw/*
+!docs/art/raw/slot-machine-v2.png
+!docs/art/raw/slot-lever.png
