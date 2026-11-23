@@ -1,0 +1,16 @@
+[toolchain]
+anchor_version = "1.0.2"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.devnet]
+cargo_clash = "2LZZrTNnSzsv7FDDLmZDZAkr49LR5mXqVFF5668XeUsL"
+
+[programs.localnet]
+cargo_clash = "2LZZrTNnSzsv7FDDLmZDZAkr49LR5mXqVFF5668XeUsL"
+
+[provider]
+cluster = "devnet"
+wallet = "~/.config/solana/id.json"
