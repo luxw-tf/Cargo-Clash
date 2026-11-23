@@ -414,3 +414,7 @@ html.payout-open, html.payout-open body { overflow: hidden; }
 .tv-run .tv-star:nth-of-type(even) { background: #6c9a00; }
 @keyframes tv-crawl { to { translate: -50% 0; } }
 @media (prefers-reduced-motion: reduce) { .tv-tick { animation: none; } }
+
+/* the hero pair's torn backings bleed past the screen edge: clip them so the page never scrolls sideways
+   (a sideways scrollbar would also cover the scroll cue) */
+.intro { overflow-x: clip; }
