@@ -95,8 +95,10 @@
 @keyframes point { 0%, 45% { rotate: 0deg; } 55% { rotate: -13deg; } 65% { rotate: 3deg; } 75% { rotate: -9deg; } 85%, 100% { rotate: 0deg; } }
 .kid.cheer .part { display: none; }
 @keyframes bob { 50% { translate: 0 -10px; } }
-.k-rush { z-index: 3; height: var(--kh); --sink: -1vh; --r: 2deg; --d: 1.2; --side: -1; right: clamp(16px, 3vw, 64px); }
-.k-vex { z-index: 3; height: var(--kh); --sink: -1vh; --r: -2deg; --d: 1.2; --side: 1; left: clamp(16px, 3vw, 64px); }
+/* Rush (P1, orange) stands left and Vex (P2, lime) right, as in every duel; both art files face the other way,
+   so each is mirrored to face in toward the TV and the machine */
+.k-rush { z-index: 3; height: var(--kh); --sink: -1vh; --r: -2deg; --d: 1.2; --side: 1; left: clamp(16px, 3vw, 64px); scale: -1 1; }
+.k-vex { z-index: 3; height: var(--kh); --sink: -1vh; --r: 2deg; --d: 1.2; --side: -1; right: clamp(16px, 3vw, 64px); scale: -1 1; }
 .k-vex img.body { animation-delay: -.37s, -1.1s; }
 .k-vex .scarf { animation-delay: -.37s, -1.1s, 0s; }
 /* while the reels spin they lean in toward the machine and bob faster */
@@ -301,7 +303,7 @@ html.payout-open, html.payout-open body { overflow: hidden; }
 .tally-name { font-family: var(--display); font-weight: 800; font-stretch: 78%; font-size: clamp(24px, 2.6vw, 36px); line-height: 1; }
 .tally-n, .tally-dash { font-family: var(--display); font-weight: 800; font-stretch: 76%; font-size: clamp(48px, 5vw, 72px); line-height: .9; font-variant-numeric: tabular-nums; }
 .tally-dash { font-style: normal; color: #8a7a68; }
-.tally-p.p2 .tally-n { margin-left: auto; } .tally-p.p1 .tally-n { margin-right: auto; }
+.tally-p.p1 .tally-n { margin-left: auto; } .tally-p.p2 .tally-n { margin-right: auto; }
 .tally-s0 { color: #c2400f; } .tally-s1 { color: #5e8a00; }
 .tally.pop[data-scored="0"] .tally-s0, .tally.pop[data-scored="1"] .tally-s1 { animation: tally-pop .45s steps(3); }
 @keyframes tally-pop { 0% { scale: 1.6; } 100% { scale: 1; } }
@@ -313,9 +315,11 @@ html.payout-open, html.payout-open body { overflow: hidden; }
 .cast .kid::before { content: ""; position: absolute; z-index: 0; left: 8%; right: 4%; bottom: 1%; height: 7%; background: radial-gradient(closest-side, rgb(0 0 0 / .7), transparent); }
 .cast .kid .backing { position: absolute; z-index: 0; width: auto; display: block; pointer-events: none; max-width: none;
   filter: drop-shadow(10px 12px 0 rgb(0 0 0 / .5)); animation: jitter .5s steps(1) infinite, bob 1.8s steps(4) infinite; }
-/* Vex's orange sheet sits further out to his left */
+/* Vex's orange sheet sits further out to his side (his right on screen, since he is mirrored) */
 .cast .k-vex .backing { left: -24%; top: -11.71%; height: 123.41%; animation-delay: -.37s, -1.1s; }
-.cast .k-rush .backing { left: -18.72%; top: -11.63%; height: 123.26%; }
+/* Rush's lime sheet sits further out to his side, like Vex's (Rush is mirrored, so a larger `left` moves it
+   toward the screen's left edge) */
+.cast .k-rush .backing { left: -8%; top: -11.63%; height: 123.26%; }
 .cast .kid.cheer .backing { display: none; }
 
 /* ================= the rivals stand still at the page edges =================
@@ -326,8 +330,10 @@ html.payout-open, html.payout-open body { overflow: hidden; }
   position: fixed; z-index: 3; left: 0; right: 0; top: 64px; height: calc(100svh - 64px); pointer-events: none;
   transform: translateY(var(--lift, 0px));
 }
-.cast .k-vex { left: clamp(10px, 2vw, 40px); }
-.cast .k-rush { right: clamp(10px, 2vw, 40px); }
+/* Rush's art is narrower than Vex's, so at the same edge margin he stood further from the TV; this shift
+   makes the gap between each rival and the TV match */
+.cast .k-rush { left: calc(clamp(10px, 2vw, 40px) + clamp(30px, 4.8vw, 92px)); }
+.cast .k-vex { right: clamp(10px, 2vw, 40px); }
 .spin .slot, .spin .slot-under { translate: 0 calc((1 - var(--p, 1)) * 16vh); }
 @media (prefers-reduced-motion: reduce) { .spin .slot, .spin .slot-under { translate: none; } }
 
@@ -382,8 +388,8 @@ html.payout-open, html.payout-open body { overflow: hidden; }
 .is-spinning .bulb:nth-child(even)::after { animation-delay: -.12s; }
 @media (prefers-reduced-motion: reduce) { .bulb { background: none; } .bulb::after { animation: none; opacity: .5; } }
 
-/* wide screens: the score leaves the space under the TV and splits into two cards, Vex's above Vex on the
-   left and Rush's above Rush on the right, so the TV can take the full height of the first screen */
+/* wide screens: the score leaves the space under the TV and splits into two cards, Rush's above Rush on the
+   left and Vex's above Vex on the right, so the TV can take the full height of the first screen */
 @media (min-width: 1181px) {
   /* the hero is exactly one screen: the tagline, then the TV filling whatever height is left, the cue in the
      bottom strip. No height guesses, so the cue can never fall below the window. */
@@ -395,8 +401,8 @@ html.payout-open, html.payout-open body { overflow: hidden; }
   .tally-dash { display: none; }
   .tally-p { position: absolute; top: clamp(8px, 1.6vh, 20px); padding: 10px 18px 8px; gap: 12px; background: var(--cream) var(--tex-cream) center / 240px;
     filter: drop-shadow(0 6px 0 rgb(0 0 0 / .5)); }
-  .tally-p.p2 { left: clamp(16px, 3vw, 56px); rotate: -2deg; clip-path: polygon(0 6%, 22% 0, 55% 5%, 100% 0, 98.5% 50%, 100% 94%, 70% 100%, 35% 95%, 0 100%, 1.5% 52%); }
-  .tally-p.p1 { right: clamp(16px, 3vw, 56px); rotate: 2deg; clip-path: polygon(0 0, 40% 5%, 78% 0, 100% 6%, 98.5% 50%, 100% 100%, 62% 95%, 28% 100%, 0 94%, 1.5% 48%); }
+  .tally-p.p1 { left: clamp(16px, 3vw, 56px); rotate: -2deg; clip-path: polygon(0 6%, 22% 0, 55% 5%, 100% 0, 98.5% 50%, 100% 94%, 70% 100%, 35% 95%, 0 100%, 1.5% 52%); }
+  .tally-p.p2 { right: clamp(16px, 3vw, 56px); rotate: 2deg; clip-path: polygon(0 0, 40% 5%, 78% 0, 100% 6%, 98.5% 50%, 100% 100%, 62% 95%, 28% 100%, 0 94%, 1.5% 48%); }
   .tally-p .tally-n { margin: 0; }
   .tally-face { width: 52px; }
   .tally-name { font-size: 28px; }

@@ -19,8 +19,8 @@ const LEFT = [
   `<b class="rf-big">Space</b><small>to act</small>`,
 ];
 const RIGHT = [
-  `${kid("brick")}<b class="rf-big">Rival</b><small>Arrows + Enter</small>`,
-  `${kid("vex")}<b class="rf-big">AI</b><small class="rf-soon">soon</small>`,
+  `${kid("vex")}<b class="rf-big">Rival</b><small>Arrows + Enter</small>`,
+  `${kid("brick")}<b class="rf-big">AI</b><small class="rf-soon">soon</small>`,
   `${kid("dot")}<b class="rf-big">Friend</b><small class="rf-soon">by link, soon</small>`,
   `<b class="rf-huge">P2</b><small>right hand</small>`,
 ];

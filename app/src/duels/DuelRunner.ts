@@ -4,7 +4,7 @@
 
 import { DuelApi, DuelDef, DuelInstance, H, KeyHint, W } from "./types";
 import { Pads } from "./input";
-import { FACE, PLAYER } from "./draw";
+import { PLAYER, faceOf, looksAway } from "./draw";
 import { torn } from "../ui/paper";
 
 type Phase = "intro" | "countdown" | "playing" | "point" | "done";
@@ -26,14 +26,14 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", html = "") 
 const ART = (p: string) => `${import.meta.env.BASE_URL}art/${p}`;
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
-/** Natural sizes of the cast stickers, so CSS can crop the head the same way the canvas does. */
-const NAT: [number, number][] = [[374, 602], [412, 505]];
+/** Natural widths of the cast stickers, so CSS can crop the head the same way the canvas does. */
+const NAT_W: Record<string, number> = { "cast/rush.webp": 374, "cast/dot.webp": 468, "cast/brick.webp": 412, "cast/vex.webp": 449 };
 const READY_KEY = ["Space", "Enter"] as const;
 const PAPER = ["orange", "lime"] as const;
 
 /** A round cut-out of a player's face (cropped from their cast sticker). */
 function face(p: 0 | 1, cls = ""): string {
-  const f = FACE[p], [nw] = NAT[p];
+  const f = faceOf(p), nw = NAT_W[f.src] ?? 412;
   return `<span class="duel-face ${PAPER[p]} ${cls}" aria-hidden="true"><i style="background-image:url(${ART(f.src)});background-size:calc(var(--s) * ${(nw / f.s * 1.02).toFixed(3)}) auto;background-position:calc(var(--s) * ${(-f.sx / f.s).toFixed(3)}) calc(var(--s) * ${(-f.sy / f.s).toFixed(3)})"></i></span>`;
 }
 
@@ -130,7 +130,7 @@ export class DuelRunner {
     this.root.classList.add("is-how");
     const side = (p: 0 | 1) => `
       <section class="how-side ${PAPER[p]}" data-p="${p}" style="--clip:${torn(31 + p * 17, 6)}">
-        <img class="how-cast" src="${ART(FACE[p].src)}" alt="">
+        <img class="how-cast${looksAway(faceOf(p).src, p ? 1280 : 0) ? " flip" : ""}" src="${ART(faceOf(p).src)}" alt="">
         <div class="how-side-body">
           <p class="how-who"><span class="caps">${PLAYER[p].name}</span><small>Player ${p + 1}</small></p>
           <ul class="how-list">${keyRows(d.keys[p])}</ul>

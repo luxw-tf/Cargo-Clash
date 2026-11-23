@@ -12,6 +12,8 @@ interface Body { x: number; y: number; vx: number; vy: number; cd: number; fx: n
 export const ringOut: DuelDef = {
   id: "ring-out",
   title: "Ring Out",
+  genre: "Brawl",
+  line: "Shove your rival off the mat. Dash to hit harder.",
   firstTo: 3,
   goal: "Shove your rival off the mat.",
   keys: [

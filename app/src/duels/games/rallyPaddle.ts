@@ -10,6 +10,8 @@ const PH = 130, PW = 20, BR = 13, PSPEED = 560;
 export const rallyPaddle: DuelDef = {
   id: "rally-paddle",
   title: "Rally Paddle",
+  genre: "Sport",
+  line: "Keep the rally alive while it speeds up every hit.",
   firstTo: 5,
   goal: "Return the ball until your rival misses.",
   keys: [[{ keys: ["W", "S"], does: "paddle up and down" }], [{ keys: ["↑", "↓"], does: "paddle up and down" }]],

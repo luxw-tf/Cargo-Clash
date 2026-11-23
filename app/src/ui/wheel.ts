@@ -1,7 +1,7 @@
 // The Cup's pick: the landing's cut-paper slot machine, sized for one round.
 //  left reel   Rush, with his wins so far
 //  middle reel the duel: a paper face per duel; played duels are stamped and never land
-//  right reel  Brick, with his wins so far
+//  right reel  Vex, with his wins so far
 // The machine art has punched-out windows; the reels sit behind it, every word is live type.
 // (wheelSvg, the old paper wheel, is kept for anything that still wants a decorative wheel.)
 
@@ -15,7 +15,7 @@ export const DUEL_PROP: Record<string, string> = {
 
 const COPIES = 6;
 
-export interface SlotSide { who: "rush" | "brick"; name: string; line: string }
+export interface SlotSide { who: string; name: string; line: string }
 
 /** The machine markup. Reels and lever positions match the landing's art (slot/machine.webp). */
 export function slotHtml(o: { plaque: string; left: SlotSide; right: SlotSide; played: string[]; start: string }): string {
@@ -27,7 +27,9 @@ export function slotHtml(o: { plaque: string; left: SlotSide; right: SlotSide; p
     const d = DUELS.find((x) => x.id === id)!;
     const used = o.played.includes(id);
     return `<div class="cx-rf cx-rf-duel${used ? " used" : ""}">
-      <img class="cx-rf-prop" src="${ART(`props/${DUEL_PROP[id]}.webp`)}" alt="" draggable="false">
+      ${DUEL_PROP[id]
+        ? `<img class="cx-rf-prop" src="${ART(`props/${DUEL_PROP[id]}.webp`)}" alt="" draggable="false">`
+        : `<span class="cx-rf-genre" style="clip-path:${torn(k + 70, 2)}">${d.genre}</span>`}
       <b class="cx-rf-title">${d.title}</b>${used ? `<i class="cx-rf-stamp" style="clip-path:${torn(k + 40, 2)}">played</i>` : ""}</div>`;
   };
   const ids = DUELS.map((d) => d.id);

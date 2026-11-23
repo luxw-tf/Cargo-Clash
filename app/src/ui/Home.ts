@@ -11,11 +11,14 @@ import type { GameBox } from "../shop/games";
 import { readRecord } from "../duels/record";
 import { PLAYER } from "../duels/draw";
 import { ART, torn, tilt } from "./paper";
-import { duelById } from "../duels/registry";
+import { DUELS } from "../duels/registry";
+import type { DuelDef } from "../duels/types";
 import { Reels } from "./Reels";
 import { DuelPreviews } from "./DuelPreview";
 import { Montage, CHANNELS } from "./Montage";
 import { sfx, setSound, soundOn, onSoundChange } from "./sound";
+import { CAST, loadPicks, savePicks } from "../duels/cast";
+import { CLUSTER, connect, disconnect, onWallet, restore, short, solanaWallets } from "../chain/wallet";
 
 const REPO = "https://github.com/luxw-tf/Cargo-Clash";
 const ARROW = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
@@ -43,18 +46,12 @@ function tally(n: number): string {
   return groups.join("");
 }
 
+/** The guide's channel order: the five on the hero's TV keep their numbers (CH 1 to 5), the rest follow. */
+const GUIDE: DuelDef[] = [...CHANNELS, ...DUELS.filter((d) => !CHANNELS.includes(d))];
+/** The guide's tabs, in this order, leaving out any kind with no duels yet. Channel 1 (Puck Rush) is Sport, the first tab. */
+const KINDS = (["Sport", "Brawl", "Reflex", "Mash", "Brains"] as const).filter((g) => GUIDE.some((d) => d.genre === g));
+const chNo = (i: number) => String(i + 1).padStart(2, "0");
 const hrefFor = (g: GameBox) => (g.id === "cargo-clash" ? "#/cargo-clash" : `#/duel/${g.id}`);
-// one line each, for the duel cards
-const VERB: Record<string, string> = {
-  "cargo-clash": "Steal the crate, ram the carrier, bank it before the clock runs out.",
-  "puck-rush": "Smack the puck into their goal. First to five.",
-  "ring-out": "Shove your rival off the mat. Dash to hit harder.",
-  "tail-spin": "Leave a trail and box them in. First to crash loses.",
-  "rally-paddle": "Keep the rally alive while it speeds up every hit.",
-  "three-up": "Three in a row, but your oldest piece keeps vanishing.",
-  "tug-line": "Pull on the beat. Off-beat pulls slip.",
-  "quick-draw": "Wait for the signal. Too early and you lose the point.",
-};
 
 export class Home {
   readonly el = document.createElement("div");
@@ -67,17 +64,9 @@ export class Home {
     this.setupSpinner();
     this.setupIntro();
     this.setupSound();
+    this.setupWallet();
     this.setupQuickDraw();
-    this.el.querySelectorAll<HTMLAnchorElement>(".scrap").forEach((a) => {
-      const c = a.querySelector<HTMLCanvasElement>("canvas[data-duel]");
-      if (!c) return;
-      const d = duelById(c.dataset.duel!);
-      if (!d) return;
-      this.previews.add(c, d, true);
-      const on = () => this.previews.wake(c, true), off = () => this.previews.wake(c, false);
-      a.addEventListener("pointerenter", on); a.addEventListener("pointerleave", off);
-      a.addEventListener("focus", on); a.addEventListener("blur", off);
-    });
+    this.setupGuide();
     this.previews.start();
   }
 
@@ -148,12 +137,11 @@ export class Home {
     slip.addEventListener("click", openPayout);
 
     // pick your character on the ticket: arrows cycle the cast, the two players never share one
-    const CAST = [["rush", "Rush"], ["dot", "Dot"], ["brick", "Brick"], ["vex", "Vex"]] as const;
-    let picks: [number, number] = [0, 2];
-    try { const saved = JSON.parse(localStorage.getItem("duelyard.cast.v1") ?? "null"); if (Array.isArray(saved) && saved.length === 2) picks = saved as [number, number]; } catch { /* first visit */ }
+    // the pick is saved and seated when a duel or Cup starts (cast.ts); the landing itself stays Rush vs Vex
+    const picks = loadPicks();
     const showPick = (p: 0 | 1) => {
       const box = payout.querySelector<HTMLElement>(`.pt-p[data-p="${p}"]`)!;
-      const [id, name] = CAST[picks[p]];
+      const { id, name } = CAST[picks[p]];
       box.querySelector<HTMLImageElement>(".pt-face")!.src = ART(`cast/${id}.webp`);
       box.querySelector(".pt-name")!.textContent = name;
       box.classList.remove("swap"); void box.offsetWidth; box.classList.add("swap");
@@ -165,7 +153,7 @@ export class Home {
         let n = picks[p];
         do { n = (n + step + CAST.length) % CAST.length; } while (n === picks[1 - p]);
         picks[p] = n;
-        try { localStorage.setItem("duelyard.cast.v1", JSON.stringify(picks)); } catch { /* private mode */ }
+        savePicks(picks);
         showPick(p);
       }));
     });
@@ -198,7 +186,7 @@ export class Home {
       sec.classList.remove("is-spinning"); cast.classList.remove("lean"); cheer(); sfx.land();
       slip.querySelector(".tk-game")!.textContent = g.title;
       payout.querySelector(".pt-game")!.textContent = g.title;
-      payout.querySelector(".pt-how")!.textContent = VERB[g.id] ?? g.blurb;
+      payout.querySelector(".pt-how")!.textContent = g.blurb;
       ptPlay.href = hrefFor(g); ptPlay.textContent = `Play ${g.title}`;
       // the ticket shoots out of the tray, then jumps straight up off the machine into the big invitation:
       // nobody has to notice the slip or click it
@@ -289,6 +277,103 @@ export class Home {
     sync();
   }
 
+  /** The TV guide: every duel listed by kind, and a set beside it that plays whichever listing you point at.
+   *  Left alone, the set flicks through the channels by itself and the listing on air is marked. */
+  private setupGuide(): void {
+    const root = this.el.querySelector<HTMLElement>(".guide")!;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const set = new Montage(root.querySelector<HTMLCanvasElement>(".gd-canvas")!, reduce, GUIDE, 7);
+    const items = [...root.querySelectorAll<HTMLAnchorElement>(".gd-item")];
+    const no = root.querySelector(".gd-chn")!, now = root.querySelector(".gd-now")!;
+    const name = root.querySelector(".gd-info-name")!, line = root.querySelector(".gd-info-line")!, rule = root.querySelector(".gd-info-rule")!;
+    const go = root.querySelector<HTMLAnchorElement>(".gd-go")!, screen = root.querySelector<HTMLAnchorElement>(".gd-screen")!;
+    const setEl = root.querySelector<HTMLElement>(".gd-set")!;
+    set.onChange = ({ channel, cut }) => {
+      const d = GUIDE[channel];
+      no.textContent = chNo(channel); now.textContent = d.title;
+      name.textContent = d.title; line.textContent = d.line; rule.textContent = `First to ${d.firstTo}`;
+      go.href = screen.href = `#/duel/${d.id}`; go.textContent = `Play ${d.title}`;
+      items.forEach((a) => a.classList.toggle("on", +a.dataset.ch! === channel));
+      if (cut && !reduce) { setEl.classList.remove("cut"); void setEl.offsetWidth; setEl.classList.add("cut"); }
+    };
+    // tabs: one kind of duel at a time; the set only flicks through the open tab's channels
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>(".gd-tab")];
+    const panels = [...root.querySelectorAll<HTMLElement>(".gd-panel")];
+    let kind: string = GUIDE[0].genre;
+    const inKind = () => GUIDE.map((d, i) => [d, i] as const).filter(([d]) => d.genre === kind).map(([, i]) => i);
+    set.nextOf = (i) => { const ks = inKind(); return ks[(ks.indexOf(i) + 1) % ks.length]; };
+    const show = (t: HTMLButtonElement, focus = false) => {
+      kind = t.dataset.g!;
+      tabs.forEach((x) => { const on = x === t; x.setAttribute("aria-selected", String(on)); x.tabIndex = on ? 0 : -1; });
+      panels.forEach((p) => { p.hidden = p.id !== `gd-panel-${kind}`; });
+      if (focus) t.focus();
+      if (GUIDE[set.channel].genre !== kind) set.tune(inKind()[0]);
+    };
+    tabs.forEach((t, k) => {
+      t.addEventListener("click", () => show(t));
+      t.addEventListener("keydown", (e) => {
+        const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        if (e.key === "Home") { e.preventDefault(); show(tabs[0], true); }
+        else if (e.key === "End") { e.preventDefault(); show(tabs[tabs.length - 1], true); }
+        else if (step) { e.preventDefault(); show(tabs[(k + step + tabs.length) % tabs.length], true); }
+      });
+    });
+    set.onChange({ channel: 0, score: [0, 0], cut: false });
+    items.forEach((a) => {
+      const ch = +a.dataset.ch!;
+      const on = () => { set.pinned = true; if (set.channel !== ch) set.tune(ch); };
+      const off = () => { set.pinned = false; };
+      a.addEventListener("pointerenter", on); a.addEventListener("pointerleave", off);
+      a.addEventListener("focus", on); a.addEventListener("blur", off);
+    });
+    setEl.addEventListener("pointerenter", () => { set.pinned = true; });
+    setEl.addEventListener("pointerleave", () => { set.pinned = false; });
+  }
+
+  /** The nav's wallet button: connect a Solana wallet (devnet). Connected, it shows the short address and
+   *  opens a small paper card to copy it or disconnect. Nothing here signs anything yet. */
+  private setupWallet(): void {
+    const btn = this.el.querySelector<HTMLButtonElement>(".wal-btn")!;
+    const card = this.el.querySelector<HTMLElement>(".wal-card")!;
+    const lbl = btn.querySelector(".wal-label")!;
+    const open = (on: boolean) => { card.hidden = !on; btn.setAttribute("aria-expanded", String(on)); };
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+    let current: string | null = null;
+    onWallet((a, w) => {
+      current = a?.address ?? null;
+      btn.classList.toggle("on", !!a);
+      lbl.textContent = a ? short(a.address) : "Connect wallet";
+      if (a && w) card.innerHTML = `
+        <p class="wal-k">Your wallet · ${esc(w.name)}</p>
+        <p class="wal-addr">${short(a.address)}</p>
+        <p class="wal-note">Connected on Solana ${CLUSTER}.</p>
+        <div class="wal-acts"><button class="wal-act" type="button" data-a="copy">Copy address</button><button class="wal-act" type="button" data-a="off">Disconnect</button></div>`;
+    });
+    const pick = () => {
+      const ws = solanaWallets();
+      card.innerHTML = ws.length
+        ? `<p class="wal-k">Connect a Solana wallet</p><div class="wal-list">${ws.map((w, i) => `<button class="wal-w" type="button" data-i="${i}"><img src="${esc(w.icon)}" alt="">${esc(w.name)}</button>`).join("")}</div><p class="wal-note">Duelyard runs on Solana ${CLUSTER}.</p>`
+        : `<p class="wal-k">No Solana wallet in this browser</p><p class="wal-note">Install one such as <a href="https://phantom.com" target="_blank" rel="noopener">Phantom</a> or <a href="https://solflare.com" target="_blank" rel="noopener">Solflare</a>, then come back.</p>`;
+      card.querySelectorAll<HTMLButtonElement>(".wal-w").forEach((b) => b.addEventListener("click", () => {
+        b.disabled = true;
+        connect(ws[+b.dataset.i!]).then(() => open(false)).catch(() => { b.disabled = false; });
+      }));
+      open(true);
+    };
+    btn.addEventListener("click", () => {
+      if (!card.hidden) { open(false); return; }
+      if (current) open(true); else pick();
+    });
+    card.addEventListener("click", (e) => {
+      const a = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-a]")?.dataset.a;
+      if (a === "copy" && current) { navigator.clipboard?.writeText(current).catch(() => {}); (e.target as HTMLElement).textContent = "Copied"; }
+      if (a === "off") { disconnect(); open(false); }
+    });
+    document.addEventListener("click", (e) => { if (!card.hidden && !(e.target as Element).closest(".wal")) open(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !card.hidden) { open(false); btn.focus(); } });
+    restore();
+  }
+
   /** The nav's sound switch: off until the player turns it on, remembered on this computer. */
   private setupSound(): void {
     const b = this.el.querySelector<HTMLButtonElement>(".snd")!;
@@ -303,7 +388,7 @@ export class Home {
     const root = this.el.querySelector<HTMLElement>(".qd")!;
     const call = root.querySelector<HTMLElement>(".qd-call")!;
     const sc = [root.querySelector<HTMLElement>(".qd-s0")!, root.querySelector<HTMLElement>(".qd-s1")!];
-    const NAME = ["Dot", "Brick"];
+    const NAME = ["Rush", "Vex"];
     let state: "idle" | "armed" | "steady" | "draw" | "point" = "idle";
     let armed = [false, false], score = [0, 0], timer = 0, inView = false;
     const say = (t: string, cls = "") => { call.textContent = t; root.dataset.state = cls; };
@@ -360,6 +445,10 @@ export class Home {
           <a href="#belt">The Belt</a>
         </nav>
         <button class="snd" type="button" aria-pressed="false">Sound: <b>off</b></button>
+        <div class="wal">
+          <button class="wal-btn" type="button" aria-expanded="false" aria-controls="wal-card"><span class="wal-net">Devnet</span><span class="wal-label">Connect wallet</span></button>
+          <div class="wal-card" id="wal-card" hidden></div>
+        </div>
         <a class="pill small nav-cta" href="#/cup">Start a Cup</a>
       </header>
 
@@ -383,9 +472,9 @@ export class Home {
             </div>
           </div>
           <div class="tally" aria-live="polite" aria-label="Score">
-            <span class="tally-p p2"><img class="tally-face" src="${ART("cast/vex.webp")}" alt=""><span class="tally-name">Vex</span><b class="tally-n tally-s1">0</b></span>
+            <span class="tally-p p1"><img class="tally-face" src="${ART("cast/rush.webp")}" alt=""><span class="tally-name">Rush</span><b class="tally-n tally-s0">0</b></span>
             <i class="tally-dash" aria-hidden="true">–</i>
-            <span class="tally-p p1"><b class="tally-n tally-s0">0</b><span class="tally-name">Rush</span><img class="tally-face" src="${ART("cast/rush.webp")}" alt=""></span>
+            <span class="tally-p p2"><b class="tally-n tally-s1">0</b><span class="tally-name">Vex</span><img class="tally-face" src="${ART("cast/vex.webp")}" alt=""></span>
           </div>
           <button class="scroll-cue" type="button" aria-label="Scroll down to the machine"><i aria-hidden="true"></i></button>
         </section>
@@ -447,10 +536,10 @@ export class Home {
                   <span class="pt-p p2" data-p="1">
                     <span class="pt-pick">
                       <button class="pt-arrow" type="button" data-step="-1" aria-label="Previous character for player 2">&lsaquo;</button>
-                      <img class="pt-face" src="${ART("cast/brick.webp")}" alt="">
+                      <img class="pt-face" src="${ART("cast/vex.webp")}" alt="">
                       <button class="pt-arrow" type="button" data-step="1" aria-label="Next character for player 2">&rsaquo;</button>
                     </span>
-                    <b class="who p2">P2</b><span class="pt-name" aria-live="polite">Brick</span><small>Arrows + Enter</small>
+                    <b class="who p2">P2</b><span class="pt-name" aria-live="polite">Vex</span><small>Arrows + Enter</small>
                   </span>
                 </div>
                 <div class="pt-actions">
@@ -469,42 +558,71 @@ export class Home {
             <h2 class="sec-h" id="qd-h"><span class="h-label orange" style="clip-path:${torn(91, 4)}">Settle it right here</span></h2>
             <p class="sec-sub">A round of Quick Draw, no loading. Wait for DRAW, then hit your key first. Fire early and the point goes to your rival. First to three.</p>
             <div class="qd-stage">
-              <button class="qd-side qd-p1" type="button" data-p="0" aria-label="Dot: fire (Space)">
-                <span class="qd-fig qd-dot"><img class="qd-back" src="${ART("comic/back-dot.webp")}" alt=""><img class="qd-kid" src="${ART("cast/dot.webp")}" alt=""></span>
+              <button class="qd-side qd-p1" type="button" data-p="0" aria-label="Rush: fire (Space)">
+                <span class="qd-fig qd-rush"><img class="qd-back" src="${ART("comic/back-rush.webp")}" alt=""><img class="qd-kid" src="${ART("cast/rush.webp")}" alt=""></span>
                 <span class="qd-key"><kbd>Space</kbd></span>
               </button>
               <div class="qd-card" style="clip-path:${torn(97, 6)}">
                 <p class="qd-score" aria-live="polite"><b class="qd-s0">0</b><i>–</i><b class="qd-s1">0</b></p>
                 <p class="qd-call" aria-live="assertive">Both fire to start</p>
-                <p class="qd-keys"><span>Dot</span> <kbd>Space</kbd> <span class="qd-or">or tap her</span> &nbsp; <span>Brick</span> <kbd>Enter</kbd> <span class="qd-or">or tap him</span></p>
+                <p class="qd-keys"><span>Rush</span> <kbd>Space</kbd> <span class="qd-or">or tap him</span> &nbsp; <span>Vex</span> <kbd>Enter</kbd> <span class="qd-or">or tap him</span></p>
               </div>
-              <button class="qd-side qd-p2" type="button" data-p="1" aria-label="Brick: fire (Enter)">
-                <span class="qd-fig qd-brick"><img class="qd-back" src="${ART("comic/back-brick.webp")}" alt=""><img class="qd-kid" src="${ART("cast/brick.webp")}" alt=""></span>
+              <button class="qd-side qd-p2" type="button" data-p="1" aria-label="Vex: fire (Enter)">
+                <span class="qd-fig qd-vex"><img class="qd-back" src="${ART("comic/back-vex.webp")}" alt=""><img class="qd-kid" src="${ART("cast/vex.webp")}" alt=""></span>
                 <span class="qd-key"><kbd>Enter</kbd></span>
               </button>
             </div>
           </div>
         </section>
 
-        <section class="sec duels" id="duels">
+        <section class="sec guide-sec" id="duels" aria-labelledby="guide-h">
           <div class="wrap">
-            <h2 class="sec-h"><span class="h-label" style="clip-path:${torn(71, 4)}">All eight duels</span></h2>
-            <div class="beat beat-vex" aria-hidden="true">
-              <img class="beat-back" src="${ART("comic/back-vex.webp")}" alt="">
-              <img class="beat-kid" src="${ART("cast/vex.webp")}" alt="">
-              <p class="beat-line">Pick your <span class="hl">poison.</span></p>
-            </div>
-            <p class="sec-sub">Hover a duel to watch it play. Click to play it yourself: <span class="key-set"><b class="who p1">P1</b><kbd>W A S D</kbd><kbd>Space</kbd></span> <span class="key-set"><b class="who p2">P2</b><kbd>Arrows</kbd><kbd>Enter</kbd></span></p>
-            <div class="duel-grid">
-              ${GAMES.map((g, i) => `
-                <a class="scrap" href="${hrefFor(g)}" style="--r:${tilt(i * 11 + 2, 2.2)}deg">
-                  <span class="scrap-shot"><span class="scrap-cut" style="clip-path:${torn(i * 17 + 9, 6)}">${g.id === "cargo-clash"
-                    ? `<img data-cover="cargo-clash" alt="">`
-                    : `<canvas data-duel="${g.id}"></canvas>`}</span></span>
-                  <span class="scrap-tape" aria-hidden="true"></span>
-                  <b class="scrap-name" style="clip-path:${torn(i * 5 + 31, 3)}">${g.title}</b>
-                  <small>${VERB[g.id] ?? g.blurb}</small>
-                </a>`).join("")}
+            <h2 class="sec-h" id="guide-h"><span class="h-label" style="clip-path:${torn(71, 4)}">What's on</span></h2>
+            <p class="sec-sub">${GAMES.length} duels for two players on one keyboard. Point at a listing to tune the set, click to play it. <span class="key-set"><b class="who p1">P1</b><kbd>W A S D</kbd><kbd>Space</kbd></span> <span class="key-set"><b class="who p2">P2</b><kbd>Arrows</kbd><kbd>Enter</kbd></span></p>
+            <div class="guide">
+              <div class="gd-paper-w"><div class="gd-paper" style="clip-path:${torn(61, 7, "tb")}">
+                <header class="gd-mast">
+                  <span class="gd-kick">The Duelyard</span>
+                  <b class="gd-title">TV Guide</b>
+                  <span class="gd-issue"><span>Every night</span><span>${GAMES.length} channels</span><span>Rush vs Vex</span></span>
+                </header>
+                <a class="gd-feature" href="#/cargo-clash">
+                  <span class="gd-feature-shot"><img data-cover="cargo-clash" alt=""></span>
+                  <span class="gd-feature-body">
+                    <span class="gd-feature-kick">Feature presentation <i>3D</i></span>
+                    <b class="gd-feature-name">Cargo Clash</b>
+                    <span class="gd-feature-line">${GAMES[0].blurb}</span>
+                    <span class="gd-rule">${GAMES[0].rule}</span>
+                  </span>
+                </a>
+                <div class="gd-tabs" role="tablist" aria-label="Kinds of duel">
+                  ${KINDS.map((g, k) => `<button class="gd-tab" type="button" role="tab" id="gd-tab-${g}" aria-controls="gd-panel-${g}" aria-selected="${k === 0}" tabindex="${k === 0 ? 0 : -1}" data-g="${g}">${g}<i>${GUIDE.filter((d) => d.genre === g).length}</i></button>`).join("")}
+                </div>
+                ${KINDS.map((g, k) => `
+                <section class="gd-panel" role="tabpanel" id="gd-panel-${g}" aria-labelledby="gd-tab-${g}"${k === 0 ? "" : " hidden"}>
+                  <ol class="gd-list">
+                    ${GUIDE.map((d, i) => [d, i] as const).filter(([d]) => d.genre === g).map(([d, i]) => `
+                    <li><a class="gd-item" href="#/duel/${d.id}" data-ch="${i}">
+                      <span class="gd-no">${chNo(i)}</span><span class="gd-name">${d.title}</span><i class="gd-dots" aria-hidden="true"></i><span class="gd-rule">First to ${d.firstTo}</span>
+                      <span class="gd-line">${d.line}</span>
+                    </a></li>`).join("")}
+                  </ol>
+                </section>`).join("")}
+                <p class="gd-cup">Can't pick? <a href="#/cup">Start a Cup</a> and the machine deals five duels at random. Win three to take the Belt.</p>
+              </div></div>
+              <aside class="gd-side" aria-label="Now on the set">
+                <div class="gd-set">
+                  <span class="gd-tape" aria-hidden="true"></span>
+                  <div class="gd-band" aria-hidden="true"><span class="gd-ch">CH <b class="gd-chn">01</b></span><span class="gd-now">Puck Rush</span><span class="gd-live">Live</span></div>
+                  <a class="gd-screen" href="#/duel/${GUIDE[0].id}" aria-label="Play the duel on the set"><canvas class="gd-canvas" aria-hidden="true"></canvas><span class="gd-play">Play</span></a>
+                </div>
+                <div class="gd-info-w"><div class="gd-info" style="clip-path:${torn(73, 4)}">
+                  <span class="gd-info-rule">First to 5</span>
+                  <b class="gd-info-name">Puck Rush</b>
+                  <p class="gd-info-line">${GUIDE[0].line}</p>
+                  <a class="pill big gd-go" href="#/duel/${GUIDE[0].id}">Play Puck Rush</a>
+                </div></div>
+              </aside>
             </div>
           </div>
         </section>
@@ -518,7 +636,7 @@ export class Home {
                 <span class="pin" aria-hidden="true"></span>
                 <p class="sheet-title">Example: a Friday night Cup</p>
                 <table class="score">
-                  <thead><tr><th scope="col"><span class="sr-only">Round</span></th><th scope="col"><span class="rec-name p-orange">Rush</span></th><th scope="col"><span class="rec-name p-lime">Brick</span></th></tr></thead>
+                  <thead><tr><th scope="col"><span class="sr-only">Round</span></th><th scope="col"><span class="rec-name p-orange">Rush</span></th><th scope="col"><span class="rec-name p-lime">Vex</span></th></tr></thead>
                   <tbody>
                     ${cup.map(([id, w], i) => {
                       const g = GAMES.find((x) => x.id === id)!;
@@ -529,14 +647,14 @@ export class Home {
                   <tfoot><tr><th scope="row">Cup</th><td><b>2</b></td><td><b class="ring">3</b></td></tr></tfoot>
                 </table>
               </div>
-              <div class="podium-scene" id="belt" role="img" aria-label="Brick won the example Cup and holds the Belt">
+              <div class="podium-scene" id="belt" role="img" aria-label="Vex won the example Cup and holds the Belt">
                 <img class="ps-confetti c1" src="${ART("props/confetti.webp")}" alt="">
                 
                 <img class="ps-loser" src="${ART("poses/rush-lose.webp")}" alt="">
                 <img class="ps-podium" src="${ART("props/podium.webp")}" alt="">
-                <img class="ps-winner" src="${ART("poses/brick-win.webp")}" alt="">
+                <img class="ps-winner" src="${ART("poses/vex-win.webp")}" alt="">
                 <img class="ps-belt" src="${ART("props/belt.webp")}" alt="">
-                <span class="ps-label" style="clip-path:${torn(99, 3)}">Brick holds the Belt</span>
+                <span class="ps-label" style="clip-path:${torn(99, 3)}">Vex holds the Belt</span>
               </div>
             </div>
             <div class="belt-copy">
@@ -548,8 +666,8 @@ export class Home {
         </section>
 
         <section class="sec close">
-          <img class="close-kid ck-dot" src="${ART("cast/dot.webp")}" alt="">
-          <img class="close-kid ck-brick" src="${ART("cast/brick.webp")}" alt="">
+          <img class="close-kid ck-rush" src="${ART("cast/rush.webp")}" alt="">
+          <img class="close-kid ck-vex" src="${ART("cast/vex.webp")}" alt="">
           <div class="wrap">
             <p class="close-line"><span style="clip-path:${torn(113, 6)}">Settle it.</span></p>
             <div class="close-actions">

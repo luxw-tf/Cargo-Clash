@@ -1,5 +1,5 @@
 // The Cup: best of five duels, first to three takes the Belt.
-//  intro   the rivalry: Rush and Brick face off, who holds the Belt, one Start button
+//  intro   the rivalry: Rush and Vex face off, who holds the Belt, one Start button
 //  pick    the landing's slot machine picks the duel (no repeats), then a "Round N" banner, then the duel
 //  sheet   between rounds: the pinned score sheet, tallies, the score, who pulls the lever next
 //  belt    the ceremony: winner on the podium holding the Belt up, confetti, the updated rivalry record
@@ -8,7 +8,8 @@
 import "./cup.css";
 import { DUELS } from "./registry";
 import { DuelRunner } from "./DuelRunner";
-import { PLAYER } from "./draw";
+import { PLAYER, looksAway } from "./draw";
+import { fighter } from "./cast";
 import type { DuelDef } from "./types";
 import { addCup, readRecord } from "./record";
 import { slotHtml, spinTo, settle } from "../ui/wheel";
@@ -19,7 +20,8 @@ const ROUNDS = 5;
 type P = 0 | 1;
 interface Round { id: string; w: P }
 
-const KID = ["rush", "brick"] as const;
+/** The fighter in seat p (the ticket pick; Rush and Vex by default). */
+const KID = (p: number) => fighter(p as P).id;
 const PAPER = ["orange", "lime"] as const;
 const name = (p: P) => PLAYER[p].name;
 const title = (id: string) => DUELS.find((d) => d.id === id)?.title ?? id;
@@ -126,7 +128,7 @@ export class Cup {
       const holds = rec.holder === p;
       return `<figure class="cx-fighter f${p}${holds ? " holds" : ""}" style="--d:${p * 0.18}s">
         ${holds ? `<img class="cx-crown" src="${ART("props/crown.webp")}" alt="">` : ""}
-        <img class="cx-kid" src="${ART(`cast/${KID[p]}.webp`)}" alt="${name(p)}">
+        <img class="cx-kid" src="${ART(`cast/${KID(p)}.webp`)}" alt="${name(p)}"${looksAway(`cast/${KID(p)}.webp`, p ? 1280 : 0) ? ' style="scale:-1 1"' : ""}>
         <figcaption>
           ${this.lbl(name(p), PAPER[p], 40 + p * 3, "cx-name")}
           <span class="cx-typed-s">${p === 0 ? "P1 · W A S D + Space" : "P2 · Arrows + Enter"}</span>
@@ -160,7 +162,7 @@ export class Cup {
     const played = this.rounds.map((r) => r.id);
     const left = DUELS.filter((d) => !played.includes(d.id));
     const start = left[Math.floor(Math.random() * left.length)].id;
-    const side = (p: P) => ({ who: KID[p], name: name(p), line: `${this.wins[p]} ${this.wins[p] === 1 ? "win" : "wins"}` });
+    const side = (p: P) => ({ who: KID(p), name: name(p), line: `${this.wins[p]} ${this.wins[p] === 1 ? "win" : "wins"}` });
     const point = this.wins.some((w) => w === WIN - 1);
     this.frame("pick", `
       <div class="cx-pick-head">
@@ -257,8 +259,8 @@ export class Cup {
       ? point ? "Two all. The next duel takes the Belt." : "All square."
       : point ? `${name(lead as P)} is one duel from the Belt.` : `${name(lead as P)} leads.`;
     this.frame("sheet", `
-      <img class="cx-peek win" src="${ART(`poses/${KID[last.w]}-win.webp`)}" alt="">
-      <img class="cx-peek lose" src="${ART(`poses/${KID[1 - last.w]}-lose.webp`)}" alt="">
+      <img class="cx-peek win" src="${ART(`poses/${KID(last.w)}-win.webp`)}" alt="">
+      <img class="cx-peek lose" src="${ART(`poses/${KID(1 - last.w)}-lose.webp`)}" alt="">
       <div class="cx-sheetbox">
         <div class="cx-paper" style="clip-path:${torn(97, 6)}">
           <div class="cx-paper-head">
@@ -329,13 +331,13 @@ export class Cup {
       </div>
       <div class="cx-stage">
         <div class="cx-champ-w">
-          <img class="cx-champ" src="${ART(`poses/${KID[w]}-win.webp`)}" alt="${name(w)} holds up the Belt">
+          <img class="cx-champ" src="${ART(`poses/${KID(w)}-win.webp`)}" alt="${name(w)} holds up the Belt">
           <img class="cx-held" src="${ART("props/belt.webp")}" alt="">
         </div>
         <img class="cx-podium" src="${ART("props/podium.webp")}" alt="">
       </div>
       <div class="cx-belt-side">
-        <img class="cx-loser" src="${ART(`poses/${KID[l]}-lose.webp`)}" alt="${name(l)}, beaten this time">
+        <img class="cx-loser" src="${ART(`poses/${KID(l)}-lose.webp`)}" alt="${name(l)}, beaten this time">
         <div class="cx-card cx-record" style="clip-path:${torn(158, 4)}">
           <span class="cx-typed-k">Rivalry record</span>
           ${recRow(0)}${recRow(1)}

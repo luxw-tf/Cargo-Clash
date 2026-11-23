@@ -124,6 +124,10 @@
 .how-side.lime { padding: 16px 128px 16px 16px; rotate: 1deg; }
 .how-cast { position: absolute; left: 6px; bottom: 8px; height: 196px; width: auto; filter: drop-shadow(0 6px 0 rgb(0 0 0 / .35)); transition: translate 240ms steps(3); }
 .how-side.lime .how-cast { left: auto; right: 4px; height: 176px; }
+/* a fighter whose art looks away from the VS is mirrored, so the two face each other */
+.how-cast.flip { scale: -1 1; }
+/* wider fighters (Dot) shrink to fit beside the name instead of covering it */
+.how-cast { max-width: 118px; object-fit: contain; object-position: 50% 100%; }
 .how-side-body { display: grid; gap: 6px; }
 .how-who { margin: 0; display: flex; align-items: baseline; gap: 10px; }
 .how-who .caps { font-size: 40px; }

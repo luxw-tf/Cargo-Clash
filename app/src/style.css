@@ -184,5 +184,5 @@ canvas { display: block; }
 
 /* review fix: Cargo Clash matches the duels: faces in the score chips, cream keycaps, the black paper page */
 .hud .chip-dot { background: var(--pc) url(/art/cast/rush.webp) 50% 6% / 170% auto no-repeat; box-shadow: inset 0 0 0 3px #16120f; }
-.hud .chip-1 .chip-dot { background-image: url(/art/cast/brick.webp); }
+.hud .chip-1 .chip-dot { background-image: url(/art/cast/vex.webp); }
 .hud .panel kbd { background: var(--cream, #f3e6cf); color: #16120f; box-shadow: 0 0 0 2px #16120f, 0 3px 0 rgb(0 0 0 / .5); }

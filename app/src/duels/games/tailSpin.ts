@@ -8,6 +8,8 @@ type Dir = [number, number];
 export const tailSpin: DuelDef = {
   id: "tail-spin",
   title: "Tail Spin",
+  genre: "Brawl",
+  line: "Leave a trail and box them in. First to crash loses.",
   firstTo: 3,
   goal: "Steer your trail so your rival crashes first.",
   keys: [[{ keys: ["W", "A", "S", "D"], does: "turn" }], [{ keys: ["↑", "←", "↓", "→"], does: "turn" }]],

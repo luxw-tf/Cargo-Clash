@@ -86,30 +86,6 @@ html.on-home { scroll-behavior: smooth; scroll-padding-top: 76px; background: #0
 .sec-sub { margin: 22px 0 0; max-width: 64ch; font-size: 18px; line-height: 1.7; color: var(--dim); }
 .key-set { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; margin-right: 12px; }
 
-/* the duels: one torn scrap each, showing the real game; it plays while you hover it */
-.duel-grid { margin-top: 56px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(36px, 4vw, 56px) clamp(22px, 2.6vw, 36px); }
-.scrap { position: relative; display: grid; gap: 10px; align-content: start; text-decoration: none; color: var(--white); rotate: var(--r); transition: rotate 200ms steps(2), translate 200ms steps(2); }
-/* the die-cut cream rim follows the torn edge, like the cast stickers */
-.scrap-shot {
-  position: relative; display: block; aspect-ratio: 16 / 10;
-  filter: drop-shadow(3px 0 0 var(--cream)) drop-shadow(-3px 0 0 var(--cream)) drop-shadow(0 3px 0 var(--cream)) drop-shadow(0 -3px 0 var(--cream)) drop-shadow(0 9px 0 rgb(0 0 0 / .45));
-  animation: jitter .5s steps(1) infinite;
-}
-.scrap-cut { position: absolute; inset: 0; overflow: hidden; background: #0b0b0b; }
-.scrap:nth-child(2n) .scrap-shot { animation-delay: -.25s; }
-.scrap-cut canvas, .scrap-cut img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
-.scrap-tape { position: absolute; top: -12px; left: 50%; width: 92px; height: 28px; translate: -50% 0; rotate: -4deg; background: url(/art/ui/tape-a.webp) center / 100% 100% no-repeat; pointer-events: none; }
-.scrap:nth-child(3n) .scrap-tape { left: 22%; rotate: 8deg; }
-.scrap-name {
-  justify-self: start; margin-top: -26px; margin-left: 10px; z-index: 1; padding: 6px 12px 4px; rotate: -2deg;
-  font-family: var(--display); font-weight: 800; font-stretch: 78%; text-transform: uppercase; font-size: 24px; line-height: 1; color: var(--ink);
-  background: var(--lime) var(--tex-lime) center / 200px; filter: drop-shadow(0 4px 0 rgb(0 0 0 / .4));
-}
-.scrap-name.orange { background: var(--orange) var(--tex-orange) center / 200px; rotate: 1.5deg; }
-.scrap small { padding: 0 4px; font-family: var(--type); font-size: 14px; line-height: 1.45; color: var(--dim); }
-.scrap:hover, .scrap:focus-visible { rotate: 0deg; translate: 0 -6px; }
-.scrap:focus-visible { outline: 3px solid var(--lime); outline-offset: 6px; }
-
 /* the Cup: a score sheet pinned up */
 .cup-sheet { position: relative; margin-top: 0; padding: 34px clamp(18px, 3vw, 40px) 30px; background: var(--cream) var(--tex-cream) center / 500px; color: var(--ink); transform: rotate(-.6deg); filter: drop-shadow(0 10px 0 rgb(0 0 0 / .35)); }
 .pin { position: absolute; top: 2px; left: 50%; width: 44px; height: 54px; translate: -50% 0; background: url(/art/ui/pin-red.webp) center / contain no-repeat; }
@@ -157,7 +133,7 @@ html.on-home { scroll-behavior: smooth; scroll-padding-top: 76px; background: #0
 .foot-links svg { width: 15px; height: 15px; }
 
 @media (max-width: 1100px) { .cup-board { grid-template-columns: repeat(3, minmax(0, 1fr)); } .cup-round:nth-child(4) { border-left: 0; } .cup-round { padding-block: 14px; } }
-@media (max-width: 1000px) { .duel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .belt { grid-template-columns: 1fr; } }
+@media (max-width: 1000px) { .belt { grid-template-columns: 1fr; } }
 @media (max-width: 760px) {
   .nav-links { display: none; }
   .mark { font-size: 18px; }
@@ -165,8 +141,8 @@ html.on-home { scroll-behavior: smooth; scroll-padding-top: 76px; background: #0
   .cup-round { border-left: 0; border-top: 2px dashed rgb(8 9 26 / .3); }
   .cup-final { grid-column: 1 / -1; }
 }
-@media (max-width: 480px) { .duel-grid { grid-template-columns: 1fr; } .close-actions .pill { width: 100%; } }
-@media (prefers-reduced-motion: reduce) { .scrap, .scrap-shot, .tile { transition: none; animation: none; } }
+@media (max-width: 480px) { .close-actions .pill { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .tile { transition: none; animation: none; } }
 
 /* ---- Cup and Belt: a marked-up score sheet beside the podium ---- */
 .lp-stage { margin-top: 48px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(24px, 4vw, 64px); align-items: center; }
@@ -203,14 +179,14 @@ html.on-home { scroll-behavior: smooth; scroll-padding-top: 76px; background: #0
 
 .cup-sheet .pin { left: 14%; }
 
-/* Dot and Vex flank the closing line, poster size, inside the page edges */
+/* Rush and Vex flank the closing line, poster size, inside the page edges */
 .close { position: relative; overflow: hidden; }
 .close-kid {
   position: absolute; bottom: -4%; height: min(78%, 460px); width: auto; pointer-events: none;
   filter: drop-shadow(0 14px 10px rgb(0 0 0 / .55)); animation: jitter .5s steps(1) infinite, bob 1.8s steps(4) infinite;
 }
-.ck-dot { left: max(24px, calc(50% - 640px)); rotate: -4deg; }
-.ck-brick { right: max(24px, calc(50% - 640px)); rotate: 4deg; animation-delay: -.25s, -.9s; }
+.ck-rush { left: max(24px, calc(50% - 640px)); rotate: -4deg; }
+.ck-vex { right: max(24px, calc(50% - 640px)); rotate: 4deg; animation-delay: -.25s, -.9s; }
 @media (max-width: 1100px) { .close-kid { display: none; } }
 @media (prefers-reduced-motion: reduce) { .close-kid { animation: none; } }
 
@@ -220,6 +196,44 @@ html.on-home { scroll-behavior: smooth; scroll-padding-top: 76px; background: #0
 .snd b { color: var(--cream); }
 .snd[aria-pressed="true"] b { color: var(--lime); }
 .snd + .nav-cta { margin-left: 14px; }
+
+/* nav wallet: a cream ticket stub with a lime Devnet tag; connected, it shows the short address */
+.wal { position: relative; margin-left: 10px; }
+.wal-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 5px 12px 4px 6px; border: 0; cursor: pointer; color: var(--ink);
+  background: var(--cream) var(--tex-cream) center / 240px; box-shadow: inset 0 0 0 2px var(--ink), 0 3px 0 rgb(0 0 0 / .5); rotate: -1deg;
+  font-family: var(--display); font-weight: 800; font-stretch: 80%; text-transform: uppercase; font-size: 14px; transition: translate 120ms steps(2); }
+.wal-btn:hover { translate: 0 -2px; }
+.wal-net { padding: 3px 6px 1px; font-size: 11px; letter-spacing: .06em; background: var(--lime) var(--tex-lime) center / 140px; box-shadow: inset 0 0 0 2px var(--ink); }
+.wal-btn.on .wal-label { font-family: var(--type); font-weight: 400; text-transform: none; font-size: 14px; }
+.wal-btn.on .wal-net::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: var(--ink); vertical-align: 1px; }
+.wal-card { position: absolute; right: 0; top: calc(100% + 12px); z-index: 40; width: 300px; padding: 18px 18px 16px; color: var(--ink);
+  background: var(--cream) var(--tex-cream) center / 320px; box-shadow: inset 0 0 0 3px var(--ink), 8px 8px 0 rgb(0 0 0 / .5); rotate: .6deg; }
+.wal-card[hidden] { display: none; }
+.wal-k { margin: 0 0 8px; font-family: var(--type); font-size: 12px; letter-spacing: .18em; text-transform: uppercase; }
+.wal-addr { margin: 0 0 6px; font-family: var(--display); font-weight: 800; font-stretch: 76%; font-size: 30px; line-height: 1; }
+.wal-note { margin: 8px 0 0; font-size: 14px; line-height: 1.45; }
+.wal-note a { color: inherit; font-weight: 700; }
+.wal-list { display: grid; gap: 8px; }
+.wal-w { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 10px; border: 0; cursor: pointer; text-align: left; color: var(--ink);
+  background: rgb(255 255 255 / .35); box-shadow: inset 0 0 0 2px var(--ink); font-family: var(--display); font-weight: 800; font-size: 16px; }
+.wal-w:hover { background: var(--lime) var(--tex-lime) center / 160px; }
+.wal-w img { width: 26px; height: 26px; }
+.wal-acts { display: flex; gap: 8px; margin-top: 14px; }
+.wal-act { flex: 1; min-height: 40px; border: 0; cursor: pointer; color: var(--ink); background: rgb(255 255 255 / .35); box-shadow: inset 0 0 0 2px var(--ink);
+  font-family: var(--display); font-weight: 800; font-stretch: 80%; text-transform: uppercase; font-size: 13px; }
+.wal-act:hover { background: var(--lime) var(--tex-lime) center / 160px; }
+.wal + .nav-cta { margin-left: 14px; }
+@media (max-width: 900px) { .wal-net { display: none; } .wal-btn { padding-left: 10px; } }
+/* phones: "Wallet" instead of "Connect wallet", and the card fits the screen */
+@media (max-width: 560px) {
+  .wal { margin-left: 4px; }
+  .wal-btn { padding: 5px 8px 4px; }
+  .wal-btn:not(.on) .wal-label { font-size: 0; }
+  .wal-btn:not(.on) .wal-label::before { content: "Wallet"; font-size: 13px; }
+  .wal-btn.on .wal-label { font-size: 12px; }
+  .wal-card { position: fixed; left: 16px; right: 16px; top: 72px; width: auto; }
+  .wal + .nav-cta { margin-left: 8px; }
+}
 .snd:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
 
 /* Quick Draw, right on the page: Rush and Vex either side of a paper call card */
@@ -229,11 +243,13 @@ html.on-home { scroll-behavior: smooth; scroll-padding-top: 76px; background: #0
 /* character + her torn sheet are one figure, so they wobble and move as a single piece of paper;
    the sheet image is padded 70px around the cast art, placed in % of the figure's own box */
 .qd-fig { position: absolute; left: 50%; bottom: 0; height: 92%; translate: -50% 0; animation: jitter .5s steps(1) infinite; transition: translate .15s steps(2); }
-.qd-dot { aspect-ratio: 468 / 597; } .qd-brick { aspect-ratio: 412 / 505; height: 80%; }
+.qd-rush { aspect-ratio: 374 / 602; } .qd-vex { aspect-ratio: 449 / 598; }
+/* both art files face away from the card; mirror them so Rush and Vex face each other */
+.qd-rush, .qd-vex { scale: -1 1; }
 .qd-kid { position: relative; display: block; height: 100%; width: auto; filter: drop-shadow(9px 11px 0 rgb(0 0 0 / .5)); }
 .qd-back { position: absolute; width: auto; max-width: none; filter: drop-shadow(9px 11px 0 rgb(0 0 0 / .45)); }
-.qd-dot .qd-back { left: -14.96%; top: -11.73%; height: 123.45%; }
-.qd-brick .qd-back { left: -16.99%; top: -13.86%; height: 127.72%; }
+.qd-rush .qd-back { left: -18.72%; top: -11.63%; height: 123.26%; }
+.qd-vex .qd-back { left: -15.59%; top: -11.71%; height: 123.41%; }
 .qd-key { position: absolute; left: 50%; bottom: -14px; translate: -50% 0; z-index: 2; }
 .qd-side.armed .qd-fig { translate: -50% -10px; }
 .qd-side.won .qd-fig { translate: -50% -26px; }
@@ -268,18 +284,13 @@ html.on-home { scroll-behavior: smooth; scroll-padding-top: 76px; background: #0
 
 /* ---------- review fixes ---------- */
 /* small typewriter text: bigger and brighter so it reads */
-.scrap small { font-size: 15px; color: #e4dccd; }
 .steps li { font-size: 16px; }
 .belt-note { font-size: 16px; color: #e4dccd; }
 .sec-sub { color: #e4dccd; }
-/* duel card labels: one colour, not a meaningless alternation */
-.scrap-name, .scrap-name.orange { background: var(--lime) var(--tex-lime) center / 200px; }
-/* the key legend: P1 and P2 each on their own line, on purpose */
-.duels .sec-sub .key-set { display: flex; width: max-content; margin-top: 8px; }
 /* the rivalry heading sits on a paper strip like every other heading */
 .belt-h { display: inline-block; padding: .14em .4em .08em; color: var(--ink); background: var(--cream) var(--tex-cream) center / 240px; rotate: -1deg; filter: drop-shadow(0 5px 0 rgb(0 0 0 / .45)); }
 .belt-note { padding: 10px 16px; background: rgb(255 255 255 / .04); border-left: 4px solid var(--lime); text-align: left !important; }
-/* the winning Cup score is circled in the winner's colour (Brick, lime) */
+/* the winning Cup score is circled in the winner's colour (Vex, lime) */
 .score tfoot .ring { border-color: #8fbf10; }
 /* Quick Draw on the page: keys on the card, a bigger score */
 .qd-keys { margin: 0; font-family: var(--type); font-size: 14px; color: #4a3f35; }
@@ -290,3 +301,104 @@ html.on-home { scroll-behavior: smooth; scroll-padding-top: 76px; background: #0
 .foot-links { color: #d8d0c2; }
 .close { padding-bottom: 40px; }
 @media (max-width: 560px) { .qd-or { display: none; } }
+
+/* ================= What's on: the Duelyard TV guide =================
+   The library is a page torn out of a TV listings magazine: cream newsprint, every duel a listing with
+   its channel number, filed under its kind. Beside it a small set plays whatever you point at; left alone
+   it flicks through the channels and a highlighter marks the listing on air. */
+.guide { margin-top: 56px; display: grid; grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr); gap: clamp(28px, 4vw, 64px); align-items: start; }
+.gd-paper-w { filter: drop-shadow(0 12px 0 rgb(0 0 0 / .42)); rotate: -.6deg; }
+.gd-paper { padding: 40px clamp(20px, 3.2vw, 44px) 44px; color: var(--ink); background: var(--cream) var(--tex-cream) center / 560px; }
+
+/* masthead: a heavy condensed title between printer's rules */
+.gd-mast { display: grid; grid-template-columns: auto 1fr; align-items: end; gap: 2px 14px; padding-bottom: 12px; border-bottom: 5px double var(--ink); }
+.gd-kick { grid-column: 1 / -1; font-family: var(--type); font-size: 14px; letter-spacing: .32em; text-transform: uppercase; }
+.gd-title { font-family: var(--display); font-weight: 800; font-stretch: 70%; text-transform: uppercase; font-size: clamp(56px, 7vw, 104px); line-height: .8; letter-spacing: -.01em; }
+.gd-issue { justify-self: end; display: flex; flex-wrap: wrap; justify-content: end; gap: 4px 14px; padding-bottom: 6px; font-family: var(--type); font-size: 13px; text-transform: uppercase; letter-spacing: .12em; }
+.gd-issue span + span::before { content: "\25C6"; margin-right: 14px; color: var(--orange-deep); }
+
+/* tonight's feature: the 3D game in a boxed ad, its arena render as the still */
+.gd-feature { margin: 22px 0 6px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 20px; align-items: center; padding: 14px; color: inherit; text-decoration: none;
+  border: 3px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); background: rgb(255 255 255 / .18); transition: translate 160ms steps(2), box-shadow 160ms steps(2); }
+.gd-feature:hover, .gd-feature:focus-visible { translate: -2px -2px; box-shadow: 9px 9px 0 var(--ink); }
+.gd-feature-shot { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border: 3px solid var(--ink); background: #0b0b0b; }
+.gd-feature-shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.gd-feature-body { display: grid; gap: 8px; justify-items: start; }
+.gd-feature-kick { display: flex; align-items: center; gap: 8px; font-family: var(--type); font-size: 13px; letter-spacing: .2em; text-transform: uppercase; }
+.gd-feature-kick i { font-style: normal; padding: 2px 7px 1px; font-family: var(--display); font-weight: 800; letter-spacing: 0; background: var(--orange) var(--tex-orange) center / 160px; box-shadow: inset 0 0 0 2px var(--ink); }
+.gd-feature-name { font-family: var(--display); font-weight: 800; font-stretch: 72%; text-transform: uppercase; font-size: clamp(40px, 4.4vw, 64px); line-height: .84; }
+.gd-feature-line { font-size: 16px; line-height: 1.45; font-weight: 600; }
+
+/* the kinds as index tabs along a rule: ink tabs, the open one lime and sitting on the rule */
+.gd-tabs { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 4px; padding: 0 4px; border-bottom: 3px solid var(--ink); }
+.gd-tab { position: relative; top: 3px; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px 6px; border: 0; cursor: pointer;
+  font-family: var(--display); font-weight: 800; font-stretch: 76%; text-transform: uppercase; font-size: 17px; letter-spacing: .02em; color: var(--cream); background: var(--ink);
+  clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 100%, 0 100%); transition: translate 120ms steps(2); }
+.gd-tab i { font-style: normal; display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 4px; font-size: 13px; color: var(--ink); background: var(--cream); }
+.gd-tab:hover { translate: 0 -2px; }
+.gd-tab[aria-selected="true"] { color: var(--ink); background: var(--lime) var(--tex-lime) center / 160px; box-shadow: inset 0 0 0 3px var(--ink); translate: 0 -4px; padding-bottom: 10px; }
+.gd-tab[aria-selected="true"] i { color: var(--cream); background: var(--ink); }
+.gd-tab:focus-visible { outline: 3px solid var(--orange-deep); outline-offset: 2px; }
+/* the open kind's listings, in two columns */
+.gd-panel { padding-top: 10px; min-height: 210px; }
+.gd-panel[hidden] { display: none; }
+.gd-panel .gd-list { columns: 2; column-gap: clamp(22px, 3vw, 40px); column-rule: 2px solid rgb(8 9 26 / .2); }
+.gd-panel li { break-inside: avoid; }
+.gd-list { list-style: none; margin: 0; padding: 0; }
+/* the way into the main mode, at the foot of the listings */
+.gd-cup { margin: 18px 0 0; padding-top: 14px; border-top: 5px double var(--ink); font-size: 16px; line-height: 1.5; font-weight: 600; }
+.gd-cup a { color: var(--ink); font-family: var(--display); font-weight: 800; font-stretch: 80%; text-transform: uppercase; padding: 1px 6px 0; background: var(--orange) var(--tex-orange) center / 140px; box-shadow: inset 0 0 0 2px var(--ink); text-decoration: none; }
+.gd-cup a:hover { background: var(--lime) var(--tex-lime) center / 140px; }
+.gd-item { position: relative; z-index: 0; display: grid; grid-template-columns: 34px auto minmax(12px, 1fr) auto; align-items: baseline; gap: 2px 8px; padding: 9px 6px 10px; color: inherit; text-decoration: none; border-bottom: 1px solid rgb(8 9 26 / .22); }
+.gd-no { align-self: center; display: inline-grid; place-items: center; height: 24px; font-family: var(--display); font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--cream); background: var(--ink); }
+.gd-name { font-family: var(--display); font-weight: 800; font-stretch: 72%; text-transform: uppercase; font-size: 22px; line-height: 1; white-space: nowrap; }
+.gd-dots { align-self: end; margin-bottom: 5px; border-bottom: 2px dotted rgb(8 9 26 / .5); }
+.gd-rule { font-family: var(--type); font-size: 13px; white-space: nowrap; }
+.gd-line { grid-column: 2 / -1; font-size: 15px; line-height: 1.35; color: #3b332c; }
+/* the highlighter: a lime marker stroke across the listing on air, slightly crooked like a real pen */
+.gd-item::before { content: ""; position: absolute; z-index: -1; left: -4px; right: -4px; top: 3px; bottom: 3px; rotate: -.6deg;
+  background: var(--lime) var(--tex-lime) center / 200px; opacity: 0; clip-path: polygon(0 12%, 100% 0, 99% 88%, 1% 100%); transition: opacity 120ms steps(2); }
+.gd-item.on::before { opacity: .9; }
+.gd-item.on .gd-no { background: var(--orange-deep); }
+.gd-item:hover .gd-name, .gd-item:focus-visible .gd-name { text-decoration: underline 3px; text-underline-offset: 3px; }
+.gd-item:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+/* the set: a small TV picture with the hero's bands, held up with tape, then the listing card under it */
+.gd-side { position: sticky; top: 96px; display: grid; gap: 26px; }
+.gd-set { position: relative; padding: 10px; background: #111 var(--tex-night) center / 300px; rotate: 1deg;
+  box-shadow: 0 0 0 5px var(--cream), 0 0 0 8px var(--ink), 12px 14px 0 8px rgb(0 0 0 / .45); }
+.gd-tape { position: absolute; z-index: 3; top: -22px; left: 50%; width: 120px; height: 36px; translate: -50% 0; rotate: -5deg; background: url(/art/ui/tape-a.webp) center / 100% 100% no-repeat; pointer-events: none; }
+.gd-band { display: flex; align-items: center; gap: 10px; padding: 4px 4px 10px; font-family: var(--display); font-weight: 800; font-stretch: 80%; text-transform: uppercase; font-size: 14px; color: var(--cream); }
+.gd-ch { padding: 3px 7px 1px; color: var(--ink); background: var(--lime) var(--tex-lime) center / 160px; }
+.gd-now { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gd-live { display: inline-flex; align-items: center; gap: 6px; color: var(--orange); }
+.gd-live::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--orange); animation: gd-blink 1s steps(1) infinite; }
+@keyframes gd-blink { 50% { opacity: .2; } }
+.gd-screen { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; background: #0b0b0b; }
+.gd-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.gd-play { position: absolute; left: 50%; bottom: 12px; translate: -50% 0; padding: 6px 14px 4px; font-family: var(--display); font-weight: 800; font-stretch: 80%; text-transform: uppercase; font-size: 15px;
+  color: var(--ink); background: var(--lime) var(--tex-lime) center / 160px; opacity: 0; transition: opacity 120ms steps(2); }
+.gd-screen:hover .gd-play, .gd-screen:focus-visible .gd-play { opacity: 1; }
+/* changing channel: one frame of static roll, like the hero's TV */
+.gd-set.cut .gd-screen { animation: gd-roll .24s steps(3); }
+@keyframes gd-roll { 0% { filter: brightness(2.2) contrast(.6); translate: 0 -6px; } 50% { filter: brightness(.6); translate: 0 4px; } 100% { filter: none; translate: 0 0; } }
+.gd-info-w { filter: drop-shadow(0 8px 0 rgb(0 0 0 / .4)); rotate: -.8deg; }
+.gd-info { display: grid; gap: 8px; justify-items: start; padding: 22px 24px 26px; color: var(--ink); background: var(--cream) var(--tex-cream) center / 400px; }
+.gd-info-rule { font-family: var(--type); font-size: 13px; letter-spacing: .2em; text-transform: uppercase; }
+.gd-info-name { font-family: var(--display); font-weight: 800; font-stretch: 72%; text-transform: uppercase; font-size: clamp(40px, 4vw, 58px); line-height: .86; }
+.gd-info-line { margin: 0 0 8px; font-size: 16px; line-height: 1.45; font-weight: 600; max-width: 34ch; }
+.guide-sec .sec-sub .key-set { display: flex; width: max-content; margin-top: 8px; }
+
+@media (max-width: 1000px) {
+  .guide { grid-template-columns: 1fr; }
+  .gd-side { position: relative; top: 0; order: -1; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; }
+}
+@media (max-width: 680px) {
+  .gd-side { grid-template-columns: 1fr; }
+  .gd-panel .gd-list { columns: 1; }
+  .gd-tab { font-size: 15px; padding: 8px 10px 6px; }
+  .gd-feature { grid-template-columns: 1fr; }
+  .gd-mast { grid-template-columns: 1fr; }
+  .gd-issue { justify-self: start; justify-content: start; }
+}
+@media (prefers-reduced-motion: reduce) { .gd-live::before, .gd-set.cut .gd-screen { animation: none; } }
