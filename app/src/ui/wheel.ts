@@ -27,7 +27,9 @@ export function slotHtml(o: { plaque: string; left: SlotSide; right: SlotSide; p
     const d = DUELS.find((x) => x.id === id)!;
     const used = o.played.includes(id);
     return `<div class="cx-rf cx-rf-duel${used ? " used" : ""}">
-      <img class="cx-rf-prop" src="${ART(`props/${DUEL_PROP[id]}.webp`)}" alt="" draggable="false">
+      ${DUEL_PROP[id]
+        ? `<img class="cx-rf-prop" src="${ART(`props/${DUEL_PROP[id]}.webp`)}" alt="" draggable="false">`
+        : `<span class="cx-rf-genre" style="clip-path:${torn(k + 70, 2)}">${d.genre}</span>`}
       <b class="cx-rf-title">${d.title}</b>${used ? `<i class="cx-rf-stamp" style="clip-path:${torn(k + 40, 2)}">played</i>` : ""}</div>`;
   };
   const ids = DUELS.map((d) => d.id);

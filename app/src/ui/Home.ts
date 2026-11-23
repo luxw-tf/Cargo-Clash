@@ -11,11 +11,13 @@ import type { GameBox } from "../shop/games";
 import { readRecord } from "../duels/record";
 import { PLAYER } from "../duels/draw";
 import { ART, torn, tilt } from "./paper";
-import { duelById } from "../duels/registry";
+import { DUELS } from "../duels/registry";
+import type { DuelDef } from "../duels/types";
 import { Reels } from "./Reels";
 import { DuelPreviews } from "./DuelPreview";
 import { Montage, CHANNELS } from "./Montage";
 import { sfx, setSound, soundOn, onSoundChange } from "./sound";
+import { CLUSTER, connect, disconnect, onWallet, restore, short, solanaWallets } from "../chain/wallet";
 
 const REPO = "https://github.com/luxw-tf/Cargo-Clash";
 const ARROW = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
@@ -43,18 +45,11 @@ function tally(n: number): string {
   return groups.join("");
 }
 
+/** The guide's channel order: the five on the hero's TV keep their numbers (CH 1 to 5), the rest follow. */
+const GUIDE: DuelDef[] = [...CHANNELS, ...DUELS.filter((d) => !CHANNELS.includes(d))];
+const GENRES = ["Sport", "Arena", "Reflex", "Mash", "Brains"] as const;
+const chNo = (i: number) => String(i + 1).padStart(2, "0");
 const hrefFor = (g: GameBox) => (g.id === "cargo-clash" ? "#/cargo-clash" : `#/duel/${g.id}`);
-// one line each, for the duel cards
-const VERB: Record<string, string> = {
-  "cargo-clash": "Steal the crate, ram the carrier, bank it before the clock runs out.",
-  "puck-rush": "Smack the puck into their goal. First to five.",
-  "ring-out": "Shove your rival off the mat. Dash to hit harder.",
-  "tail-spin": "Leave a trail and box them in. First to crash loses.",
-  "rally-paddle": "Keep the rally alive while it speeds up every hit.",
-  "three-up": "Three in a row, but your oldest piece keeps vanishing.",
-  "tug-line": "Pull on the beat. Off-beat pulls slip.",
-  "quick-draw": "Wait for the signal. Too early and you lose the point.",
-};
 
 export class Home {
   readonly el = document.createElement("div");
@@ -67,17 +62,9 @@ export class Home {
     this.setupSpinner();
     this.setupIntro();
     this.setupSound();
+    this.setupWallet();
     this.setupQuickDraw();
-    this.el.querySelectorAll<HTMLAnchorElement>(".scrap").forEach((a) => {
-      const c = a.querySelector<HTMLCanvasElement>("canvas[data-duel]");
-      if (!c) return;
-      const d = duelById(c.dataset.duel!);
-      if (!d) return;
-      this.previews.add(c, d, true);
-      const on = () => this.previews.wake(c, true), off = () => this.previews.wake(c, false);
-      a.addEventListener("pointerenter", on); a.addEventListener("pointerleave", off);
-      a.addEventListener("focus", on); a.addEventListener("blur", off);
-    });
+    this.setupGuide();
     this.previews.start();
   }
 
@@ -198,7 +185,7 @@ export class Home {
       sec.classList.remove("is-spinning"); cast.classList.remove("lean"); cheer(); sfx.land();
       slip.querySelector(".tk-game")!.textContent = g.title;
       payout.querySelector(".pt-game")!.textContent = g.title;
-      payout.querySelector(".pt-how")!.textContent = VERB[g.id] ?? g.blurb;
+      payout.querySelector(".pt-how")!.textContent = g.blurb;
       ptPlay.href = hrefFor(g); ptPlay.textContent = `Play ${g.title}`;
       // the ticket shoots out of the tray, then jumps straight up off the machine into the big invitation:
       // nobody has to notice the slip or click it
@@ -289,6 +276,81 @@ export class Home {
     sync();
   }
 
+  /** The TV guide: every duel listed by kind, and a set beside it that plays whichever listing you point at.
+   *  Left alone, the set flicks through the channels by itself and the listing on air is marked. */
+  private setupGuide(): void {
+    const root = this.el.querySelector<HTMLElement>(".guide")!;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const set = new Montage(root.querySelector<HTMLCanvasElement>(".gd-canvas")!, reduce, GUIDE, 7);
+    const items = [...root.querySelectorAll<HTMLAnchorElement>(".gd-item")];
+    const no = root.querySelector(".gd-chn")!, now = root.querySelector(".gd-now")!;
+    const name = root.querySelector(".gd-info-name")!, line = root.querySelector(".gd-info-line")!, rule = root.querySelector(".gd-info-rule")!;
+    const go = root.querySelector<HTMLAnchorElement>(".gd-go")!, screen = root.querySelector<HTMLAnchorElement>(".gd-screen")!;
+    const setEl = root.querySelector<HTMLElement>(".gd-set")!;
+    set.onChange = ({ channel, cut }) => {
+      const d = GUIDE[channel];
+      no.textContent = chNo(channel); now.textContent = d.title;
+      name.textContent = d.title; line.textContent = d.line; rule.textContent = `First to ${d.firstTo}`;
+      go.href = screen.href = `#/duel/${d.id}`; go.textContent = `Play ${d.title}`;
+      items.forEach((a) => a.classList.toggle("on", +a.dataset.ch! === channel));
+      if (cut && !reduce) { setEl.classList.remove("cut"); void setEl.offsetWidth; setEl.classList.add("cut"); }
+    };
+    set.onChange({ channel: 0, score: [0, 0], cut: false });
+    items.forEach((a) => {
+      const ch = +a.dataset.ch!;
+      const on = () => { set.pinned = true; if (set.channel !== ch) set.tune(ch); };
+      const off = () => { set.pinned = false; };
+      a.addEventListener("pointerenter", on); a.addEventListener("pointerleave", off);
+      a.addEventListener("focus", on); a.addEventListener("blur", off);
+    });
+    setEl.addEventListener("pointerenter", () => { set.pinned = true; });
+    setEl.addEventListener("pointerleave", () => { set.pinned = false; });
+  }
+
+  /** The nav's wallet button: connect a Solana wallet (devnet). Connected, it shows the short address and
+   *  opens a small paper card to copy it or disconnect. Nothing here signs anything yet. */
+  private setupWallet(): void {
+    const btn = this.el.querySelector<HTMLButtonElement>(".wal-btn")!;
+    const card = this.el.querySelector<HTMLElement>(".wal-card")!;
+    const lbl = btn.querySelector(".wal-label")!;
+    const open = (on: boolean) => { card.hidden = !on; btn.setAttribute("aria-expanded", String(on)); };
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+    let current: string | null = null;
+    onWallet((a, w) => {
+      current = a?.address ?? null;
+      btn.classList.toggle("on", !!a);
+      lbl.textContent = a ? short(a.address) : "Connect wallet";
+      if (a && w) card.innerHTML = `
+        <p class="wal-k">Your wallet · ${esc(w.name)}</p>
+        <p class="wal-addr">${short(a.address)}</p>
+        <p class="wal-note">Connected on Solana ${CLUSTER}.</p>
+        <div class="wal-acts"><button class="wal-act" type="button" data-a="copy">Copy address</button><button class="wal-act" type="button" data-a="off">Disconnect</button></div>`;
+    });
+    const pick = () => {
+      const ws = solanaWallets();
+      card.innerHTML = ws.length
+        ? `<p class="wal-k">Connect a Solana wallet</p><div class="wal-list">${ws.map((w, i) => `<button class="wal-w" type="button" data-i="${i}"><img src="${esc(w.icon)}" alt="">${esc(w.name)}</button>`).join("")}</div><p class="wal-note">Duelyard runs on Solana ${CLUSTER}.</p>`
+        : `<p class="wal-k">No Solana wallet in this browser</p><p class="wal-note">Install one such as <a href="https://phantom.com" target="_blank" rel="noopener">Phantom</a> or <a href="https://solflare.com" target="_blank" rel="noopener">Solflare</a>, then come back.</p>`;
+      card.querySelectorAll<HTMLButtonElement>(".wal-w").forEach((b) => b.addEventListener("click", () => {
+        b.disabled = true;
+        connect(ws[+b.dataset.i!]).then(() => open(false)).catch(() => { b.disabled = false; });
+      }));
+      open(true);
+    };
+    btn.addEventListener("click", () => {
+      if (!card.hidden) { open(false); return; }
+      if (current) open(true); else pick();
+    });
+    card.addEventListener("click", (e) => {
+      const a = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-a]")?.dataset.a;
+      if (a === "copy" && current) { navigator.clipboard?.writeText(current).catch(() => {}); (e.target as HTMLElement).textContent = "Copied"; }
+      if (a === "off") { disconnect(); open(false); }
+    });
+    document.addEventListener("click", (e) => { if (!card.hidden && !(e.target as Element).closest(".wal")) open(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !card.hidden) { open(false); btn.focus(); } });
+    restore();
+  }
+
   /** The nav's sound switch: off until the player turns it on, remembered on this computer. */
   private setupSound(): void {
     const b = this.el.querySelector<HTMLButtonElement>(".snd")!;
@@ -360,6 +422,10 @@ export class Home {
           <a href="#belt">The Belt</a>
         </nav>
         <button class="snd" type="button" aria-pressed="false">Sound: <b>off</b></button>
+        <div class="wal">
+          <button class="wal-btn" type="button" aria-expanded="false" aria-controls="wal-card"><span class="wal-net">Devnet</span><span class="wal-label">Connect wallet</span></button>
+          <div class="wal-card" id="wal-card" hidden></div>
+        </div>
         <a class="pill small nav-cta" href="#/cup">Start a Cup</a>
       </header>
 
@@ -486,25 +552,53 @@ export class Home {
           </div>
         </section>
 
-        <section class="sec duels" id="duels">
+        <section class="sec guide-sec" id="duels" aria-labelledby="guide-h">
           <div class="wrap">
-            <h2 class="sec-h"><span class="h-label" style="clip-path:${torn(71, 4)}">All eight duels</span></h2>
-            <div class="beat beat-vex" aria-hidden="true">
-              <img class="beat-back" src="${ART("comic/back-vex.webp")}" alt="">
-              <img class="beat-kid" src="${ART("cast/vex.webp")}" alt="">
-              <p class="beat-line">Pick your <span class="hl">poison.</span></p>
-            </div>
-            <p class="sec-sub">Hover a duel to watch it play. Click to play it yourself: <span class="key-set"><b class="who p1">P1</b><kbd>W A S D</kbd><kbd>Space</kbd></span> <span class="key-set"><b class="who p2">P2</b><kbd>Arrows</kbd><kbd>Enter</kbd></span></p>
-            <div class="duel-grid">
-              ${GAMES.map((g, i) => `
-                <a class="scrap" href="${hrefFor(g)}" style="--r:${tilt(i * 11 + 2, 2.2)}deg">
-                  <span class="scrap-shot"><span class="scrap-cut" style="clip-path:${torn(i * 17 + 9, 6)}">${g.id === "cargo-clash"
-                    ? `<img data-cover="cargo-clash" alt="">`
-                    : `<canvas data-duel="${g.id}"></canvas>`}</span></span>
-                  <span class="scrap-tape" aria-hidden="true"></span>
-                  <b class="scrap-name" style="clip-path:${torn(i * 5 + 31, 3)}">${g.title}</b>
-                  <small>${VERB[g.id] ?? g.blurb}</small>
-                </a>`).join("")}
+            <h2 class="sec-h" id="guide-h"><span class="h-label" style="clip-path:${torn(71, 4)}">What's on</span></h2>
+            <p class="sec-sub">${GAMES.length} duels for two players on one keyboard. Point at a listing to tune the set, click to play it. <span class="key-set"><b class="who p1">P1</b><kbd>W A S D</kbd><kbd>Space</kbd></span> <span class="key-set"><b class="who p2">P2</b><kbd>Arrows</kbd><kbd>Enter</kbd></span></p>
+            <div class="guide">
+              <div class="gd-paper-w"><div class="gd-paper" style="clip-path:${torn(61, 7, "tb")}">
+                <header class="gd-mast">
+                  <span class="gd-kick">The Duelyard</span>
+                  <b class="gd-title">TV Guide</b>
+                  <span class="gd-issue"><span>Every night</span><span>${GAMES.length} channels</span><span>Rush vs Vex</span></span>
+                </header>
+                <a class="gd-feature" href="#/cargo-clash">
+                  <span class="gd-feature-shot"><img data-cover="cargo-clash" alt=""></span>
+                  <span class="gd-feature-body">
+                    <span class="gd-feature-kick">Feature presentation <i>3D</i></span>
+                    <b class="gd-feature-name">Cargo Clash</b>
+                    <span class="gd-feature-line">${GAMES[0].blurb}</span>
+                    <span class="gd-rule">${GAMES[0].rule}</span>
+                  </span>
+                </a>
+                <div class="gd-cols">
+                  ${GENRES.filter((g) => GUIDE.some((d) => d.genre === g)).map((g) => `
+                  <section class="gd-genre" aria-label="${g}">
+                    <h3 class="gd-gh">${g}</h3>
+                    <ol class="gd-list">
+                      ${GUIDE.map((d, i) => [d, i] as const).filter(([d]) => d.genre === g).map(([d, i]) => `
+                      <li><a class="gd-item" href="#/duel/${d.id}" data-ch="${i}">
+                        <span class="gd-no">${chNo(i)}</span><span class="gd-name">${d.title}</span><i class="gd-dots" aria-hidden="true"></i><span class="gd-rule">First to ${d.firstTo}</span>
+                        <span class="gd-line">${d.line}</span>
+                      </a></li>`).join("")}
+                    </ol>
+                  </section>`).join("")}
+                </div>
+              </div></div>
+              <aside class="gd-side" aria-label="Now on the set">
+                <div class="gd-set">
+                  <span class="gd-tape" aria-hidden="true"></span>
+                  <div class="gd-band" aria-hidden="true"><span class="gd-ch">CH <b class="gd-chn">01</b></span><span class="gd-now">Puck Rush</span><span class="gd-live">Live</span></div>
+                  <a class="gd-screen" href="#/duel/${GUIDE[0].id}" aria-label="Play the duel on the set"><canvas class="gd-canvas" aria-hidden="true"></canvas><span class="gd-play">Play</span></a>
+                </div>
+                <div class="gd-info-w"><div class="gd-info" style="clip-path:${torn(73, 4)}">
+                  <span class="gd-info-rule">First to 5</span>
+                  <b class="gd-info-name">Puck Rush</b>
+                  <p class="gd-info-line">${GUIDE[0].line}</p>
+                  <a class="pill big gd-go" href="#/duel/${GUIDE[0].id}">Play Puck Rush</a>
+                </div></div>
+              </aside>
             </div>
           </div>
         </section>

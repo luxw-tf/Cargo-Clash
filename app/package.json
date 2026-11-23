@@ -17,6 +17,7 @@
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "5.2.10",
     "@fontsource/special-elite": "5.2.8",
+    "@wallet-standard/app": "1.1.0",
     "three": "0.181.2"
   }
 }

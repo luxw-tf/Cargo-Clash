@@ -9,6 +9,8 @@ const BEAT = 0.5, WINDOW = 0.13, GAIN = 0.075, SLIP = 0.04;
 export const tugLine: DuelDef = {
   id: "tug-line",
   title: "Tug Line",
+  genre: "Mash",
+  line: "Pull on the beat. Off-beat pulls slip.",
   firstTo: 3,
   goal: "Pull on the beat to drag the flag over your line.",
   keys: [[{ keys: ["Space"], does: "pull, on the beat" }], [{ keys: ["Enter"], does: "pull, on the beat" }]],

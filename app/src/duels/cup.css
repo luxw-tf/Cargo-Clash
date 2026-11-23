@@ -142,6 +142,9 @@
 .cx-rf-prop { height: 7.4cqw; width: auto; max-width: 80%; object-fit: contain; filter: drop-shadow(0 .3cqw 0 rgb(0 0 0 / .3)); }
 .cx-rf-title { font-family: var(--display); font-weight: 800; font-stretch: 74%; text-transform: uppercase; font-size: 2.5cqw; line-height: .9; }
 .cx-rf.used .cx-rf-prop, .cx-rf.used .cx-rf-title { opacity: .3; }
+/* duels without a prop picture show their kind on an ink tag instead */
+.cx-rf-genre { display: inline-block; padding: .5cqw 1.2cqw .3cqw; font-family: var(--display); font-weight: 800; font-stretch: 80%; text-transform: uppercase; font-size: 1.5cqw; letter-spacing: .06em; color: var(--cream); background: var(--ink); }
+.cx-rf.used .cx-rf-genre { opacity: .3; }
 .cx-rf-stamp {
   position: absolute; left: 50%; top: 42%; translate: -50% -50%; rotate: -12deg; padding: .3cqw .9cqw .1cqw;
   font-family: var(--type); font-style: normal; font-size: max(10px, 1.5cqw); text-transform: uppercase; letter-spacing: .1em;

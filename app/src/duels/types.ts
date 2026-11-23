@@ -32,9 +32,16 @@ export interface DuelInstance {
 /** One row on the how-to-play card: some keys and what they do. */
 export interface KeyHint { keys: string[]; does: string; }
 
+/** Shelf in the TV guide. */
+export type Genre = "Arena" | "Sport" | "Reflex" | "Brains" | "Mash";
+
 export interface DuelDef {
   id: string;
   title: string;
+  /** Which part of the TV guide it is listed under. */
+  genre: Genre;
+  /** One short line for the guide and the slot machine ticket. */
+  line: string;
   firstTo: number;
   /** The goal in one short plain sentence, shown on the how-to-play card. */
   goal: string;

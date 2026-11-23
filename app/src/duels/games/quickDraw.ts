@@ -7,6 +7,8 @@ import { C, PLAYER, boil, caps, faceOf, label as tag, paperRect, sticker, table,
 export const quickDraw: DuelDef = {
   id: "quick-draw",
   title: "Quick Draw",
+  genre: "Reflex",
+  line: "Wait for the signal. Too early and you lose the point.",
   firstTo: 5,
   goal: "Wait for DRAW, then hit your key first; too early loses the point.",
   keys: [[{ keys: ["Space"], does: "draw (only after DRAW!)" }], [{ keys: ["Enter"], does: "draw (only after DRAW!)" }]],

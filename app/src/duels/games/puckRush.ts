@@ -12,6 +12,8 @@ interface Body { x: number; y: number; vx: number; vy: number; }
 export const puckRush: DuelDef = {
   id: "puck-rush",
   title: "Puck Rush",
+  genre: "Sport",
+  line: "Smack the puck into their goal.",
   firstTo: 5,
   goal: "Knock the puck into your rival's goal.",
   keys: [[{ keys: ["W", "A", "S", "D"], does: "move your striker" }], [{ keys: ["↑", "←", "↓", "→"], does: "move your striker" }]],

@@ -8,6 +8,8 @@ const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8],
 export const threeUp: DuelDef = {
   id: "three-up",
   title: "Three Up",
+  genre: "Brains",
+  line: "Three in a row, but your oldest piece keeps vanishing.",
   firstTo: 3,
   goal: "Get three in a row; placing a fourth piece removes your oldest.",
   keys: [
