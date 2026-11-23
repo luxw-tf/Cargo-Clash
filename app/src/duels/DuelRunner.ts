@@ -44,7 +44,7 @@ export class DuelRunner {
   readonly root = el("div", "duel");
   private canvas = el("canvas", "duel-canvas") as HTMLCanvasElement;
   private ctx = this.canvas.getContext("2d")!;
-  private back = el("button", "duel-back", `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Back`);
+  private back = el("button", "duel-back", `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Arcade`);
   private bar = el("div", "duel-bar");
   private title = el("div", "duel-title");
   private strip = el("div", "duel-strip");
@@ -97,7 +97,7 @@ export class DuelRunner {
     this.pads.enabled = true;
     this.pads.clear();
     this.renderBar();
-    this.title.innerHTML = `<span class="duel-title-tag caps">${esc(def.title)}</span><small>first to ${def.firstTo}</small>`;
+    this.title.innerHTML = `<span class="duel-title-tag caps">${esc(def.title)}</span>`;
     this.strip.replaceChildren();
     if (opts.skipIntro) this.countdown(); else this.intro();
     cancelAnimationFrame(this.raf);
@@ -238,10 +238,10 @@ export class DuelRunner {
   }
 
   private renderBar(pop?: 0 | 1): void {
-    const plate = (p: 0 | 1) => `<div class="duel-plate p${p + 1}">${face(p)}<span class="duel-name caps ${PAPER[p]}" style="--clip:${torn(5 + p, 5)}">${PLAYER[p].name}</span></div>`;
+    const plate = (p: 0 | 1) => `<div class="duel-plate p${p + 1}">${face(p)}<span class="duel-name caps ${PAPER[p]}" style="--clip:${torn(5 + p, 5)}">${PLAYER[p].name}</span><small class="duel-keys">${(this.def?.keys[p] ?? []).flatMap((k) => k.keys).map((k) => `<kbd>${esc(k)}</kbd>`).join("")}</small></div>`;
     this.bar.innerHTML = `
       ${plate(0)}
-      <div class="duel-tally caps" style="--clip:${torn(9, 5)}" aria-label="Score: ${PLAYER[0].name} ${this.scores[0]}, ${PLAYER[1].name} ${this.scores[1]}"><b class="${pop === 0 ? "pop" : ""}">${this.scores[0]}</b><i>–</i><b class="${pop === 1 ? "pop" : ""}">${this.scores[1]}</b></div>
+      <div class="duel-mid"><div class="duel-tally caps" style="--clip:${torn(9, 5)}" aria-label="Score: ${PLAYER[0].name} ${this.scores[0]}, ${PLAYER[1].name} ${this.scores[1]}"><b class="${pop === 0 ? "pop" : ""}">${this.scores[0]}</b><i>–</i><b class="${pop === 1 ? "pop" : ""}">${this.scores[1]}</b></div><small class="duel-first">first to ${this.def!.firstTo}</small></div>
       ${plate(1)}`;
   }
 

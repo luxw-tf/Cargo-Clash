@@ -17,7 +17,7 @@ const to3 = (x: number, y: number) => new THREE.Vector3(x * S - AW / 2, 0, y * S
 const PALETTE = {
   sand: 0xfff1dc, sandDark: 0xf4ddb8, clay: 0xff5a1f, clayDark: 0x1d2040, rock: 0x08091a,
   line: 0xffffff, kerbRed: 0xff5a1f, kerbWhite: 0xfff6ea, dock: 0xc6ff2e, steel: 0x08091a,
-  skyTop: "#08091a", skyBottom: "#2a2f5c",
+  skyTop: "#0b0b0b", skyBottom: "#1c1a17",
   containers: [0xff5a1f, 0xc6ff2e, 0x35d3ff, 0x1d2040, 0xfff6ea],
 };
 const INK = 0x08091a;
@@ -89,7 +89,7 @@ export class World3D {
 
     this.camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.5, 400);
     this.scene.background = this.skyTexture();
-    this.scene.fog = new THREE.Fog(0x2a2f5c, 110, 190);
+    this.scene.fog = new THREE.Fog(0x1c1a17, 110, 190);
 
     this.addLights();
     this.buildDiorama();

@@ -325,7 +325,7 @@ export class Home {
           <a href="#the-cup">The Cup</a>
           <a href="#belt">The Belt</a>
         </nav>
-        <button class="snd" type="button" aria-pressed="false">Sound <b>off</b></button>
+        <button class="snd" type="button" aria-pressed="false">Sound: <b>off</b></button>
         <a class="pill small nav-cta" href="#/cup">Start a Cup</a>
       </header>
 
@@ -346,9 +346,9 @@ export class Home {
             </div>
           </div>
           <div class="tally" aria-live="polite" aria-label="Score">
-            <span class="tally-p p1"><img class="tally-face" src="${ART("cast/rush.webp")}" alt=""><span class="tally-name">Rush</span></span>
-            <span class="tally-score"><b class="tally-s0">0</b><i aria-hidden="true">–</i><b class="tally-s1">0</b></span>
-            <span class="tally-p p2"><span class="tally-name">Vex</span><img class="tally-face" src="${ART("cast/vex.webp")}" alt=""></span>
+            <span class="tally-p p2"><img class="tally-face" src="${ART("cast/vex.webp")}" alt=""><span class="tally-name">Vex</span></span>
+            <span class="tally-score"><b class="tally-s1">0</b><i aria-hidden="true">–</i><b class="tally-s0">0</b></span>
+            <span class="tally-p p1"><span class="tally-name">Rush</span><img class="tally-face" src="${ART("cast/rush.webp")}" alt=""></span>
           </div>
         </section>
 
@@ -382,7 +382,7 @@ export class Home {
               <li style="clip-path:${torn(59, 3)}"><b>3</b> First to three takes the Belt</li>
             </ol>
             <div class="sp-actions" aria-live="polite">
-              <a class="pill orange big sp-play" href="#" hidden>Play</a>
+              <a class="pill big sp-play" href="#" hidden>Play</a>
               <button class="pill big sp-spin" type="button">Spin the reels</button>
               <a class="pill cream sp-cup" href="#/cup">Start a Cup</a>
             </div>
@@ -414,7 +414,7 @@ export class Home {
                   </span>
                 </div>
                 <div class="pt-actions">
-                  <a class="pill orange big pt-play" href="#">Play</a>
+                  <a class="pill big pt-play" href="#">Play</a>
                   <button class="pill cream pt-again" type="button">Spin again</button>
                 </div>
               </div>
@@ -436,6 +436,7 @@ export class Home {
               <div class="qd-card" style="clip-path:${torn(97, 6)}">
                 <p class="qd-score" aria-live="polite"><b class="qd-s0">0</b><i>–</i><b class="qd-s1">0</b></p>
                 <p class="qd-call" aria-live="assertive">Both fire to start</p>
+                <p class="qd-keys"><span>Dot</span> <kbd>Space</kbd> <span class="qd-or">or tap her</span> &nbsp; <span>Brick</span> <kbd>Enter</kbd> <span class="qd-or">or tap him</span></p>
               </div>
               <button class="qd-side qd-p2" type="button" data-p="1" aria-label="Brick: fire (Enter)">
                 <span class="qd-fig qd-brick"><img class="qd-back" src="${ART("comic/back-brick.webp")}" alt=""><img class="qd-kid" src="${ART("cast/brick.webp")}" alt=""></span>
@@ -461,7 +462,7 @@ export class Home {
                     ? `<img data-cover="cargo-clash" alt="">`
                     : `<canvas data-duel="${g.id}"></canvas>`}</span></span>
                   <span class="scrap-tape" aria-hidden="true"></span>
-                  <b class="scrap-name ${i % 2 ? "orange" : ""}" style="clip-path:${torn(i * 5 + 31, 3)}">${g.title}</b>
+                  <b class="scrap-name" style="clip-path:${torn(i * 5 + 31, 3)}">${g.title}</b>
                   <small>${VERB[g.id] ?? g.blurb}</small>
                 </a>`).join("")}
             </div>
@@ -471,16 +472,11 @@ export class Home {
         <section class="sec cup-sec" id="the-cup">
           <div class="wrap">
             <h2 class="sec-h"><span class="h-label orange" style="clip-path:${torn(83, 4)}">Best of five takes the Belt</span></h2>
-            <div class="beat beat-rush" aria-hidden="true">
-              <img class="beat-back" src="${ART("comic/back-rush.webp")}" alt="">
-              <img class="beat-kid" src="${ART("cast/rush.webp")}" alt="">
-              <p class="beat-line">Best of five. No <span class="hl">take&#8209;backs.</span></p>
-            </div>
             <p class="sec-sub">A Cup is five pulls of the lever. Win three duels and the Belt is yours. Lose it and the rematch is one click away.</p>
             <div class="lp-stage">
               <div class="cup-sheet" style="clip-path:${torn(97, 5)}">
                 <span class="pin" aria-hidden="true"></span>
-                <p class="sheet-title">Friday night Cup</p>
+                <p class="sheet-title">Example: a Friday night Cup</p>
                 <table class="score">
                   <thead><tr><th scope="col"><span class="sr-only">Round</span></th><th scope="col"><span class="rec-name p-orange">Rush</span></th><th scope="col"><span class="rec-name p-lime">Brick</span></th></tr></thead>
                   <tbody>
@@ -495,7 +491,7 @@ export class Home {
               </div>
               <div class="podium-scene" id="belt" role="img" aria-label="Brick won the example Cup and holds the Belt">
                 <img class="ps-confetti c1" src="${ART("props/confetti.webp")}" alt="">
-                <img class="ps-confetti c2" src="${ART("props/confetti.webp")}" alt="">
+                
                 <img class="ps-loser" src="${ART("poses/rush-lose.webp")}" alt="">
                 <img class="ps-podium" src="${ART("props/podium.webp")}" alt="">
                 <img class="ps-winner" src="${ART("poses/brick-win.webp")}" alt="">
@@ -506,7 +502,7 @@ export class Home {
             <div class="belt-copy">
               <h3 class="belt-h">Your rivalry, on this computer</h3>
               ${this.recordHtml()}
-              <p class="belt-note">Next: the Belt and this record kept onchain on Solana, and every pick drawn with MagicBlock VRF so nobody can rig the reels.</p>
+              <p class="belt-note">Coming next: the Belt and this record kept onchain on Solana, with every pick drawn by MagicBlock VRF so nobody can rig the reels.</p>
             </div>
           </div>
         </section>

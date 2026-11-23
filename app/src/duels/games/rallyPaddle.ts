@@ -70,7 +70,7 @@ export const rallyPaddle: DuelDef = {
       },
       draw(ctx) {
         table(ctx, 8);
-        const mx = F.x + F.w / 2, my = F.y + F.h / 2;
+        const mx = F.x + F.w / 2;
         ctx.save(); boil(ctx, 11, 640, 400, 0.6);
         paperRect(ctx, F.x - 24, F.y - 24, F.w + 48, F.h + 48, "night", 11, true, { rim: 0, ink: 3, lift: 12 });
         frameStrips(ctx, F.x - 24, F.y - 24, F.w + 48, F.h + 48, 11);
@@ -78,7 +78,6 @@ export const rallyPaddle: DuelDef = {
         // white table lines, cut from cream paper
         ctx.strokeStyle = C.cream; ctx.lineWidth = 6;
         ctx.strokeRect(F.x + 12, F.y + 12, F.w - 24, F.h - 24);
-        ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(F.x + 12, my); ctx.lineTo(F.x + F.w - 12, my); ctx.stroke();
         // the net: a taped strip of cream mesh
         paperRect(ctx, mx - 8, F.y - 18, 16, F.h + 36, "cream", 19, true, { rim: 2, ink: 2.5, lift: 5, jag: 1.5 });
         ctx.strokeStyle = "rgba(22,18,15,0.45)"; ctx.lineWidth = 1.5; ctx.beginPath();

@@ -341,3 +341,6 @@ html.payout-open, html.payout-open body { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .tv-live::before, .tv-screen.cut::after { animation: none; }
 }
+
+/* review fixes: reel captions readable */
+.rf small { font-size: max(11px, 1.05cqw); color: #3a332c; }

@@ -49,9 +49,9 @@ export const tugLine: DuelDef = {
         // beat lamp: a paper sun that pops on every beat
         ctx.save(); boil(ctx, 3, 640, 200);
         ctx.globalAlpha = 0.35 + beatK * 0.65;
-        token(ctx, 640, 200, 30 + beatK * 18, beatK > 0.7 ? "lime" : "cream", undefined, 4);
+        token(ctx, 640, 200, 30 + beatK * 18, beatK > 0.7 ? "#fff6ea" : "kraft", undefined, 4); // neutral: the beat belongs to both
         ctx.restore();
-        label(ctx, "pull when the light pops", 640, 274, 18, "cream", C.ink, { font: "type", rot: -0.015, seed: 8 });
+        label(ctx, "pull on the beat: Space or Enter", 640, 274, 18, "cream", C.ink, { font: "type", rot: -0.015, seed: 8 });
         ctx.save(); boil(ctx, 31, 640, 430, 0.6);
         paperRect(ctx, 120, 330, 1040, 200, "night", 31, true, { rim: 0, ink: 3, lift: 12 });
         frameStrips(ctx, 120, 330, 1040, 200, 31);

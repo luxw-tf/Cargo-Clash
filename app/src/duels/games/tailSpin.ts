@@ -1,4 +1,4 @@
-import { DuelDef } from "../types";
+import { DuelDef, PadState } from "../types";
 import { C, PLAYER, boil, frameStrips, paint, paperRect, playerToken, table, tape } from "../draw";
 
 // Light-trail duel on a grid. You always move; you leave a trail; touch any trail or wall and you lose.
@@ -17,8 +17,17 @@ export const tailSpin: DuelDef = {
     const dir: Dir[] = [[1, 0], [-1, 0]];
     const want: Dir[] = [[1, 0], [-1, 0]];
     let acc = 0, tick = 0.075, crashAt: [number, number] | null = null;
+    const open = (x: number, y: number) => x >= 0 && y >= 0 && x < COLS && y < ROWS && grid[y * COLS + x] === 0;
+    const cpu = (i: 0 | 1): PadState => {
+      const [x, y] = head[i], d = dir[i];
+      const opts: Dir[] = [d, [d[1], -d[0]], [-d[1], d[0]]];
+      const free = opts.filter(([dx, dy]) => open(x + dx, y + dy) && open(x + 2 * dx, y + 2 * dy));
+      const pick = free.length ? (Math.random() < 0.05 && free.length > 1 ? free[1] : free[0]) : opts.find(([dx, dy]) => open(x + dx, y + dy)) ?? d;
+      return { up: pick[1] < 0, down: pick[1] > 0, left: pick[0] < 0, right: pick[0] > 0, action: false, actionHit: false, anyHit: false };
+    };
 
     return {
+      cpu,
       resetRound() {
         grid = new Uint8Array(COLS * ROWS);
         head[0] = [10, Math.floor(ROWS / 2)]; head[1] = [COLS - 11, Math.floor(ROWS / 2)];
@@ -81,7 +90,7 @@ export const tailSpin: DuelDef = {
         for (const i of [0, 1] as const) {
           const hx = OX + head[i][0] * CELL + CELL / 2, hy = OY + head[i][1] * CELL + CELL / 2;
           ctx.save(); boil(ctx, 40 + i, hx, hy);
-          playerToken(ctx, i, hx, hy, 18);
+          playerToken(ctx, i, hx, hy, 26);
           ctx.restore();
         }
         if (crashAt) {

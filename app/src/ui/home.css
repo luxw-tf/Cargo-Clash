@@ -264,3 +264,29 @@ html.on-home { scroll-behavior: smooth; scroll-padding-top: 76px; background: #0
   .snd { font-size: 0; } .snd b { font-size: 13px; }
   .snd + .nav-cta { margin-left: 8px; }
 }
+
+
+/* ---------- review fixes ---------- */
+/* small typewriter text: bigger and brighter so it reads */
+.scrap small { font-size: 15px; color: #e4dccd; }
+.steps li { font-size: 16px; }
+.belt-note { font-size: 16px; color: #e4dccd; }
+.sec-sub { color: #e4dccd; }
+/* duel card labels: one colour, not a meaningless alternation */
+.scrap-name, .scrap-name.orange { background: var(--lime) var(--tex-lime) center / 200px; }
+/* the key legend: P1 and P2 each on their own line, on purpose */
+.duels .sec-sub .key-set { display: flex; width: max-content; margin-top: 8px; }
+/* the rivalry heading sits on a paper strip like every other heading */
+.belt-h { display: inline-block; padding: .14em .4em .08em; color: var(--ink); background: var(--cream) var(--tex-cream) center / 240px; rotate: -1deg; filter: drop-shadow(0 5px 0 rgb(0 0 0 / .45)); }
+.belt-note { padding: 10px 16px; background: rgb(255 255 255 / .04); border-left: 4px solid var(--lime); text-align: left !important; }
+/* the winning Cup score is circled in the winner's colour (Brick, lime) */
+.score tfoot .ring { border-color: #8fbf10; }
+/* Quick Draw on the page: keys on the card, a bigger score */
+.qd-keys { margin: 0; font-family: var(--type); font-size: 14px; color: #4a3f35; }
+.qd-keys kbd { padding: 1px 7px; background: var(--ink); color: var(--cream); font-family: var(--display); font-weight: 800; font-size: 13px; }
+.qd-or { font-size: 12px; opacity: .8; }
+.qd-score { font-size: 46px; }
+/* footer: readable, and the closing kids stand on it instead of being cut off */
+.foot-links { color: #d8d0c2; }
+.close { padding-bottom: 40px; }
+@media (max-width: 560px) { .qd-or { display: none; } }

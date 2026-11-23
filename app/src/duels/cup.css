@@ -351,3 +351,6 @@
   .cx-bit, .cx-rays i { animation: none !important; }
   .cx-confetti { display: none; }
 }
+
+/* review fix: the corner scraps read as debris */
+.cx-scrap { display: none; }
