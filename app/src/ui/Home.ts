@@ -602,7 +602,7 @@ export class Home {
         <section class="sec guide-sec" id="duels" aria-labelledby="guide-h">
           <div class="wrap">
             ${title({ id: "guide-h", kick: `Tonight · ${GAMES.length} channels`, a: "What's", b: "on", pa: "lime", pb: "orange", seed: 71 })}
-            <p class="sec-sub">${GAMES.length} quick duels for two players on one keyboard; every 2D duel can also be played against the computer. <span class="on-hover">Point at a listing to tune the set, click to play it.</span><span class="on-touch">Tap a listing to play it. Duels need a keyboard, so they play best on a laptop.</span> <span class="key-set"><b class="who p1">P1</b><kbd>W A S D</kbd><kbd>Space</kbd></span> <span class="key-set"><b class="who p2">P2</b><kbd>Arrows</kbd><kbd>Enter</kbd></span></p>
+            <p class="sec-sub">${GAMES.length} quick duels for two players on one keyboard; every 2D duel can also be practised against the computer. <span class="on-hover">Point at a listing to tune the set, click to play it.</span><span class="on-touch">Tap a listing to play it. Duels need a keyboard, so they play best on a laptop.</span> <span class="key-set"><b class="who p1">P1</b><kbd>W A S D</kbd><kbd>Space</kbd></span> <span class="key-set"><b class="who p2">P2</b><kbd>Arrows</kbd><kbd>Enter</kbd></span></p>
             <div class="guide">
               <div class="gd-paper-w"><div class="gd-paper" style="clip-path:${torn(61, 7, "tb")}">
                 <header class="gd-mast">

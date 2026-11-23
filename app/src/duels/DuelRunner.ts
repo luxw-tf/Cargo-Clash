@@ -159,7 +159,7 @@ export class DuelRunner {
         <div class="how-side-body">
           ${p === 1 ? pick : ""}
           <p class="how-who"><span class="caps">${PLAYER[p].name}</span><small>${bot ? "The computer" : `Player ${p + 1}`}</small></p>
-          ${bot ? `<p class="how-bot">Plays itself. You can use either set of keys.</p>` : `<ul class="how-list">${keyRows(d.keys[p])}</ul>`}
+          ${bot ? `<p class="how-bot">Plays itself. You can use either set of keys.</p><span class="how-practice">Practice · nothing at stake</span>` : `<ul class="how-list">${keyRows(d.keys[p])}</ul>`}
           <p class="how-ready"><span class="how-wait">${bot ? "Waiting for you" : `Press ${kbd(READY_KEY[p])} when ready`}</span><span class="how-stamp caps">Ready</span></p>
         </div>
       </section>`;
@@ -237,7 +237,7 @@ export class DuelRunner {
             <img class="duel-win-pose lose" src="${ART(`poses/${PLAYER[loser].name.toLowerCase()}-lose.webp`)}" alt="">
           </div>
           <h2 class="duel-win-title caps"><span class="${PAPER[p]}">${PLAYER[p].name} wins</span></h2>
-          <p class="duel-win-line">${esc(this.def!.title)} · <b>${this.scores[0]} – ${this.scores[1]}</b></p>
+          <p class="duel-win-line">${esc(this.def!.title)} · <b>${this.scores[0]} – ${this.scores[1]}</b>${this.cpu ? " · practice vs the computer" : ""}</p>
           <div class="duel-actions"><button class="pill" data-a="again">${esc(this.opts.nextLabel ?? "Rematch")}</button><button class="pill ghost" data-a="back">Back</button></div>
         </div>`);
       this.opts.onFinish?.(p);
@@ -274,7 +274,7 @@ export class DuelRunner {
   }
 
   private renderBar(pop?: 0 | 1): void {
-    const plate = (p: 0 | 1) => `<div class="duel-plate p${p + 1}">${face(p)}<span class="duel-name caps ${PAPER[p]}" style="--clip:${torn(5 + p, 5)}">${PLAYER[p].name}</span><small class="duel-keys">${p === 1 && this.cpu ? "<kbd>Computer</kbd>" : (this.def?.keys[p] ?? []).flatMap((k) => k.keys).map((k) => `<kbd>${esc(k)}</kbd>`).join("")}</small></div>`;
+    const plate = (p: 0 | 1) => `<div class="duel-plate p${p + 1}">${face(p)}<span class="duel-name caps ${PAPER[p]}" style="--clip:${torn(5 + p, 5)}">${PLAYER[p].name}</span><small class="duel-keys">${p === 1 && this.cpu ? "<kbd>Computer · practice</kbd>" : (this.def?.keys[p] ?? []).flatMap((k) => k.keys).map((k) => `<kbd>${esc(k)}</kbd>`).join("")}</small></div>`;
     this.bar.innerHTML = `
       ${plate(0)}
       <div class="duel-mid"><div class="duel-tally caps" style="--clip:${torn(9, 5)}" aria-label="Score: ${PLAYER[0].name} ${this.scores[0]}, ${PLAYER[1].name} ${this.scores[1]}"><b class="${pop === 0 ? "pop" : ""}">${this.scores[0]}</b><i>–</i><b class="${pop === 1 ? "pop" : ""}">${this.scores[1]}</b></div><small class="duel-first">first to ${this.def!.firstTo}</small></div>

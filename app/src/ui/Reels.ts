@@ -20,7 +20,7 @@ const LEFT = [
 ];
 const RIGHT = [
   `${kid("vex")}<b class="rf-big">Rival</b><small>Arrows + Enter</small>`,
-  `${kid("brick")}<b class="rf-big">Computer</b><small class="rf-soon">pick it on any duel</small>`,
+  `${kid("brick")}<b class="rf-big">Computer</b><small class="rf-soon">practice, any duel</small>`,
   `${kid("dot")}<b class="rf-big">Friend</b><small class="rf-soon">by link, soon</small>`,
   `<b class="rf-huge">P2</b><small>right hand</small>`,
 ];

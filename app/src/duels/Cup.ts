@@ -49,6 +49,8 @@ export class Cup {
   private busy = false;
   /** Bumped on start/stop so timers from an abandoned Cup do nothing. */
   private gen = 0;
+  /** A round against the computer makes this a practice Cup: the Belt and the record are left alone. */
+  private practice = false;
 
   constructor(parent: HTMLElement, private runner: DuelRunner, private onExit: () => void) {
     this.root.className = "cup cx";
@@ -60,6 +62,7 @@ export class Cup {
     this.gen++;
     this.wins = [0, 0];
     this.rounds = [];
+    this.practice = false;
     this.busy = false;
     this.root.hidden = false;
     this.intro();
@@ -159,7 +162,7 @@ export class Cup {
         <img class="cx-kid" src="${ART(`cast/${KID(p)}.webp`)}" alt="${name(p)}"${looksAway(`cast/${KID(p)}.webp`, p ? 1280 : 0) ? ' style="scale:-1 1"' : ""}>
         <figcaption>
           ${this.lbl(name(p), PAPER[p], 40 + p * 3, "cx-name")}
-          <span class="cx-typed-s">${p === 0 ? "P1 · W A S D + Space" : opponent() === "cpu" ? "P2 · the computer" : "P2 · Arrows + Enter"}</span>
+          <span class="cx-typed-s">${p === 0 ? "P1 · W A S D + Space" : opponent() === "cpu" ? "P2 · the computer · practice" : "P2 · Arrows + Enter"}</span>
           ${p === 1 ? `<span class="how-vs-pick cx-vs-pick" role="radiogroup" aria-label="Who plays ${name(1)}">${(["friend", "cpu"] as const).map((o) => `<button type="button" role="radio" aria-checked="${(o === "cpu") === (opponent() === "cpu")}" data-o="${o}">${o === "cpu" ? "Computer" : "Friend"}</button>`).join("")}</span>` : ""}
           <span class="cx-cups">${tally(Math.min(rec.cups[p], 9), Math.max(3, Math.min(rec.cups[p], 9)))}<b>${rec.cups[p]} ${rec.cups[p] === 1 ? "Cup" : "Cups"}</b></span>
         </figcaption>
@@ -179,7 +182,7 @@ export class Cup {
           <span class="cx-tag" style="clip-path:${torn(59, 3)}">${held}</span>
         </div>
         <button class="pill big orange cx-go" data-a="start" data-focus>Start the Cup</button>
-        <p class="cx-fine">Each round the reels pick a duel at random. No duel comes up twice.</p>
+        <p class="cx-fine">Each round the reels pick a duel at random. No duel comes up twice.${opponent() === "cpu" ? " Against the computer it's practice: the Belt and your record don't change." : ""}</p>
       </div>
       ${fighter(1)}`);
   }
@@ -270,6 +273,7 @@ export class Cup {
   }
 
   private roundDone(id: string, w: P): void {
+    if (opponent() === "cpu") this.practice = true;
     this.rounds.push({ id, w });
     this.wins[w] += 1;
     this.root.hidden = false;
@@ -339,11 +343,14 @@ export class Cup {
   private belt(w: P): void {
     const l = (1 - w) as P;
     const score: [number, number] = [this.wins[w], this.wins[l]];
-    const rec = addCup(w, score);
+    // practice against the computer: nothing at stake, so the Belt and the record stay as they were
+    const practice = this.practice;
+    const rec = practice ? { ...readRecord(), before: readRecord() } : addCup(w, score);
     const before = rec.before;
     const kept = before.holder === w;
-    const headline = kept ? "keeps the Belt" : "takes the Belt";
-    const line = before.holder === null ? "The first Belt won on this computer."
+    const headline = practice ? "wins the practice Cup" : kept ? "keeps the Belt" : "takes the Belt";
+    const line = practice ? "Practice against the computer: nothing at stake, so the Belt and your record stay as they were."
+      : before.holder === null ? "The first Belt won on this computer."
       : kept ? `${ordinal(rec.streak)} Cup in a row. ${name(l)} is still the challenger.`
         : `Won back from ${name(l)}. Now ${name(l)} is the challenger.`;
     const rng = seeded(this.rounds.length * 13 + w);
@@ -369,7 +376,7 @@ export class Cup {
         </h1>
         <p class="cx-typed cx-line" style="clip-path:${torn(154, 3)}">${line}</p>
         <div class="cx-card cx-result" style="clip-path:${torn(156, 4)}">
-          <span class="cx-typed-k">Cup No. ${rec.cups[0] + rec.cups[1]} · result</span>
+          <span class="cx-typed-k">${practice ? "Practice Cup · result" : `Cup No. ${rec.cups[0] + rec.cups[1]} · result`}</span>
           <div class="cx-final">
             <span class="cx-final-n p-${PAPER[w]}">${name(w)}</span><b>${score[0]}</b><i>–</i><b>${score[1]}</b><span class="cx-final-n p-${PAPER[l]}">${name(l)}</span>
           </div>

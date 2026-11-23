@@ -254,3 +254,6 @@
 .duel-back { --bg: var(--p-cream); color: var(--ink); text-transform: uppercase; font-weight: 800; border: 0; }
 /* the back button stays clickable above the how-to and results overlays (both z-index 3) */
 .duel-back { z-index: 4; }
+/* the computer is practice only: a small stamp says nothing is at stake */
+.how-practice { justify-self: start; margin-top: 4px; padding: 4px 10px 3px; rotate: -2deg;
+  font-family: var(--type); font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--cream); background: var(--ink); }
