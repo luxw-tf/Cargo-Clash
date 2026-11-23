@@ -227,6 +227,21 @@ export function playerToken(ctx: CanvasRenderingContext2D, p: 0 | 1, x: number, 
   ctx.restore();
 }
 
+/** A black copy of a sticker's shape, cached per picture, for its hard paper shadow. */
+const silhouettes = new Map<string, HTMLCanvasElement>();
+function silhouette(src: string, im: HTMLImageElement): HTMLCanvasElement {
+  let c = silhouettes.get(src);
+  if (!c) {
+    c = document.createElement("canvas");
+    c.width = im.naturalWidth; c.height = im.naturalHeight;
+    const x = c.getContext("2d")!;
+    x.drawImage(im, 0, 0);
+    x.globalCompositeOperation = "source-in"; x.fillStyle = "#000"; x.fillRect(0, 0, c.width, c.height);
+    silhouettes.set(src, c);
+  }
+  return c;
+}
+
 /** Which way each fighter's cast art looks: Rush left, Vex right, Dot and Brick straight out. */
 const LOOKS: Record<string, -1 | 0 | 1> = { rush: -1, vex: 1, dot: 0, brick: 0 };
 /** True when a cast sticker drawn at x would look away from the middle of the table, so it should be mirrored. */
@@ -243,9 +258,10 @@ export function sticker(ctx: CanvasRenderingContext2D, src: string, x: number, y
   const w = (h * im.naturalWidth) / im.naturalHeight;
   ctx.save();
   ctx.translate(x, y); ctx.rotate(rot); if (flip) ctx.scale(-1, 1);
-  ctx.globalAlpha *= 0.45; ctx.filter = "brightness(0)";
-  ctx.drawImage(im, -w / 2, -h + h * 0.025, w, h);
-  ctx.filter = "none"; ctx.globalAlpha /= 0.45;
+  // the drop shadow is a black silhouette made once per picture (a canvas filter per frame was very slow)
+  ctx.globalAlpha *= 0.45;
+  ctx.drawImage(silhouette(src, im), -w / 2, -h + h * 0.025, w, h);
+  ctx.globalAlpha /= 0.45;
   ctx.drawImage(im, -w / 2, -h, w, h);
   ctx.restore();
 }
@@ -322,6 +338,26 @@ export function speedLines(ctx: CanvasRenderingContext2D, x: number, y: number, 
 /** The black paper table every duel sits on, lit like the landing: a warm orange glow on Player 1's side,
  *  a lime one on Player 2's, falling off to dark at the edges. */
 export function table(ctx: CanvasRenderingContext2D, _seed = 1): void {
+  // It never changes, so it is painted once (at 1280x720) and then copied: repainting the texture and three
+  // full-size gradients every frame cost ~65 ms a frame on a laptop GPU.
+  const cached = tableCache();
+  if (cached) { ctx.drawImage(cached, 0, 0, 1280, 720); return; }
+  paintTable(ctx);
+}
+
+let tableCanvas: HTMLCanvasElement | null = null;
+function tableCache(): HTMLCanvasElement | null {
+  if (tableCanvas) return tableCanvas;
+  if (typeof document === "undefined" || !art("tex/night.jpg")) return null; // texture not loaded yet: draw live
+  const c = document.createElement("canvas");
+  c.width = 1920; c.height = 1080; // 1.5x, so it stays crisp when a duel fills a large screen
+  const x = c.getContext("2d")!;
+  x.setTransform(1.5, 0, 0, 1.5, 0, 0);
+  paintTable(x);
+  return (tableCanvas = c);
+}
+
+function paintTable(ctx: CanvasRenderingContext2D): void {
   ctx.save();
   ctx.fillStyle = C.table; ctx.fillRect(0, 0, 1280, 720);
   paint(ctx, "night", 0, 0, 0.62); ctx.fillRect(0, 0, 1280, 720);
