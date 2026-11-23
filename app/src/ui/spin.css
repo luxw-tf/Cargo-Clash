@@ -380,3 +380,22 @@ html.payout-open, html.payout-open body { overflow: hidden; }
   .tally-name { font-size: 28px; }
   .tally-n { font-size: 58px; }
 }
+
+/* the tube's empty bands above and below the 16:9 game: a channel bar on top, a news crawl at the bottom.
+   They sit under the TV art, so the tube's curved bevel crops their ends like a real CRT. */
+.tv-cab { container-type: inline-size; }
+.tv-band { position: absolute; z-index: 1; left: 12.16%; width: 61.12%; height: 7.82%; display: flex; align-items: center; overflow: hidden; pointer-events: none;
+  font-family: var(--display); font-weight: 800; font-stretch: 80%; text-transform: uppercase; line-height: 1; font-size: max(8px, 1.9cqw); }
+.tv-top { top: 10.89%; gap: .7em; padding: .5em 12% 0 10%; color: var(--cream); }
+.tv-ch { padding: .3em .5em .2em; color: var(--ink); background: var(--lime) var(--tex-lime) center / 80px; }
+.tv-onair { margin-left: auto; display: flex; align-items: center; gap: .4em; color: #ff8a5c; }
+.tv-onair::before { content: ""; width: .6em; height: .6em; border-radius: 50%; background: var(--orange); box-shadow: 0 0 .6em var(--orange); animation: onair 1.4s steps(1) infinite; }
+.tv-bot { top: 55.11%; padding-bottom: .4em; }
+.tv-tick { display: flex; width: max-content; padding: .35em 0 .25em; color: var(--ink); background: var(--cream) var(--tex-cream) center / 200px;
+  animation: tv-crawl 26s linear infinite; }
+.tv-run { display: flex; align-items: center; }
+.tv-run span { white-space: nowrap; padding: 0 .9em; }
+.tv-star { width: .55em; height: .55em; rotate: 45deg; background: var(--orange); }
+.tv-run .tv-star:nth-of-type(even) { background: #6c9a00; }
+@keyframes tv-crawl { to { translate: -50% 0; } }
+@media (prefers-reduced-motion: reduce) { .tv-tick { animation: none; } }

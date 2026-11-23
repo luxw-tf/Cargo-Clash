@@ -224,11 +224,19 @@ export class Home {
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const screen = intro.querySelector<HTMLButtonElement>(".tv-screen")!;
     const tabs = [...intro.querySelectorAll<HTMLButtonElement>(".tv-btn")];
-    const game = intro.querySelector(".tv-game")!, tally = intro.querySelector<HTMLElement>(".tally")!;
+    const games = [...intro.querySelectorAll(".tv-game")], chn = intro.querySelector(".tv-chn")!;
+    const runs = [...intro.querySelectorAll<HTMLElement>(".tv-run")], tally = intro.querySelector<HTMLElement>(".tally")!;
     const s0 = tally.querySelector(".tally-s0")!, s1 = tally.querySelector(".tally-s1")!;
     const tv = new Montage(intro.querySelector<HTMLCanvasElement>(".tv-canvas")!, reduce);
     tv.onChange = ({ channel, score, scorer, cut }) => {
-      game.textContent = CHANNELS[channel].title;
+      const d = CHANNELS[channel], next = CHANNELS[(channel + 1) % CHANNELS.length];
+      games.forEach((g) => { g.textContent = d.title; });
+      chn.textContent = String(channel + 1);
+      // the bottom band: a news crawl made only from what is really on screen
+      const star = '<i class="tv-star"></i>';
+      const crawl = [`Now playing: ${d.title}`, `Rush ${score[0]}, Vex ${score[1]}`, `First to ${d.firstTo}`, `Up next: ${next.title}`, "Click the screen to play it yourself"]
+        .map((t) => `<span>${t}</span>${star}`).join("");
+      runs.forEach((r) => { r.innerHTML = crawl; });
       s0.textContent = String(score[0]); s1.textContent = String(score[1]);
       tabs.forEach((t, i) => t.setAttribute("aria-selected", String(i === channel)));
       if (scorer !== undefined) { tally.dataset.scored = String(scorer); tally.classList.remove("pop"); void tally.offsetWidth; tally.classList.add("pop"); }
@@ -335,10 +343,12 @@ export class Home {
           <div class="tv">
             <div class="tv-cab">
               <i class="tv-window" aria-hidden="true"></i>
+              <div class="tv-band tv-top" aria-hidden="true"><span class="tv-ch">CH <b class="tv-chn">1</b></span><span class="tv-game">Puck Rush</span><span class="tv-onair">Live</span></div>
+              <div class="tv-band tv-bot" aria-hidden="true"><div class="tv-tick"><span class="tv-run"></span><span class="tv-run"></span></div></div>
               <button class="tv-screen" type="button" aria-describedby="tv-now">
                 <canvas class="tv-canvas" aria-hidden="true"></canvas>
                 <i class="tv-glass" aria-hidden="true"></i>
-                <span class="tv-live" id="tv-now"><span class="tv-game">Puck Rush</span></span>
+                <span class="sr-only" id="tv-now">Now on: <span class="tv-game">Puck Rush</span></span>
                 <span class="tv-play">Play this duel</span>
               </button>
               <img class="tv-art" src="${ART("comic/tv.webp")}" alt="">
