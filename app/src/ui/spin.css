@@ -392,7 +392,7 @@ html.payout-open, html.payout-open body { overflow: hidden; }
 @media (max-width: 1180px) {
   #main { position: relative; }
   .intro { min-height: 560px; }
-  .cast { position: absolute; top: 0; height: max(560px, calc(100svh - 64px)); transform: none; }
+  .cast { position: absolute; top: 0; height: max(560px, calc(100svh - 64px)); transform: none; overflow: clip; }
   .cast .kid { display: block; }
   .cast .k-rush { right: 2vw; left: auto; top: 3%; bottom: auto; height: 46%; }
   .cast .k-vex { left: 2vw; right: auto; bottom: 1%; height: 52%; }

@@ -252,3 +252,11 @@ html.on-home { scroll-behavior: smooth; scroll-padding-top: 76px; background: #0
   .qd-card { grid-column: 1 / -1; grid-row: 1; }
   .qd-side { width: 70%; }
 }
+
+/* phone nav: the sound switch shrinks to its state so the Start a Cup button keeps its room */
+@media (max-width: 560px) {
+  .snd { padding: 6px 6px; font-size: 12px; white-space: nowrap; }
+  .snd b::before { content: "¶A  "; }
+  .snd { font-size: 0; } .snd b { font-size: 13px; }
+  .snd + .nav-cta { margin-left: 8px; }
+}

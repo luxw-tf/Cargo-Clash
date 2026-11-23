@@ -39,7 +39,7 @@ export class Hud {
       top.append(chip);
       if (i === 0) top.append(this.timer);
     }
-    this.back.innerHTML = `${ICON_BACK}<span>Shop</span>`;
+    this.back.innerHTML = `${ICON_BACK}<span>Arcade</span>`;
     this.back.addEventListener("click", onBack);
     this.root.append(top, this.feed, this.carryTag, this.panel, this.back);
     parent.append(this.root);

@@ -154,3 +154,27 @@ canvas { display: block; }
   .timer { font-size: 22px; padding: 0 12px; }
   .feed-line { font-size: 12px; }
 }
+
+/* ================= Cargo Clash HUD in the cut-paper house style =================
+   Scoped to the game's HUD: torn cream / orange paper, ink type, hard paper shadows, the 8 fps wobble. */
+.hud { --paper-cream: #f3e6cf url(/art/tex/cream.jpg) center / 320px; --hard: drop-shadow(5px 6px 0 rgb(0 0 0 / .55)); }
+.hud .chip, .hud .timer, .hud .carry-tag, .hud .feed-line, .hud .back, .hud .panel {
+  border-radius: 0; box-shadow: none; filter: var(--hard); animation: hud-boil .5s steps(1) infinite;
+  clip-path: polygon(0 4%, 6% 0, 30% 3%, 55% 0, 80% 4%, 100% 1%, 99% 52%, 100% 96%, 74% 100%, 46% 97%, 20% 100%, 0 97%, 1% 50%);
+}
+@keyframes hud-boil { 50% { translate: .5px -.5px; } }
+.hud .chip, .hud .carry-tag, .hud .feed-line, .hud .back { background: var(--paper-cream); color: var(--ink, #16120f); }
+.hud .chip-name { color: #16120f; font-family: var(--display); font-weight: 800; text-transform: uppercase; }
+.hud .chip-score { color: #16120f; }
+.hud .chip-dot { border-radius: 50%; box-shadow: inset 0 0 0 3px #16120f; }
+.hud .timer { background: var(--orange) url(/art/tex/orange.jpg) center / 200px; color: #16120f; }
+.hud .timer.urgent { background: var(--lime) url(/art/tex/lime.jpg) center / 200px; }
+.hud .back { font-family: var(--display); font-weight: 800; text-transform: uppercase; }
+.hud .back:hover { background: var(--lime) url(/art/tex/lime.jpg) center / 200px; }
+.hud .panel { background: var(--paper-cream); color: #16120f; padding: 36px 34px 38px; animation: none; }
+.hud .panel h1 { color: #16120f; background: var(--orange) url(/art/tex/orange.jpg) center / 220px; padding: .08em .3em 0; rotate: -1.5deg; }
+.hud .panel p { color: #3a332c; }
+.hud .panel p.big { color: #16120f; }
+.hud .panel kbd { background: #16120f; color: var(--cream, #f3e6cf); border-radius: 3px; box-shadow: 0 3px 0 rgb(0 0 0 / .5); }
+.hud .panel .keys span { font-family: var(--display); font-weight: 800; text-transform: uppercase; font-size: 16px; -webkit-text-stroke: 4px #16120f; paint-order: stroke fill; }
+.hud .panel .keys kbd { -webkit-text-stroke: 0; }

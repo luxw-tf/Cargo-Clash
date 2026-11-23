@@ -14,7 +14,10 @@ to **Solana devnet**. Spec: [`docs/PRD.md`](docs/PRD.md). Brand record: [`PRODUC
 
 | Part | State |
 |---|---|
+| Landing hero: a comic face-off (Rush and Vex in torn-paper frames, word-by-word dialogue, the name slams in) that glides into the slot machine on one scroll | Working |
 | Landing: slot machine with live reels, pullable lever, ticket payout, character pick | Working |
+| Landing: Quick Draw playable right on the page (Space vs Enter, or tap) | Working |
+| Opt-in sound (nav switch, synthesised with Web Audio, no audio files) | Working |
 | Seven 2D duels (Puck Rush, Ring Out, Tail Spin, Rally Paddle, Three Up, Tug Line, Quick Draw) with a how-to card before each | Working, local two-player |
 | The Cup (best of five) and the Belt ceremony, rivalry record in `localStorage` | Working, local |
 | Cargo Clash 3D client (Three.js), local two-player | Working |
@@ -34,6 +37,8 @@ npm run dev     # http://localhost:5173
 ```
 
 Controls: **P1** W A S D + Space, **P2** Arrow keys + Enter.
+
+On the landing, Space and Enter also fire in the Quick Draw section while it is on screen.
 
 Routes: `#/` landing, `#/duel/<id>` a single duel, `#/cup` the Cup, `#/cargo-clash` the kart brawl.
 
@@ -101,19 +106,30 @@ app/                    Vite + TypeScript client (no framework)
   src/duels/            the seven 2D duels, DuelRunner (frame, HUD, how-to card), Cup, rivalry record
   src/game/, src/render Cargo Clash: rules, kart physics, local loop, Three.js world
 programs/cargo_clash    Anchor program
-scripts/                WSL build helpers, art cutting scripts (cut_slot.py, cut_lever.py, fix_arch.py)
+scripts/                WSL build helpers and the art scripts listed below
 docs/                   PRD, design research, the slot-machine source art, retired UI experiments (old-ui/)
 ```
 
 ## Art and style rules
 
-- Cut paper on charcoal: kraft, cream, orange (P1), acid lime (P2), tape, white die-cut rims, and a
-  subtle 8 fps stop-motion wobble (`@keyframes jitter` in `app/src/ui/spin.css`).
+- Cut paper on a neutral black page: kraft, cream, orange (P1 / Rush), acid lime (P2), torn paper
+  strips for frame edges, tape, cream die-cut rims, hard paper shadows, and an 8 fps stop-motion
+  wobble (`@keyframes jitter` in `app/src/ui/spin.css`). Duels use the same kit in `app/src/duels/draw.ts`.
 - Every word on screen is live type (Bricolage Grotesque for titles, Special Elite for notes),
   never lettering baked into an image.
 - To re-cut the slot machine from its source: `python scripts/fix_arch.py docs/art/raw/slot-machine-v2.png docs/art/raw/slot-machine-v2-fixed.png 30 36`
   then `python scripts/cut_slot.py docs/art/raw/slot-machine-v2-fixed.png app/public/art/slot/machine.webp`
   (needs Python 3 with numpy and Pillow). The script prints the reel window positions used in `Home.ts`.
+- Other art scripts (Python 3 with numpy, Pillow and scipy; sources live in `docs/art/raw/`, kept local):
+
+| Script | Makes |
+|---|---|
+| `cut_parts.py` | puppet parts for the hero rivals (Vex's scarf, Rush's arm) in `art/rig/` |
+| `fix_rush_hand.py` | removes the extra finger from Rush's cast sticker |
+| `torn_backing.py` | the torn sheets cut around each rival's silhouette (`art/comic/back-*.webp`) |
+| `cut_comic_crops.py` | the two close-up glares behind the hero frames |
+| `cut_strips.py`, `cut_scraps.py` | torn paper strips (frame edges) and collage scraps |
+| `neutral_night.py` | the black page texture (`art/tex/night.jpg`) without the old blue tint |
 
 ## Never commit
 
