@@ -59,7 +59,9 @@ export const quickDraw: DuelDef = {
           ctx.restore();
         }
         const baiting = state === "wait" && fakeAt > 0 && t > fakeAt && t < fakeAt + 0.18;
-        const label = state === "wait" ? (baiting ? "Wait…" : "Steady") : state === "fire" ? "Draw!" : who === 0 || who === 1 ? PLAYER[who].name : "";
+        // blank until the round starts (the runner's countdown shows on top); the winner by the face on screen
+        const winner = who === 0 || who === 1 ? faceOf(who).src.slice(5, -5) : "";
+        const label = state === "wait" ? (t === 0 ? "" : baiting ? "Wait…" : "Steady") : state === "fire" ? "Draw!" : winner ? winner[0].toUpperCase() + winner.slice(1) : "";
         ctx.save(); boil(ctx, 41, 640, 320, firing ? 2 : 0.8);
         paperRect(ctx, 400, 200, 480, 220, baiting ? "lime" : state === "done" && who !== -1 ? PLAYER[who].paper : "cream", 41, true, { rim: 7, ink: 4, lift: 12, jag: 6 });
         tape(ctx, 430, 210, 120, -0.55, "a");
