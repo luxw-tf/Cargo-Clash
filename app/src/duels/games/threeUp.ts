@@ -67,7 +67,7 @@ export const threeUp: DuelDef = {
   genre: "Brains",
   line: "Three in a row, but your oldest piece keeps vanishing.",
   firstTo: 3,
-  goal: "Get three in a row; placing a fourth piece removes your oldest. Each move is on a clock.",
+  goal: "Get three in a row; placing a fourth piece removes your oldest. Each move is on a clock: miss it and you lose the turn, twice in a row and you lose the round.",
   keys: [
     [{ keys: ["W", "A", "S", "D"], does: "aim" }, { keys: ["Space"], does: "place a piece" }],
     [{ keys: ["↑", "←", "↓", "→"], does: "aim" }, { keys: ["Enter"], does: "place a piece" }],
@@ -77,6 +77,8 @@ export const threeUp: DuelDef = {
     const placed: number[][] = [[], []];
     let turn: 0 | 1 = 0, starter: 0 | 1 = 0, cursor = 4, moveCd = 0, winLine: number[] | null = null;
     let left = TURN, turnId = 0, lastTick = 0, cpuOn = false;
+    /** Timeouts in a row per player, and whether each has placed a piece themself this round. */
+    let late = [0, 0], moved = [false, false];
     let placeK = -1, placeAt = -9, gone = { k: -1, at: -9, seed: 1 }, winAt = -9;
     // sounds stay off while the computer plays both sides (the landing's live previews)
     const play = (f: () => void) => { if (!cpuOn) f(); };
@@ -116,7 +118,7 @@ export const threeUp: DuelDef = {
       resetRound() {
         board = Array(9).fill(-1); placed[0] = []; placed[1] = [];
         turn = starter; starter = (1 - starter) as 0 | 1; cursor = 4; winLine = null;
-        left = TURN; turnId++; lastTick = 0; placeK = -1;
+        left = TURN; turnId++; lastTick = 0; placeK = -1; late = [0, 0]; moved = [false, false];
       },
       update(dt, pads) {
         if (winLine) return;
@@ -128,16 +130,23 @@ export const threeUp: DuelDef = {
           else if (p.up && c > 2) c -= 3; else if (p.down && c < 6) c += 3;
           if (c !== cursor) { cursor = c; moveCd = 0.16; play(() => sfx.tick()); }
         }
-        if (p.actionHit && board[cursor] === -1) { place(cursor); return; }
+        if (p.actionHit && board[cursor] === -1) { late[turn] = 0; moved[turn] = true; place(cursor); return; }
         left -= dt;
         // the last two seconds tick down out loud
         const s = Math.ceil(left);
         if (left < 2 && s !== lastTick) { lastTick = s; play(() => sfx.tick()); }
         if (left <= 0) {
-          const open = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter((k) => board[k] === -1);
-          const k = board[cursor] === -1 ? cursor : open[Math.floor(Math.random() * open.length)];
-          api.say(`${PLAYER[turn].name} ran out of time`);
-          cursor = k; place(k);
+          // out of time: no piece (a random one could line up three for a player who isn't playing), the turn
+          // passes; twice running gives up the round, or deals a fresh board if neither player is moving
+          if (++late[turn] >= 2) {
+            if (!moved[1 - turn]) { api.say("Nobody's playing: new board"); board = Array(9).fill(-1); placed[0] = []; placed[1] = []; late = [0, 0]; }
+            else {
+              winLine = []; winAt = clock(); play(() => sfx.crash());
+              api.point((1 - turn) as 0 | 1, `${PLAYER[turn].name} ran out of time twice`);
+              return;
+            }
+          } else api.say(`${PLAYER[turn].name} ran out of time: turn skipped`);
+          turn = (1 - turn) as 0 | 1; turnId++; left = TURN; lastTick = 0;
         }
       },
       draw(ctx) {
@@ -187,6 +196,8 @@ export const threeUp: DuelDef = {
         }
         if (gone.k >= 0) { const [gx, gy] = cell(gone.k); shards(ctx, gx, gy, gone.at, gone.seed, 7, 70); }
         if (winLine) {
+          if (!winLine.length) {} // a forfeit: nothing to strike through
+          else {
           // the strike-through draws itself across the three
           const [ax, ay] = cell(winLine[0]), [bx, by] = cell(winLine[2]), f = clamp((clock() - winAt) / 0.22, 0, 1);
           ctx.save(); boil(ctx, 99, 640, 400, 1.5);
@@ -196,6 +207,7 @@ export const threeUp: DuelDef = {
           ctx.strokeStyle = C.ink; ctx.lineWidth = 14; ctx.stroke();
           ctx.restore();
           shards(ctx, bx, by, winAt + 0.2, 31 + winLine[1], 11, 120);
+          }
         } else {
           const [cx, cy] = cell(cursor), free = board[cursor] === -1;
           ctx.save(); boil(ctx, 98, cx, cy, 1.2);

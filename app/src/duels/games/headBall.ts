@@ -46,7 +46,9 @@ export const headBall: DuelDef = {
       const me = p[i], d = i === 0 ? 1 : -1, dx = b.x - me.x;
       const behind = dx * d < -10;
       // while the ball is deep in the rival's half and not close, hold a spot on its own side of halfway
-      const away = (b.x - 640) * d > 60 && Math.abs(dx) > 200 && !behind;
+      // (a ball that has come to rest is fair game anywhere: go and get it)
+      const resting = Math.abs(b.vx) < 40 && b.y > GY - BR - 30;
+      const away = (b.x - 640) * d > 60 && Math.abs(dx) > 200 && !behind && !resting;
       const tx = away ? 640 - d * 170 : b.x - d * (behind ? 80 : 30);
       const near = Math.abs(dx) < 110 && b.y < me.y - 20 && b.y > me.y - 280 && b.vy > -200;
       const hop = behind && Math.abs(dx) < 150 && Math.random() < 0.3;
@@ -99,7 +101,9 @@ export const headBall: DuelDef = {
             b.x = o.x + nx * (PR + BR); b.y = o.y + ny * (PR + BR);
             const rel = (b.vx - o.vx) * nx + (b.vy - o.vy) * ny;
             if (rel < 0) {
-              b.vx -= 1.7 * rel * nx; b.vy -= 1.7 * rel * ny;
+              // a player standing still soaks the ball up; one on the move (or in the air) bounces it
+              const e = o.vx === 0 && ground(o) ? 1.25 : 1.7;
+              b.vx -= e * rel * nx; b.vy -= e * rel * ny;
               if (rel < -150) { hitAt[i] = clock(); sfx.hit(Math.min(1, -rel / 900)); }
             }
             b.vx += o.vx * 0.45; b.vy += o.vy * 0.3 - 60;
