@@ -33,7 +33,7 @@ export interface DuelInstance {
 export interface KeyHint { keys: string[]; does: string; }
 
 /** Shelf in the TV guide. */
-export type Genre = "Arena" | "Sport" | "Reflex" | "Brains" | "Mash";
+export type Genre = "Brawl" | "Sport" | "Reflex" | "Brains" | "Mash";
 
 export interface DuelDef {
   id: string;

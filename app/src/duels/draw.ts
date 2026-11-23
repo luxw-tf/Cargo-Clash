@@ -18,11 +18,12 @@ const STOCK: Record<Paper, string> = {
 };
 const isPaper = (f: Fill): f is Paper => f in STOCK;
 
-/** Player colours follow the locked cast: P1 Rush (orange), P2 Vex (lime). */
-export const PLAYER = [
-  { name: "Rush", color: C.orange, dark: "#c2400f", paper: "orange" as Paper },
-  { name: "Vex", color: C.lime, dark: "#8fbf10", paper: "lime" as Paper },
-] as const;
+/** Seat colours: player 1 is orange, player 2 lime. The names follow whoever is in the seat (see cast.ts);
+ *  by default Rush (P1) and Vex (P2). */
+export const PLAYER: { name: string; color: string; dark: string; paper: Paper }[] = [
+  { name: "Rush", color: C.orange, dark: "#c2400f", paper: "orange" },
+  { name: "Vex", color: C.lime, dark: "#8fbf10", paper: "lime" },
+];
 
 export const DISPLAY = "'Bricolage Grotesque Variable', sans-serif";
 export const TYPE = "'Special Elite', 'Courier New', monospace";
@@ -202,13 +203,12 @@ export const FACE = [
   { src: "cast/vex.webp", sx: 104, sy: 40, s: 240 },
 ] as const;
 
-type Face = { src: string; sx: number; sy: number; s: number };
-/** A screen may swap a player's face while it draws (none do today: Rush and Vex everywhere). */
-const faceSwap: (Face | null)[] = [null, null];
-export const VEX_FACE: Face = { src: "cast/vex.webp", sx: 104, sy: 40, s: 240 };
-export function swapFace(p: 0 | 1, f: Face | null): void { faceSwap[p] = f; }
+export type Face = { src: string; sx: number; sy: number; s: number };
+const seat: Face[] = [FACE[0], FACE[1]];
+/** Seats a fighter's face (cast.ts does this when a duel starts). */
+export function setFace(p: 0 | 1, f: Face): void { seat[p] = f; art(f.src); }
 /** The face (and full sticker) currently used for player p. */
-export function faceOf(p: 0 | 1): Face { return faceSwap[p] ?? FACE[p]; }
+export function faceOf(p: 0 | 1): Face { return seat[p]; }
 
 /** A player's punched token with their face cut into it. */
 export function playerToken(ctx: CanvasRenderingContext2D, p: 0 | 1, x: number, y: number, r: number, seed = 11): void {
@@ -227,8 +227,17 @@ export function playerToken(ctx: CanvasRenderingContext2D, p: 0 | 1, x: number, 
   ctx.restore();
 }
 
-/** A full cast sticker (already die-cut), standing with its feet at (x, y). */
-export function sticker(ctx: CanvasRenderingContext2D, src: string, x: number, y: number, h: number, rot = 0, flip = false): void {
+/** Which way each fighter's cast art looks: Rush left, Vex right, Dot and Brick straight out. */
+const LOOKS: Record<string, -1 | 0 | 1> = { rush: -1, vex: 1, dot: 0, brick: 0 };
+/** True when a cast sticker drawn at x would look away from the middle of the table, so it should be mirrored. */
+export function looksAway(src: string, x: number): boolean {
+  const m = /^cast\/(\w+)\.webp$/.exec(src), look = m ? LOOKS[m[1]] ?? 0 : 0;
+  return x < 640 ? look === -1 : look === 1;
+}
+
+/** A full cast sticker (already die-cut), standing with its feet at (x, y). Cast stickers turn to face the
+ *  middle of the table, so the two rivals always look at each other. */
+export function sticker(ctx: CanvasRenderingContext2D, src: string, x: number, y: number, h: number, rot = 0, flip = looksAway(src, x)): void {
   const im = art(src);
   if (!im) return;
   const w = (h * im.naturalWidth) / im.naturalHeight;

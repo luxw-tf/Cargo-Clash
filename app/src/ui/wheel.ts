@@ -15,7 +15,7 @@ export const DUEL_PROP: Record<string, string> = {
 
 const COPIES = 6;
 
-export interface SlotSide { who: "rush" | "vex"; name: string; line: string }
+export interface SlotSide { who: string; name: string; line: string }
 
 /** The machine markup. Reels and lever positions match the landing's art (slot/machine.webp). */
 export function slotHtml(o: { plaque: string; left: SlotSide; right: SlotSide; played: string[]; start: string }): string {

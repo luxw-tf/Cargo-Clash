@@ -9,6 +9,7 @@ import "./duels/duel.css";
 import { DuelRunner } from "./duels/DuelRunner";
 import { Cup } from "./duels/Cup";
 import { duelById } from "./duels/registry";
+import { applyCast, loadPicks, DEFAULT_PICKS } from "./duels/cast";
 
 const root = document.getElementById("game")!;
 const world = new World3D(root);
@@ -38,6 +39,8 @@ function route(): void {
   }
   game.exit();
   game.paused = true; // nothing shows the arena outside Cargo Clash
+  // the ticket pick plays the duels and Cups; the landing and its live previews stay Rush vs Vex
+  applyCast(path === "cup" || path.startsWith("duel/") ? loadPicks() : DEFAULT_PICKS);
   if (path === "cup") {
     home.hide();
     cup.start();

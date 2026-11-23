@@ -17,6 +17,7 @@ import { Reels } from "./Reels";
 import { DuelPreviews } from "./DuelPreview";
 import { Montage, CHANNELS } from "./Montage";
 import { sfx, setSound, soundOn, onSoundChange } from "./sound";
+import { CAST, loadPicks, savePicks } from "../duels/cast";
 import { CLUSTER, connect, disconnect, onWallet, restore, short, solanaWallets } from "../chain/wallet";
 
 const REPO = "https://github.com/luxw-tf/Cargo-Clash";
@@ -47,7 +48,8 @@ function tally(n: number): string {
 
 /** The guide's channel order: the five on the hero's TV keep their numbers (CH 1 to 5), the rest follow. */
 const GUIDE: DuelDef[] = [...CHANNELS, ...DUELS.filter((d) => !CHANNELS.includes(d))];
-const GENRES = ["Sport", "Arena", "Reflex", "Mash", "Brains"] as const;
+/** The guide's tabs, in this order, leaving out any kind with no duels yet. Channel 1 (Puck Rush) is Sport, the first tab. */
+const KINDS = (["Sport", "Brawl", "Reflex", "Mash", "Brains"] as const).filter((g) => GUIDE.some((d) => d.genre === g));
 const chNo = (i: number) => String(i + 1).padStart(2, "0");
 const hrefFor = (g: GameBox) => (g.id === "cargo-clash" ? "#/cargo-clash" : `#/duel/${g.id}`);
 
@@ -135,12 +137,11 @@ export class Home {
     slip.addEventListener("click", openPayout);
 
     // pick your character on the ticket: arrows cycle the cast, the two players never share one
-    const CAST = [["rush", "Rush"], ["dot", "Dot"], ["brick", "Brick"], ["vex", "Vex"]] as const;
-    let picks: [number, number] = [0, 3];
-    try { const saved = JSON.parse(localStorage.getItem("duelyard.cast.v2") ?? "null"); if (Array.isArray(saved) && saved.length === 2) picks = saved as [number, number]; } catch { /* first visit */ }
+    // the pick is saved and seated when a duel or Cup starts (cast.ts); the landing itself stays Rush vs Vex
+    const picks = loadPicks();
     const showPick = (p: 0 | 1) => {
       const box = payout.querySelector<HTMLElement>(`.pt-p[data-p="${p}"]`)!;
-      const [id, name] = CAST[picks[p]];
+      const { id, name } = CAST[picks[p]];
       box.querySelector<HTMLImageElement>(".pt-face")!.src = ART(`cast/${id}.webp`);
       box.querySelector(".pt-name")!.textContent = name;
       box.classList.remove("swap"); void box.offsetWidth; box.classList.add("swap");
@@ -152,7 +153,7 @@ export class Home {
         let n = picks[p];
         do { n = (n + step + CAST.length) % CAST.length; } while (n === picks[1 - p]);
         picks[p] = n;
-        try { localStorage.setItem("duelyard.cast.v2", JSON.stringify(picks)); } catch { /* private mode */ }
+        savePicks(picks);
         showPick(p);
       }));
     });
@@ -295,6 +296,28 @@ export class Home {
       items.forEach((a) => a.classList.toggle("on", +a.dataset.ch! === channel));
       if (cut && !reduce) { setEl.classList.remove("cut"); void setEl.offsetWidth; setEl.classList.add("cut"); }
     };
+    // tabs: one kind of duel at a time; the set only flicks through the open tab's channels
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>(".gd-tab")];
+    const panels = [...root.querySelectorAll<HTMLElement>(".gd-panel")];
+    let kind: string = GUIDE[0].genre;
+    const inKind = () => GUIDE.map((d, i) => [d, i] as const).filter(([d]) => d.genre === kind).map(([, i]) => i);
+    set.nextOf = (i) => { const ks = inKind(); return ks[(ks.indexOf(i) + 1) % ks.length]; };
+    const show = (t: HTMLButtonElement, focus = false) => {
+      kind = t.dataset.g!;
+      tabs.forEach((x) => { const on = x === t; x.setAttribute("aria-selected", String(on)); x.tabIndex = on ? 0 : -1; });
+      panels.forEach((p) => { p.hidden = p.id !== `gd-panel-${kind}`; });
+      if (focus) t.focus();
+      if (GUIDE[set.channel].genre !== kind) set.tune(inKind()[0]);
+    };
+    tabs.forEach((t, k) => {
+      t.addEventListener("click", () => show(t));
+      t.addEventListener("keydown", (e) => {
+        const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        if (e.key === "Home") { e.preventDefault(); show(tabs[0], true); }
+        else if (e.key === "End") { e.preventDefault(); show(tabs[tabs.length - 1], true); }
+        else if (step) { e.preventDefault(); show(tabs[(k + step + tabs.length) % tabs.length], true); }
+      });
+    });
     set.onChange({ channel: 0, score: [0, 0], cut: false });
     items.forEach((a) => {
       const ch = +a.dataset.ch!;
@@ -572,19 +595,20 @@ export class Home {
                     <span class="gd-rule">${GAMES[0].rule}</span>
                   </span>
                 </a>
-                <div class="gd-cols">
-                  ${GENRES.filter((g) => GUIDE.some((d) => d.genre === g)).map((g) => `
-                  <section class="gd-genre" aria-label="${g}">
-                    <h3 class="gd-gh">${g}</h3>
-                    <ol class="gd-list">
-                      ${GUIDE.map((d, i) => [d, i] as const).filter(([d]) => d.genre === g).map(([d, i]) => `
-                      <li><a class="gd-item" href="#/duel/${d.id}" data-ch="${i}">
-                        <span class="gd-no">${chNo(i)}</span><span class="gd-name">${d.title}</span><i class="gd-dots" aria-hidden="true"></i><span class="gd-rule">First to ${d.firstTo}</span>
-                        <span class="gd-line">${d.line}</span>
-                      </a></li>`).join("")}
-                    </ol>
-                  </section>`).join("")}
+                <div class="gd-tabs" role="tablist" aria-label="Kinds of duel">
+                  ${KINDS.map((g, k) => `<button class="gd-tab" type="button" role="tab" id="gd-tab-${g}" aria-controls="gd-panel-${g}" aria-selected="${k === 0}" tabindex="${k === 0 ? 0 : -1}" data-g="${g}">${g}<i>${GUIDE.filter((d) => d.genre === g).length}</i></button>`).join("")}
                 </div>
+                ${KINDS.map((g, k) => `
+                <section class="gd-panel" role="tabpanel" id="gd-panel-${g}" aria-labelledby="gd-tab-${g}"${k === 0 ? "" : " hidden"}>
+                  <ol class="gd-list">
+                    ${GUIDE.map((d, i) => [d, i] as const).filter(([d]) => d.genre === g).map(([d, i]) => `
+                    <li><a class="gd-item" href="#/duel/${d.id}" data-ch="${i}">
+                      <span class="gd-no">${chNo(i)}</span><span class="gd-name">${d.title}</span><i class="gd-dots" aria-hidden="true"></i><span class="gd-rule">First to ${d.firstTo}</span>
+                      <span class="gd-line">${d.line}</span>
+                    </a></li>`).join("")}
+                  </ol>
+                </section>`).join("")}
+                <p class="gd-cup">Can't pick? <a href="#/cup">Start a Cup</a> and the machine deals five duels at random. Win three to take the Belt.</p>
               </div></div>
               <aside class="gd-side" aria-label="Now on the set">
                 <div class="gd-set">

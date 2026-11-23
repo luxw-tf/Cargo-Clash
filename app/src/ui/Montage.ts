@@ -34,6 +34,8 @@ export class Montage {
   private bots = [wanderer(), wanderer()];
   /** While pinned (someone is pointing at a listing), the set never cuts to the next channel. */
   pinned = false;
+  /** Which channel comes after channel i when the set cuts by itself (default: the next one). */
+  nextOf: (i: number) => number = (i) => i + 1;
   private game!: DuelInstance;
   channel = 0;
   score: [number, number] = [0, 0];
@@ -81,7 +83,7 @@ export class Montage {
     this.last = t;
     if (!this.still) {
       this.onAir += dt;
-      if (!this.pinned && this.onAir > this.hold && this.pause <= 0) { this.tune(this.channel + 1); }
+      if (!this.pinned && this.onAir > this.hold && this.pause <= 0) { this.tune(this.nextOf(this.channel)); }
       else if (this.pause > 0) { this.pause -= dt; if (this.pause <= 0) this.game.resetRound(); }
       else this.game.update(dt, this.game.cpu ? [this.game.cpu(0, dt), this.game.cpu(1, dt)] : [this.bots[0](dt), this.bots[1](dt)]);
     }

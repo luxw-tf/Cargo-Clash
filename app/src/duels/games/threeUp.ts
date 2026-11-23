@@ -1,5 +1,5 @@
 import { DuelDef } from "../types";
-import { C, FACE, PLAYER, boil, label, paint, paperRect, rng, sticker, table, tape } from "../draw";
+import { C, PLAYER, boil, label, paint, paperRect, rng, sticker, table, tape, faceOf } from "../draw";
 
 // Noughts and crosses where you only ever hold three pieces: placing a fourth removes your oldest.
 const SIZE = 150, GX = 640 - SIZE * 1.5, GY = 400 - SIZE * 1.5;
@@ -53,7 +53,7 @@ export const threeUp: DuelDef = {
           const x = i === 0 ? 200 : 1090, up = mover === i;
           ctx.save(); boil(ctx, 70 + i, x, 640);
           ctx.globalAlpha = up || mover === -1 ? 1 : 0.55;
-          sticker(ctx, FACE[i].src, x, up ? 650 : 668, up ? 390 : 360, i ? 0.04 : -0.04);
+          sticker(ctx, faceOf(i).src, x, up ? 650 : 668, up ? 390 : 360, i ? 0.04 : -0.04);
           ctx.restore();
         }
         ctx.save(); boil(ctx, 21, 640, 400, 0.6);
