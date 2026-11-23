@@ -232,3 +232,5 @@
 .duel-big { top: 22%; }
 /* the back button matches the Cup and Cargo Clash: a paper chip that says Arcade */
 .duel-back { --bg: var(--p-cream); color: var(--ink); text-transform: uppercase; font-weight: 800; border: 0; }
+/* the back button stays clickable above the how-to and results overlays (both z-index 3) */
+.duel-back { z-index: 4; }
