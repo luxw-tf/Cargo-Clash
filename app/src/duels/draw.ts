@@ -150,34 +150,40 @@ export interface PaperOpts {
 }
 
 /** A sheet of paper: torn edge, ink outline, cream die-cut rim, hard shadow, real paper grain.
- *  Big sheets (floors, boards) are painted once into a cached picture and copied after that: filling a large
- *  textured, grained sheet every frame was one of the slowest things a duel did on a laptop GPU. */
+ *  Every sheet bigger than a stamp is painted once into a cached picture and copied after that: on laptop GPUs
+ *  without fast multisampling (Intel) each torn, rimmed, inked edge is costly to fill, and a duel draws dozens. */
 export function paperRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, fill: Fill, seed = 1, shadow = true, o: PaperOpts = {}): void {
-  if (w * h >= 60000 && typeof document !== "undefined" && texturesReady(fill, o)) {
-    const sheet = cachedSheet(x, y, w, h, fill, seed, shadow, o);
-    ctx.drawImage(sheet.c, x - sheet.m, y - sheet.m, sheet.c.width, sheet.c.height);
-    return;
+  if (w * h >= 1500 && typeof document !== "undefined" && texturesReady(fill, o)) {
+    const sheet = cachedSheet(w, h, fill, seed, shadow, o);
+    if (sheet) { ctx.drawImage(sheet.c, x - sheet.m, y - sheet.m, sheet.c.width, sheet.c.height); return; }
   }
   paperRectLive(ctx, x, y, w, h, fill, seed, shadow, o);
 }
 
 const texturesReady = (fill: Fill, o: PaperOpts) => (!isPaper(fill) || !!art(`tex/${fill}.jpg`)) && (!o.grain || !!art("tex/cream.jpg"));
 
-/** Cached big sheets, oldest dropped first so memory stays bounded. */
+/** Cached big sheets, keyed by size and look (not position, so a sheet that slides stays cached), oldest
+ *  dropped first. A sheet is only cached once the same one has been asked for a few times: a sheet that
+ *  changes size every frame (a shrinking arena) is drawn live instead of rebuilding a picture each frame. */
 const sheets = new Map<string, { c: HTMLCanvasElement; m: number }>();
-function cachedSheet(x: number, y: number, w: number, h: number, fill: Fill, seed: number, shadow: boolean, o: PaperOpts) {
-  const key = `${x}|${y}|${w}|${h}|${fill}|${seed}|${shadow}|${o.rim}|${o.ink}|${o.jag}|${o.lift}|${o.grain}|${o.texScale}`;
+const asked = new Map<string, number>();
+function cachedSheet(w: number, h: number, fill: Fill, seed: number, shadow: boolean, o: PaperOpts) {
+  const key = `${Math.round(w)}|${Math.round(h)}|${fill}|${seed}|${shadow}|${o.rim}|${o.ink}|${o.jag}|${o.lift}|${o.grain}|${o.texScale}`;
   let s = sheets.get(key);
   if (s) { sheets.delete(key); sheets.set(key, s); return s; }
+  const n = (asked.get(key) ?? 0) + 1;
+  asked.set(key, n);
+  if (asked.size > 2000) asked.clear();
+  if (n < 3) return null;
   const m = 4 + (o.rim ?? 5) * 2 + (o.jag ?? 6) + (shadow ? o.lift ?? 8 : 0) + (o.ink ?? 3);
   const c = document.createElement("canvas");
   c.width = Math.ceil(w + m * 2); c.height = Math.ceil(h + m * 2);
   const cx = c.getContext("2d")!;
-  cx.translate(m - x, m - y);
-  paperRectLive(cx, x, y, w, h, fill, seed, shadow, o);
+  cx.translate(m, m);
+  paperRectLive(cx, 0, 0, w, h, fill, seed, shadow, o);
   s = { c, m };
   sheets.set(key, s);
-  if (sheets.size > 48) sheets.delete(sheets.keys().next().value as string);
+  if (sheets.size > 320) sheets.delete(sheets.keys().next().value as string);
   return s;
 }
 
