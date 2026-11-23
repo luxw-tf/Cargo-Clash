@@ -385,7 +385,11 @@ html.payout-open, html.payout-open body { overflow: hidden; }
 /* wide screens: the score leaves the space under the TV and splits into two cards, Vex's above Vex on the
    left and Rush's above Rush on the right, so the TV can take the full height of the first screen */
 @media (min-width: 1181px) {
-  .tv { --tv-w: min(1000px, 100%, calc((100svh - 64px - 140px) * 1.058)); }
+  /* the hero is exactly one screen: the tagline, then the TV filling whatever height is left, the cue in the
+     bottom strip. No height guesses, so the cue can never fall below the window. */
+  .intro { box-sizing: border-box; height: calc(100svh - 64px); min-height: 520px; grid-template-rows: auto minmax(0, 1fr); align-content: stretch; }
+  .tv { width: auto; max-width: 100%; height: 100%; min-height: 0; }
+  .tv-cab { width: auto; height: 100%; max-height: 945px; }
   .intro { padding-top: 22px; padding-bottom: 54px; gap: 16px; }
   .tally { position: absolute; inset: 0; z-index: 4; display: block; width: auto; padding: 0; background: none; clip-path: none; filter: none; pointer-events: none; }
   .tally-dash { display: none; }
