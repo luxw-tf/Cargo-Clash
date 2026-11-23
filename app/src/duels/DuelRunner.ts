@@ -6,6 +6,7 @@ import { DuelApi, DuelDef, DuelInstance, H, KeyHint, W } from "./types";
 import { Pads } from "./input";
 import { PLAYER, faceOf, looksAway } from "./draw";
 import { torn } from "../ui/paper";
+import { sfx, soundOn, setSound, onSoundChange } from "../ui/sound";
 
 type Phase = "intro" | "countdown" | "playing" | "point" | "done";
 
@@ -44,6 +45,7 @@ export class DuelRunner {
   readonly root = el("div", "duel");
   private canvas = el("canvas", "duel-canvas") as HTMLCanvasElement;
   private ctx = this.canvas.getContext("2d")!;
+  private snd = el("button", "duel-back duel-snd", "");
   private back = el("button", "duel-back", `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Arcade`);
   private bar = el("div", "duel-bar");
   private title = el("div", "duel-title");
@@ -68,7 +70,12 @@ export class DuelRunner {
     this.back.type = "button";
     this.back.setAttribute("aria-label", "Back to the duels");
     this.back.addEventListener("click", () => this.exit());
-    this.root.append(this.canvas, this.bar, this.title, this.strip, this.back, this.big, this.how, this.card);
+    // sound switch: the same setting as the landing's nav, so it can be turned on mid-game too
+    this.snd.type = "button";
+    const showSnd = (v: boolean) => { this.snd.innerHTML = `Sound <b>${v ? "on" : "off"}</b>`; this.snd.setAttribute("aria-pressed", String(v)); };
+    showSnd(soundOn()); onSoundChange(showSnd);
+    this.snd.addEventListener("click", () => { setSound(!soundOn()); if (soundOn()) sfx.tick(); this.snd.blur(); });
+    this.root.append(this.canvas, this.bar, this.title, this.strip, this.back, this.snd, this.big, this.how, this.card);
     this.root.hidden = true;
     parent.append(this.root);
     this.canvas.width = W; this.canvas.height = H;
@@ -180,9 +187,11 @@ export class DuelRunner {
     this.say(reason ?? `${PLAYER[p].name} scores`);
     if (this.scores[p] >= this.def!.firstTo) {
       this.finish(p);
+      sfx.win();
     } else {
       this.phase = "point"; this.phaseT = 0;
       this.flash(`${PLAYER[p].name} +1`, PAPER[p]);
+      sfx.score();
     }
   }
 
@@ -258,8 +267,8 @@ export class DuelRunner {
     } else if (this.phase === "countdown") {
       this.phaseT += dt;
       const n = 3 - Math.floor(this.phaseT / 0.6);
-      if (n > 0) { if (this.big.textContent !== String(n)) this.flash(String(n), "cream"); }
-      else { this.phase = "playing"; this.flash("Go!", "lime"); }
+      if (n > 0) { if (this.big.textContent !== String(n)) { this.flash(String(n), "cream"); sfx.count(); } }
+      else { this.phase = "playing"; this.flash("Go!", "lime"); sfx.go(); }
     } else if (this.phase === "playing") {
       g.update(dt, this.pads.pads);
     } else if (this.phase === "point") {
