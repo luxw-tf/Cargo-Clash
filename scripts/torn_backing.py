@@ -22,6 +22,8 @@ JOBS = {
     "dot": ("cast/dot.webp", "tex/lime.jpg", (20, -12), 5), "brick": ("cast/brick.webp", "tex/orange.jpg", (-20, -12), 7),
     # Quick Draw poses: they already face the middle, so each sheet leans outward (Rush left, Vex right)
     "rush-draw": ("poses/rush-draw.webp", "tex/lime.jpg", (-22, -10), 11), "vex-draw": ("poses/vex-draw.webp", "tex/orange.jpg", (22, -14), 13),
+    # closing call-out poses: same rule, sheets lean outward
+    "rush-call": ("poses/rush-call.webp", "tex/lime.jpg", (-24, -12), 15), "vex-call": ("poses/vex-call.webp", "tex/orange.jpg", (24, -12), 17),
 }
 ONLY = sys.argv[1:]
 

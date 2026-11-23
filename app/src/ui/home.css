@@ -508,3 +508,23 @@ html.on-home { scroll-behavior: smooth; scroll-padding-top: 76px; background: #0
 .cb-rush { left: clamp(-40px, -2vw, 0px); top: 0; bottom: auto; }
 .cb-vex { right: clamp(-40px, -2vw, 0px); top: 4%; bottom: auto; }
 .close-bubble::after { bottom: -16px; }
+/* closing, readable fighters: each stands on his own torn colour sheet (lime behind Rush, orange behind Vex)
+   so the cream sticker edge never melts into the cream burst; they stand out past the burst, above it,
+   feet clear of the footer */
+.close { isolation: isolate; padding-bottom: 56px; }
+.close-burst { z-index: 0; width: min(640px, 70vw); }
+.close .ttl.big { z-index: 2; }
+.close-actions { position: relative; z-index: 2; }
+.close-bubble { z-index: 4; }
+.close-kid { position: absolute; z-index: 3; bottom: 18px; height: clamp(300px, 30vw, 450px); width: auto;
+  filter: drop-shadow(0 14px 10px rgb(0 0 0 / .55)); animation: jitter .5s steps(1) infinite, bob 1.8s steps(4) infinite; }
+.close-kid.ck-rush { aspect-ratio: 493 / 539; left: max(12px, calc(50% - 730px)); rotate: -3deg; }
+.close-kid.ck-vex { aspect-ratio: 475 / 539; right: max(12px, calc(50% - 730px)); rotate: 3deg; }
+.ck-body { position: relative; display: block; height: 100%; width: auto; filter: drop-shadow(9px 11px 0 rgb(0 0 0 / .5)); }
+.ck-back { position: absolute; width: auto; max-width: none; top: -12.99%; height: 125.97%; filter: drop-shadow(9px 11px 0 rgb(0 0 0 / .45)); }
+.ck-rush .ck-back { left: -14.20%; }
+.ck-vex .ck-back { left: -14.74%; }
+@media (max-width: 1180px) { .close-kid { display: none; } }
+.close-kid.ck-rush { left: max(64px, calc(50% - 700px)); }
+.close-kid.ck-vex { right: max(64px, calc(50% - 700px)); }
+@media (max-width: 1400px) { .close-kid { height: clamp(280px, 25vw, 360px); } .close-bubble span { max-width: 15ch; font-size: 17px; } }

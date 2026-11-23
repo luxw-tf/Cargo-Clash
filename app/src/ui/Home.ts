@@ -701,8 +701,8 @@ export class Home {
         </section>
 
         <section class="sec close">
-          <img class="close-kid ck-rush" src="${ART("poses/rush-call.webp")}" alt="">
-          <img class="close-kid ck-vex" src="${ART("poses/vex-call.webp")}" alt="">
+          <span class="close-kid ck-rush" aria-hidden="true"><img class="ck-back" src="${ART("comic/back-rush-call.webp")}" alt=""><img class="ck-body" src="${ART("poses/rush-call.webp")}" alt=""></span>
+          <span class="close-kid ck-vex" aria-hidden="true"><img class="ck-back" src="${ART("comic/back-vex-call.webp")}" alt=""><img class="ck-body" src="${ART("poses/vex-call.webp")}" alt=""></span>
           <div class="wrap">
             <div class="close-stage">
               <span class="close-burst" aria-hidden="true"></span>
