@@ -1,5 +1,5 @@
 import { DuelDef } from "../types";
-import { C, PLAYER, boil, label, paperRect, playerToken, ropeStroke, table, tape, token } from "../draw";
+import { C, PLAYER, boil, frameStrips, label, paperRect, playerToken, ropeStroke, table, tape, token } from "../draw";
 
 // Rhythm tug of war. Pull on the beat to gain ground; off-beat pulls slip. Mashing loses.
 const BEAT = 0.5, WINDOW = 0.13, GAIN = 0.075, SLIP = 0.04;
@@ -40,7 +40,8 @@ export const tugLine: DuelDef = {
         ctx.restore();
         label(ctx, "pull when the light pops", 640, 274, 18, "cream", C.ink, { font: "type", rot: -0.015, seed: 8 });
         ctx.save(); boil(ctx, 31, 640, 430, 0.6);
-        paperRect(ctx, 120, 330, 1040, 200, "corrugated", 31, true, { rim: 6, ink: 4, lift: 10 });
+        paperRect(ctx, 120, 330, 1040, 200, "night", 31, true, { rim: 0, ink: 3, lift: 12 });
+        frameStrips(ctx, 120, 330, 1040, 200, 31);
         // win lines: strips of each player's paper
         paperRect(ctx, 326, 338, 14, 184, PLAYER[0].paper, 32, true, { rim: 3, ink: 2.5, lift: 4, jag: 2 });
         paperRect(ctx, 940, 338, 14, 184, PLAYER[1].paper, 33, true, { rim: 3, ink: 2.5, lift: 4, jag: 2 });

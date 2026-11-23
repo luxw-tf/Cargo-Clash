@@ -1,5 +1,5 @@
 import { DuelDef, PadState } from "../types";
-import { C, PLAYER, boil, paint, paperRect, playerToken, rng, ropeStroke, table, tape } from "../draw";
+import { C, PLAYER, boil, frameStrips, paint, paperRect, playerToken, rivals, ropeStroke, table, tape } from "../draw";
 
 // Sumo push-out. Heavy bodies, a dash on the action key, first to shove the other off the mat.
 const CX = 640, CY = 405, R = 255, BR = 40;
@@ -57,23 +57,11 @@ export const ringOut: DuelDef = {
       },
       draw(ctx) {
         table(ctx, 4);
-        // the crowd: rows of cut-out silhouettes either side of the mat
-        const r = rng(77);
-        for (let row = 0; row < 3; row++) for (let k = 0; k < 8; k++) {
-          const side = k % 2, x = (side ? 1030 + row * 30 : 250 - row * 30) + (side ? 1 : -1) * (Math.floor(k / 2) * 62 + r() * 20);
-          const y = 250 + row * 150 + (r() - 0.5) * 40, sc = 0.9 + r() * 0.35;
-          if (x < -20 || x > 1300) continue;
-          ctx.save(); boil(ctx, 60 + row * 8 + k, x, y, 0.8);
-          ctx.translate(x, y); ctx.scale(sc, sc);
-          ctx.beginPath(); ctx.arc(0, -36, 21, 0, Math.PI * 2);
-          ctx.moveTo(-38, 34); ctx.quadraticCurveTo(-38, -14, 0, -14); ctx.quadraticCurveTo(38, -14, 38, 34); ctx.closePath();
-          ctx.fillStyle = C.shadow; ctx.save(); ctx.translate(0, 6); ctx.fill(); ctx.restore();
-          ctx.fillStyle = row === 1 ? "#1f1e25" : "#18171d"; ctx.fill();
-          ctx.strokeStyle = "rgba(243,230,207,0.08)"; ctx.lineWidth = 2; ctx.stroke();
-          ctx.restore();
-        }
+        // the two rivals stand either side of the mat, like the landing
+        rivals(ctx);
         ctx.save(); boil(ctx, 5, CX, CY, 0.6);
-        paperRect(ctx, CX - R - 74, CY - R - 44, (R + 74) * 2, (R + 44) * 2, "corrugated", 9, true, { rim: 6, ink: 4, lift: 10 });
+        paperRect(ctx, CX - R - 74, CY - R - 44, (R + 74) * 2, (R + 44) * 2, "night", 9, true, { rim: 0, ink: 3, lift: 12 });
+        frameStrips(ctx, CX - R - 74, CY - R - 44, (R + 74) * 2, (R + 44) * 2, 9);
         // the mat: a kraft disc inside a braided rope
         ctx.fillStyle = C.shadow; ctx.beginPath(); ctx.arc(CX, CY + 8, R + 16, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = C.cream; ctx.beginPath(); ctx.arc(CX, CY, R + 16, 0, Math.PI * 2); ctx.fill();

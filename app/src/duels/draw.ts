@@ -7,14 +7,14 @@ export const C = {
   night: "#08091a", night2: "#12142a", night3: "#1d2040",
   orange: "#ff5a1f", lime: "#c6ff2e", white: "#fff6ea", kraft: "#c8a27a", kraftDark: "#9c7a55",
   dim: "#b9b5c9",
-  ink: "#16120f", cream: "#f3e6cf", table: "#0f0f15", shadow: "rgba(0,0,0,0.45)",
+  ink: "#16120f", cream: "#f3e6cf", table: "#0b0b0b", shadow: "rgba(0,0,0,0.45)",
 };
 
 /** Paper stocks backed by a real texture in /art/tex. A plain CSS colour also works as a fill. */
 export type Paper = "night" | "kraft" | "cream" | "orange" | "lime" | "corrugated" | "road";
 export type Fill = Paper | string;
 const STOCK: Record<Paper, string> = {
-  night: "#16161e", kraft: "#c08a55", cream: "#f3e6cf", orange: "#ff5a1f", lime: "#c6ff2e", corrugated: "#b9844e", road: "#2a2a31",
+  night: "#141414", kraft: "#c08a55", cream: "#f3e6cf", orange: "#ff5a1f", lime: "#c6ff2e", corrugated: "#b9844e", road: "#2a2a31",
 };
 const isPaper = (f: Fill): f is Paper => f in STOCK;
 
@@ -302,24 +302,53 @@ export function speedLines(ctx: CanvasRenderingContext2D, x: number, y: number, 
   ctx.restore();
 }
 
-/** The charcoal paper table every duel sits on, with a few torn scraps around the edges. */
-export function table(ctx: CanvasRenderingContext2D, seed = 1): void {
+/** The black paper table every duel sits on, lit like the landing: a warm orange glow on Player 1's side,
+ *  a lime one on Player 2's, falling off to dark at the edges. */
+export function table(ctx: CanvasRenderingContext2D, _seed = 1): void {
   ctx.save();
   ctx.fillStyle = C.table; ctx.fillRect(0, 0, 1280, 720);
   paint(ctx, "night", 0, 0, 0.62); ctx.fillRect(0, 0, 1280, 720);
-  const g = ctx.createRadialGradient(640, 380, 260, 640, 380, 860);
-  g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,0.5)");
-  ctx.fillStyle = g; ctx.fillRect(0, 0, 1280, 720);
-  // scraps half off the table edge
-  const r = rng(seed * 31 + 7);
-  const spots: [number, number, Fill][] = [[-30, 560, "orange"], [1230, 40, "lime"], [1210, 600, "kraft"], [-40, 20, "kraft"], [1180, 690, "orange"], [60, 690, "lime"]];
-  for (const [sx, sy, f] of spots) {
-    if (r() < 0.25) continue;
-    const w = 70 + r() * 70, h = 26 + r() * 30;
-    ctx.save();
-    ctx.translate(sx + w / 2, sy + h / 2); ctx.rotate((r() - 0.5) * 0.9);
-    paperRect(ctx, -w / 2, -h / 2, w, h, f, (seed * 7 + sx) | 0, true, { rim: 3, ink: 2, lift: 5 });
-    ctx.restore();
+  for (const [gx, col] of [[230, "255,110,40"], [1050, "198,255,46"]] as const) {
+    const g = ctx.createRadialGradient(gx, 380, 20, gx, 380, 560);
+    g.addColorStop(0, `rgba(${col},0.16)`); g.addColorStop(1, `rgba(${col},0)`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 1280, 720);
   }
+  const v = ctx.createRadialGradient(640, 380, 300, 640, 380, 860);
+  v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,0.6)");
+  ctx.fillStyle = v; ctx.fillRect(0, 0, 1280, 720);
   ctx.restore();
+}
+
+/** Torn paper strips taped around a board, like the landing's comic frames: orange on Player 1's half,
+ *  lime on Player 2's. Each edge is a run of strip pieces with a hard shadow. */
+export function frameStrips(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, seed = 1, th = 18): void {
+  const mx = x + w / 2;
+  const edges: [number, number, number, number, 0 | 1][] = [
+    [x - 6, y, mx + 4, y, 0], [mx - 4, y, x + w + 6, y, 1], [x + w, y - 6, x + w, y + h + 6, 1],
+    [x + w + 6, y + h, mx - 4, y + h, 1], [mx + 4, y + h, x - 6, y + h, 0], [x, y + h + 6, x, y - 6, 0],
+  ];
+  const r = rng(seed * 13 + 5);
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.55)"; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 5;
+  edges.forEach(([x1, y1, x2, y2, p], k) => {
+    const im = art(`comic/strip-${p ? "lime" : "orange"}-${(k % 2) + 1}.webp`);
+    if (!im) return;
+    const len = Math.hypot(x2 - x1, y2 - y1), seg = 340;
+    ctx.save();
+    ctx.translate(x1, y1); ctx.rotate(Math.atan2(y2 - y1, x2 - x1));
+    for (let sx = 0; sx < len; sx += seg - 10) {
+      const L = Math.min(seg, len - sx);
+      ctx.save(); ctx.translate(sx, (r() - 0.5) * 2); ctx.rotate((r() - 0.5) * 0.012);
+      ctx.drawImage(im, 0, 0, im.naturalWidth * (L / seg), im.naturalHeight, 0, -th / 2, L, th);
+      ctx.restore();
+    }
+    ctx.restore();
+  });
+  ctx.restore();
+}
+
+/** Both players' full stickers standing either side of a centred board, feet on the table edge. */
+export function rivals(ctx: CanvasRenderingContext2D, h = 430, inset = 170): void {
+  sticker(ctx, FACE[0].src, inset, 712, h, -0.03);
+  sticker(ctx, FACE[1].src, 1280 - inset, 712, h, 0.03);
 }

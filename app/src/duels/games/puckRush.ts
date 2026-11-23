@@ -1,5 +1,5 @@
 import { DuelDef, PadState } from "../types";
-import { C, PLAYER, boil, clamp, paperRect, playerToken, speedLines, table, tape, token } from "../draw";
+import { C, PLAYER, boil, clamp, frameStrips, paperRect, playerToken, speedLines, table, tape, token } from "../draw";
 
 // Air-table puck duel. Each striker stays in its own half; score in the other goal.
 const T = { x: 120, y: 110, w: 1040, h: 570 };
@@ -86,7 +86,8 @@ export const puckRush: DuelDef = {
         const mx = T.x + T.w / 2;
         ctx.save(); boil(ctx, 3, 640, 400, 0.6);
         // cardboard rink, cream ice
-        paperRect(ctx, T.x - 34, T.y - 30, T.w + 68, T.h + 60, "corrugated", 3, true, { rim: 6, ink: 4, lift: 10 });
+        paperRect(ctx, T.x - 34, T.y - 30, T.w + 68, T.h + 60, "night", 3, true, { rim: 0, ink: 3, lift: 12 });
+        frameStrips(ctx, T.x - 34, T.y - 30, T.w + 68, T.h + 60, 3);
         for (const i of [0, 1] as const) {
           // goal pockets: dark paper boxes with a cream string net
           const gx = i === 0 ? T.x - 40 : T.x + T.w - 2;

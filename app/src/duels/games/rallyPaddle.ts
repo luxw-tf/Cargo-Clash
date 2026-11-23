@@ -1,5 +1,5 @@
 import { DuelDef } from "../types";
-import { C, PLAYER, boil, clamp, paperRect, speedLines, table, tape, token } from "../draw";
+import { C, PLAYER, boil, clamp, frameStrips, paperRect, speedLines, table, tape, token } from "../draw";
 
 // Paddle rally. Every hit speeds the ball up; where it hits the paddle sets the angle.
 const F = { x: 110, y: 110, w: 1060, h: 570 };
@@ -57,8 +57,9 @@ export const rallyPaddle: DuelDef = {
         table(ctx, 8);
         const mx = F.x + F.w / 2, my = F.y + F.h / 2;
         ctx.save(); boil(ctx, 11, 640, 400, 0.6);
-        paperRect(ctx, F.x - 24, F.y - 24, F.w + 48, F.h + 48, "kraft", 11, true, { rim: 6, ink: 4, lift: 10 });
-        paperRect(ctx, F.x, F.y, F.w, F.h, "#2e5a43", 5, false, { ink: 3, jag: 2.5, grain: 0.55 });
+        paperRect(ctx, F.x - 24, F.y - 24, F.w + 48, F.h + 48, "night", 11, true, { rim: 0, ink: 3, lift: 12 });
+        frameStrips(ctx, F.x - 24, F.y - 24, F.w + 48, F.h + 48, 11);
+        paperRect(ctx, F.x, F.y, F.w, F.h, "#1d1d1d", 5, false, { ink: 3, jag: 2.5, grain: 0.35 });
         // white table lines, cut from cream paper
         ctx.strokeStyle = C.cream; ctx.lineWidth = 6;
         ctx.strokeRect(F.x + 12, F.y + 12, F.w - 24, F.h - 24);

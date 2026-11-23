@@ -1,5 +1,5 @@
 import { DuelDef } from "../types";
-import { C, PLAYER, boil, paint, paperRect, playerToken, table, tape } from "../draw";
+import { C, PLAYER, boil, frameStrips, paint, paperRect, playerToken, table, tape } from "../draw";
 
 // Light-trail duel on a grid. You always move; you leave a trail; touch any trail or wall and you lose.
 const CELL = 16, COLS = 74, ROWS = 34, OX = 48, OY = 118;
@@ -53,7 +53,8 @@ export const tailSpin: DuelDef = {
         table(ctx, 6);
         const BW = COLS * CELL, BH = ROWS * CELL;
         ctx.save(); boil(ctx, 7, 640, 390, 0.5);
-        paperRect(ctx, OX - 18, OY - 18, BW + 36, BH + 36, "kraft", 13, true, { rim: 6, ink: 4, lift: 10 });
+        paperRect(ctx, OX - 18, OY - 18, BW + 36, BH + 36, "night", 13, true, { rim: 0, ink: 3, lift: 12 });
+        frameStrips(ctx, OX - 18, OY - 18, BW + 36, BH + 36, 13);
         paperRect(ctx, OX, OY, BW, BH, "night", 17, false, { ink: 3, jag: 2, texScale: 0.9 });
         ctx.fillStyle = "rgba(243,230,207,0.035)"; ctx.fillRect(OX, OY, BW, BH);
         // chalk grid
