@@ -348,18 +348,20 @@ html.payout-open, html.payout-open body { overflow: hidden; }
 /* phone: the drawn buttons are slim, so the numbers shrink to fit inside them */
 @media (max-width: 640px) { .tv-btn { font-size: 9px; } .tv-btn[aria-selected="true"] { box-shadow: inset 0 0 0 2px var(--ink); } }
 
-/* marquee bulbs: a glow over each drawn bulb, lit one at a time left to right like a carnival sign;
-   the chase speeds up while the reels spin */
+/* marquee bulbs: a glow over each drawn bulb, every other one lit, and the lit set steps over by one each beat
+   like a carnival sign, so half the arch is always glowing; faster while the reels spin */
 .bulbs { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .bulb { --c: #fff3c4; position: absolute; width: 3.3%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
   background: rgb(24 14 4 / .38); }
 .bulb::after { content: ""; position: absolute; inset: -18%; border-radius: 50%; opacity: 0;
   background: radial-gradient(circle, #fffef6 0 30%, var(--c) 50%, transparent 70%);
   box-shadow: 0 0 2cqw .7cqw color-mix(in srgb, var(--c) 75%, transparent);
-  animation: bulb-chase 1.32s steps(1) infinite; animation-delay: calc(var(--i) * .12s); }
+  animation: bulb-chase .6s steps(1) infinite; }
+.bulb:nth-child(even)::after { animation-delay: -.3s; }
 .bulb.l { --c: #d8ff4a; }
-@keyframes bulb-chase { 0% { opacity: 1; } 9.1% { opacity: .3; } 18.2%, 100% { opacity: 0; } }
-.is-spinning .bulb::after { animation-duration: .55s; animation-delay: calc(var(--i) * .05s); }
+@keyframes bulb-chase { 0% { opacity: 1; } 50% { opacity: 0; } }
+.is-spinning .bulb::after { animation-duration: .24s; }
+.is-spinning .bulb:nth-child(even)::after { animation-delay: -.12s; }
 @media (prefers-reduced-motion: reduce) { .bulb { background: none; } .bulb::after { animation: none; opacity: .5; } }
 
 /* wide screens: the score leaves the space under the TV and splits into two cards, Vex's above Vex on the
