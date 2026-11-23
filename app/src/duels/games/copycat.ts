@@ -33,7 +33,7 @@ export const copycat: DuelDef = {
   genre: "Brains",
   line: "Watch the arrows, then type them back first.",
   firstTo: 3,
-  goal: "Memorise the arrows, then be first to type them all back without a slip. At time, whoever got further scores.",
+  goal: "Memorise the arrows, then be first to type them all back without a slip. A slip freezes you where you are; at time, whoever got further scores.",
   keys: [
     [{ keys: ["W", "A", "S", "D"], does: "copy the arrows" }],
     [{ keys: ["↑", "←", "↓", "→"], does: "copy the arrows" }],
@@ -85,12 +85,12 @@ export const copycat: DuelDef = {
           hitAt[i] = now; play(() => sfx.tick());
           if (++prog[i] === seq.length) { win(i, `${PLAYER[i].name} copied all ${seq.length}`); return; }
         }
-        if (out[0] && out[1]) { phase = "out"; t = 0; api.say("Both slipped, new run"); return; }
-        if (t >= limit) {
-          // time: whoever got further without slipping takes it; level means a new run
-          const [a, b] = [0, 1].map((i) => (out[i] ? -1 : prog[i]));
-          if (a !== b) { const i = (a > b ? 0 : 1) as 0 | 1; win(i, `Time! ${PLAYER[i].name} got further`); }
-          else { phase = "out"; t = 0; api.say("Time! Level, new run"); }
+        if ((out[0] && out[1]) || t >= limit) {
+          // time, or both slipped: whoever got further takes it (keys typed before a slip still count,
+          // so a player who never pressed anything can't win); level means a new run
+          const [a, b] = prog, why = out[0] && out[1] ? "Both slipped" : "Time!";
+          if (a !== b) { const i = (a > b ? 0 : 1) as 0 | 1; win(i, `${why} ${PLAYER[i].name} got further`); }
+          else { phase = "out"; t = 0; api.say(`${why} Level, new run`); }
         }
       },
       draw(ctx) {

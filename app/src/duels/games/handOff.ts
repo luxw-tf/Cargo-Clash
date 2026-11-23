@@ -9,7 +9,7 @@ const VERB = ["blunts", "covers", "cut"] as const;
 const DIRS = ["left", "up", "right"] as const;
 const KEYS = ["AWD", "←↑→"] as const;
 const CX = [490, 790] as const, CY = 345, CW = 220, CH = 300;
-/** Seconds to pick before the clock deals a random hand; the length of each 3-2-1 beat before the flip. */
+/** Seconds to pick before a player who hasn't loses the point; the length of each 3-2-1 beat before the flip. */
 const PICK = 5, BEAT = 0.4;
 /** A quick 0.15 s scale pop, u seconds after the moment. */
 const pop = (u: number) => (u >= 0 && u < 0.15 ? 1 + 0.14 * Math.sin((u / 0.15) * Math.PI) : 1);
@@ -63,7 +63,7 @@ export const handOff: DuelDef = {
   genre: "Brains",
   line: "Rock, paper, scissors, picked in secret.",
   firstTo: 3,
-  goal: "Pick rock, paper or scissors in secret before the clock runs out; the cards flip together and the stronger hand scores.",
+  goal: "Pick rock, paper or scissors in secret before the clock runs out (no pick loses the point); the cards flip together and the stronger hand scores.",
   keys: [
     [{ keys: ["A"], does: "rock" }, { keys: ["W"], does: "paper" }, { keys: ["D"], does: "scissors" }],
     [{ keys: ["←"], does: "rock" }, { keys: ["↑"], does: "paper" }, { keys: ["→"], does: "scissors" }],
@@ -99,9 +99,17 @@ export const handOff: DuelDef = {
         if (phase === "pick") {
           for (const i of [0, 1] as const) DIRS.forEach((d, k) => { if (pick[i] < 0 && e.hit(i, d)) lock(i, k); });
           left -= dt;
-          if (left <= 0) for (const i of [0, 1] as const) if (pick[i] < 0) {
-            late[i] = true; lock(i, Math.floor(Math.random() * 3));
-            api.say(`${PLAYER[i].name} was too slow: a random hand`);
+          // out of time: a player who never picked gives up the point (a random hand could still win it for them);
+          // if neither picked, deal again
+          if (left <= 0) {
+            const slow = ([0, 1] as const).filter((i) => pick[i] < 0);
+            if (slow.length === 2) { api.say("Nobody picked: deal again"); redeal(); return; }
+            if (slow.length === 1) {
+              const i = slow[0], w = (1 - i) as 0 | 1;
+              late[i] = true; phase = "done"; play(() => sfx.crash());
+              api.point(w, `${PLAYER[i].name} was too slow to pick`);
+              return;
+            }
           }
           if (pick[0] >= 0 && pick[1] >= 0) { phase = "beat"; t = 0; }
         } else if (phase === "beat") {
@@ -140,6 +148,7 @@ export const handOff: DuelDef = {
             ctx.strokeStyle = C.cream; ctx.globalAlpha = 0.7; ctx.lineWidth = 4; ctx.setLineDash([16, 12]); ctx.lineJoin = "round";
             ctx.strokeRect(x - CW / 2 + 6, CY - CH / 2 + 6, CW - 12, CH - 12);
             ctx.restore();
+            if (late[i]) label(ctx, "too slow", x, CY, 26, "cream", C.ink, { font: "type", rot: 0.04, seed: 57 + i });
           } else {
             // the card: printed back while hidden, a squeeze-flip to the cream face once both are in
             const s = f > 0.5 ? pop(t - 0.3) : pop(now - lockAt[i]);

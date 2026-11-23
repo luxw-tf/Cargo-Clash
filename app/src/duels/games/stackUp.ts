@@ -7,6 +7,8 @@ import { sfx } from "../../ui/sound";
 const BH = 44, BASE_Y = 600, RANGE = 85, W0 = 150, GOAL = 10, CXS = [470, 810] as const, TICK_X = [287, 993] as const;
 /** A drop within SNAP px of the block below lands clean ("Perfect") and grows the block back by GROW px a side. */
 const SNAP = 4, GROW = 6;
+/** A block that slides past this many times without a drop falls on its own, so standing still can't win. */
+const SWEEPS = 4;
 /** Sound only from the duel being played, not from the landing's live previews. */
 const live = () => typeof document !== "undefined" && !!document.querySelector?.(".duel:not([hidden])");
 const speed = (n: number) => 170 + 26 * n;
@@ -15,7 +17,7 @@ const pop = (u: number) => (u >= 0 && u < 0.15 ? 1 + 0.12 * Math.sin((u / 0.15) 
 /** Each block sits a hair off square, fixed per level so it doesn't jitter. */
 const tilt = (k: number, p: number) => (((k * 37 + p * 11) % 7) - 3) * 0.006;
 
-interface Tower { blocks: { l: number; r: number }[]; pos: number; dir: number; w: number; cam: number; dropAt: number; streak: number; perfectAt: number }
+interface Tower { blocks: { l: number; r: number }[]; pos: number; dir: number; w: number; cam: number; dropAt: number; streak: number; perfectAt: number; sweeps: number }
 interface Chip { p: 0 | 1; l: number; r: number; y: number; vy: number; rot: number; vr: number; age: number }
 
 export const stackUp: DuelDef = {
@@ -24,11 +26,11 @@ export const stackUp: DuelDef = {
   genre: "Reflex",
   line: "Drop the sliding block. Overhangs get cut off.",
   firstTo: 3,
-  goal: "Drop each sliding block on your tower and be first to stack ten; a perfect drop grows your block back, a total miss loses.",
+  goal: "Drop each sliding block on your tower and be first to stack ten; a perfect drop grows your block back. A total miss loses, and so does letting a block slide past four times.",
   keys: [[{ keys: ["Space"], does: "drop the block" }], [{ keys: ["Enter"], does: "drop the block" }]],
   create(api) {
     let towers: Tower[] = [], chips: Chip[] = [], done = false, clock = 0, endAt = -9, endP: 0 | 1 = 0, missed = false;
-    const fresh = (): Tower => ({ blocks: [{ l: -W0 / 2, r: W0 / 2 }], pos: -RANGE, dir: 1, w: W0, cam: 0, dropAt: -9, streak: 0, perfectAt: -9 });
+    const fresh = (): Tower => ({ blocks: [{ l: -W0 / 2, r: W0 / 2 }], pos: -RANGE, dir: 1, w: W0, cam: 0, dropAt: -9, streak: 0, perfectAt: -9, sweeps: 0 });
     // y of the sliding block's top, before scrolling
     const slideY = (T: Tower) => BASE_Y - T.blocks.length * BH - 12;
     const chip = (p: 0 | 1, l: number, r: number, y: number, dir: number) => chips.push({ p, l, r, y, vy: -120, rot: 0, vr: dir * (2 + Math.random() * 2), age: 0 });
@@ -45,6 +47,13 @@ export const stackUp: DuelDef = {
       const top = T.blocks[n - 1], target = Math.max(-RANGE, Math.min(RANGE, (top.l + top.r) / 2 + b.err));
       return pad({ actionHit: Math.abs(target - T.pos) <= speed(n) * dt * 0.6 });
     };
+    // the sliding block tumbles off: a total miss, or held too long. The other player takes the round.
+    const fall = (i: 0 | 1, why: string) => {
+      const T = towers[i];
+      chip(i, T.pos - T.w / 2, T.pos + T.w / 2, slideY(T) + 12, T.dir); done = true; endAt = wall(); endP = i; missed = true;
+      if (live()) sfx.crash();
+      api.point((1 - i) as 0 | 1, why);
+    };
     return {
       cpu,
       resetRound() { towers = [fresh(), fresh()]; towers[1].pos = RANGE; towers[1].dir = -1; chips = []; done = false; endAt = -9; missed = false; },
@@ -53,6 +62,7 @@ export const stackUp: DuelDef = {
         for (const c of chips) { c.vy += 1800 * dt; c.y += c.vy * dt; c.rot += c.vr * dt; c.age += dt; }
         chips = chips.filter((c) => c.age < 0.7);
         if (done) return;
+        const slow: (0 | 1)[] = [];
         for (const i of [0, 1] as const) {
           const T = towers[i], n = T.blocks.length, top = T.blocks[n - 1];
           T.cam += (Math.max(0, 130 - slideY(T)) - T.cam) * Math.min(1, dt * 6);
@@ -62,12 +72,7 @@ export const stackUp: DuelDef = {
             const perfect = Math.abs(l - top.l) < SNAP;
             if (perfect) { l = top.l; r = top.r; } // near enough snaps clean
             let ol = Math.max(l, top.l), or = Math.min(r, top.r);
-            if (or - ol <= 2) {
-              chip(i, l, r, y, T.dir); done = true; endAt = wall(); endP = i; missed = true;
-              if (live()) sfx.crash();
-              api.point((1 - i) as 0 | 1, `${PLAYER[i].name} missed the stack`);
-              return;
-            }
+            if (or - ol <= 2) return fall(i, `${PLAYER[i].name} missed the stack`);
             if (l < ol) chip(i, l, ol, y, -1);
             if (r > or) chip(i, or, r, y, 1);
             if (perfect) {
@@ -84,12 +89,18 @@ export const stackUp: DuelDef = {
               api.point(i, `${PLAYER[i].name} stacks ${GOAL} first`);
               return;
             }
-            T.w = or - ol; T.dir = -T.dir; T.pos = T.dir > 0 ? -RANGE : RANGE;
+            T.w = or - ol; T.dir = -T.dir; T.pos = T.dir > 0 ? -RANGE : RANGE; T.sweeps = 0;
             continue;
           }
           T.pos += T.dir * speed(n) * dt;
-          if (T.pos > RANGE) { T.pos = RANGE; T.dir = -1; } else if (T.pos < -RANGE) { T.pos = -RANGE; T.dir = 1; }
+          if (Math.abs(T.pos) > RANGE) {
+            T.pos = Math.sign(T.pos) * RANGE; T.dir = -T.dir;
+            if (++T.sweeps >= SWEEPS) slow.push(i);
+          }
         }
+        // both ran out on the same frame (nobody has dropped yet): no one gets the point, start again
+        if (slow.length === 2) { api.say("Nobody dropped: again"); towers = [fresh(), fresh()]; towers[1].pos = RANGE; towers[1].dir = -1; }
+        else if (slow.length === 1) fall(slow[0], `${PLAYER[slow[0]].name} never dropped`);
       },
       draw(ctx) {
         const [sx, sy] = missed ? shake(endAt, 8, 0.3) : [0, 0];
@@ -125,7 +136,9 @@ export const stackUp: DuelDef = {
             // the sliding block moves fast, so it skips the 8 fps wobble and glides
             paperRect(ctx, x - T.w / 2, y, T.w, BH - 4, PLAYER[p].paper, 82 + n, true, { ...o, lift: 8 });
             // which block this is, so both players can see how close the other is (the last one says so)
-            caps(ctx, n === GOAL ? "Last" : `${n}`, x, y + BH / 2 - 2, n === GOAL ? 24 : 28, C.ink);
+            // on its last pass the number turns into a warning: drop now or it falls
+            const last = T.sweeps >= SWEEPS - 1;
+            caps(ctx, last ? "Drop!" : n === GOAL ? "Last" : `${n}`, x, y + BH / 2 - 2, last || n === GOAL ? 24 : 28, C.ink);
           }
           // cut-off pieces tumble away and fade
           for (const c of chips) if (c.p === p) {

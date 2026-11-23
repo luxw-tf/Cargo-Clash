@@ -9,6 +9,8 @@ const T = { x: 120, y: 110, w: 1040, h: 570 };
 const GOAL = 100, GOAL_WIDE = 135; // half-height of the goal mouth; it widens if a round drags on
 const WIDEN_AT = 12, WIDEN_FULL = 18;
 const SR = 36, PR = 20;
+/** Seconds the puck may sit in one half before it goes to the other player (strikers can't cross the line). */
+const CAMP = 5;
 const ACCEL = 2600, MAXS = 620, FRICTION = 0.4, PUCK_MAX = 1150, POWER = 1450;
 const DASH = 0.15, DASH_SPEED = 1250, DASH_CD = 1.1;
 
@@ -21,7 +23,7 @@ export const puckRush: DuelDef = {
   genre: "Sport",
   line: "Smack the puck into their goal.",
   firstTo: 5,
-  goal: "Knock the puck into your rival's goal. Dash into it for a power shot.",
+  goal: "Knock the puck into your rival's goal. Dash into it for a power shot. Leave it in your half for five seconds and it goes to your rival.",
   keys: [
     [{ keys: ["W", "A", "S", "D"], does: "move your striker" }, { keys: ["Space"], does: "smash dash" }],
     [{ keys: ["↑", "←", "↓", "→"], does: "move your striker" }, { keys: ["Enter"], does: "smash dash" }],
@@ -31,7 +33,7 @@ export const puckRush: DuelDef = {
     const s: Striker[] = [mk(0), mk(0)];
     const puck = { x: 0, y: 0, vx: 0, vy: 0, hot: 0, last: -1 as -1 | 0 | 1 };
     let serveTo: 0 | 1 = Math.random() < 0.5 ? 0 : 1;
-    let roundT = 0, wideSaid = false, bounceAt = -9, goalAt = -9, goalSide: 0 | 1 = 0, powerAt = -9, px0 = 0, py0 = 0;
+    let roundT = 0, camp = 0, campSide = -1, wideSaid = false, bounceAt = -9, goalAt = -9, goalSide: 0 | 1 = 0, powerAt = -9, px0 = 0, py0 = 0;
     const cy = T.y + T.h / 2, mx = T.x + T.w / 2;
     const mouth = () => GOAL + (GOAL_WIDE - GOAL) * clamp((roundT - WIDEN_AT) / (WIDEN_FULL - WIDEN_AT), 0, 1);
 
@@ -68,11 +70,15 @@ export const puckRush: DuelDef = {
         const mine = i === 0 ? puck.x < mx + 10 : puck.x > mx - 10;
         const goalX = i === 0 ? T.x + T.w + 40 : T.x - 40;          // the goal it attacks
         if (mine) {
-          if (Math.random() < 0.25) a.ty = cy + (Math.random() < 0.5 ? -1 : 1) * (mouth() - 30) * Math.random();
+          // aim for the side of the goal the other striker isn't covering (now and then, the other side)
+          const open = s[1 - i].y < cy ? 1 : -1;
+          if (Math.random() < 0.25) a.ty = cy + (Math.random() < 0.8 ? open : -open) * (mouth() - 30) * (0.4 + 0.6 * Math.random());
           const behind = (puck.x - me.x) * d < -4;                     // the puck has slipped past it
           if (behind) {
-            a.x = puck.x - d * (SR + PR + 30);
-            a.y = puck.y + (me.y < puck.y ? -1 : 1) * (SR + PR + 24);
+            // get round it without shoving it at its own goal: sidestep first, then drop back behind it
+            const side = me.y < puck.y ? -1 : 1, clear = Math.abs(me.y - puck.y) > SR + PR + 8;
+            a.x = clear ? puck.x - d * (SR + PR + 30) : me.x + d * 6;
+            a.y = puck.y + side * (SR + PR + 30);
             a.smash = false;
           } else {
             const dx = goalX - puck.x, dy = a.ty - puck.y, dd = Math.hypot(dx, dy) || 1;
@@ -117,7 +123,9 @@ export const puckRush: DuelDef = {
           const nx = dx / d, ny = dy / d;
           puck.x = b.x + nx * (SR + PR); puck.y = b.y + ny * (SR + PR);
           const rel = (puck.vx - b.vx) * nx + (puck.vy - b.vy) * ny;
-          if (rel < 0) { puck.vx -= 1.9 * rel * nx; puck.vy -= 1.9 * rel * ny; }
+          // a striker held still soaks up the hit (a planted wall shouldn't fire shots back on its own); a moving one bounces it
+          const e = Math.hypot(b.vx, b.vy) < 80 && b.dash <= 0 ? 1.35 : 1.9;
+          if (rel < 0) { puck.vx -= e * rel * nx; puck.vy -= e * rel * ny; }
           puck.vx += b.vx * 0.35; puck.vy += b.vy * 0.35;
           if (b.dash > 0 && rel < -100) {
             // a smash: the puck leaves at full power along the hit line, the dash ends
@@ -166,7 +174,7 @@ export const puckRush: DuelDef = {
         // the puck starts on the side of whoever conceded, a little off the centre line so play opens up
         const off = (Math.random() < 0.5 ? -1 : 1) * (40 + Math.random() * 90);
         Object.assign(puck, { x: mx + (serveTo === 0 ? -130 : 130), y: cy + off, vx: 0, vy: 0, hot: 0, last: -1 });
-        roundT = 0; wideSaid = false;
+        roundT = 0; camp = 0; campSide = -1; wideSaid = false;
       },
       update(dt, pads) {
         roundT += dt;
@@ -180,6 +188,15 @@ export const puckRush: DuelDef = {
         // small sub-steps so a fast puck can't skip through a striker on a slow frame
         const n = Math.ceil(dt / (1 / 120));
         for (let k = 0; k < n; k++) if (step(dt / n)) return;
+        // no camping: a puck left in one half too long is served to the other player, so idling can't stall a round
+        const side = puck.x < mx ? 0 : 1;
+        if (side !== campSide) { campSide = side; camp = 0; }
+        if ((camp += dt) >= CAMP) {
+          const to = (1 - side) as 0 | 1;
+          Object.assign(puck, { x: mx + (to === 0 ? -130 : 130), y: cy + (Math.random() - 0.5) * 160, vx: 0, vy: 0, hot: 0, last: -1 });
+          campSide = to; camp = 0; sfx.whoosh();
+          api.say(`Too slow: ${PLAYER[to].name}'s puck`);
+        }
       },
       draw(ctx) {
         table(ctx, 2);
@@ -245,6 +262,11 @@ export const puckRush: DuelDef = {
           ctx.beginPath(); ctx.arc(puck.x, puck.y + 2, PR + (puck.hot > 0 ? 10 : 6), 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
         }
         token(ctx, puck.x, puck.y, PR, "night", undefined, 17);
+        // the camping clock: a cream ring that runs down around the puck in its last two seconds
+        if (camp > CAMP - 2) {
+          ctx.save(); ctx.strokeStyle = C.cream; ctx.lineWidth = 4; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.arc(puck.x, puck.y, PR + 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp((CAMP - camp) / 2, 0, 1)); ctx.stroke(); ctx.restore();
+        }
         shards(ctx, px0, py0, powerAt, 5, 6, 60);
         if (goalAt > 0) {
           const gx = goalSide === 0 ? T.x - 10 : T.x + T.w + 10;

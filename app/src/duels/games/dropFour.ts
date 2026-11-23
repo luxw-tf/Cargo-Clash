@@ -55,7 +55,7 @@ export const dropFour: DuelDef = {
   genre: "Brains",
   line: "Take turns dropping discs. Four in a row wins.",
   firstTo: 2,
-  goal: "Drop discs in turn and line up four in a row, column or diagonal. Each move is on a clock.",
+  goal: "Drop discs in turn and line up four in a row, column or diagonal. Each move is on a clock; run out twice in a row and you lose the round.",
   keys: [
     [{ keys: ["A", "D"], does: "steer your disc" }, { keys: ["Space", "S"], does: "drop it" }],
     [{ keys: ["←", "→"], does: "steer your disc" }, { keys: ["Enter", "↓"], does: "drop it" }],
@@ -65,10 +65,10 @@ export const dropFour: DuelDef = {
     let grid: number[] = [], round = 0, starter: 0 | 1 = 0, turn: 0 | 1 = 0, turnId = 0, sel = 3;
     let fall: { c: number; r: number; y: number; v: number; bounced: boolean } | null = null;
     let winLine: number[] | null = null, full = false, hold = 0, done = false, now = 0, landK = -1, landAt = -9;
-    let left = TURN, lastTick = 0, cpuOn = false, thudAt = -9, thud = 0, winAt = -9;
+    let left = TURN, lastTick = 0, cpuOn = false, late = [0, 0], moved = [false, false], thudAt = -9, thud = 0, winAt = -9;
     // sounds stay off while the computer plays both sides (the landing's live previews)
     const play = (f: () => void) => { if (!cpuOn) f(); };
-    const deal = () => { grid = Array(COLS * ROWS).fill(-1); turn = starter; sel = 3; fall = null; winLine = null; full = false; hold = 0; done = false; turnId++; left = TURN; lastTick = 0; landK = -1; };
+    const deal = () => { grid = Array(COLS * ROWS).fill(-1); turn = starter; sel = 3; fall = null; winLine = null; full = false; hold = 0; done = false; turnId++; left = TURN; lastTick = 0; landK = -1; late = [0, 0]; moved = [false, false]; };
     const drop = (c: number) => { fall = { c, r: landing(grid, c), y: SEL_Y, v: 0, bounced: false }; play(() => sfx.whoosh()); };
     // computer player: plan a column, slide over one step at a time, then drop
     const bot = [{ id: -1, target: 3, wait: 0 }, { id: -1, target: 3, wait: 0 }];
@@ -116,12 +116,19 @@ export const dropFour: DuelDef = {
         if (e.hit(turn, "left")) sel = Math.max(0, sel - 1);
         if (e.hit(turn, "right")) sel = Math.min(COLS - 1, sel + 1);
         if (sel !== was) play(() => sfx.tick());
-        if ((pads[turn].actionHit || e.hit(turn, "down")) && landing(grid, sel) >= 0) { drop(sel); return; }
+        if ((pads[turn].actionHit || e.hit(turn, "down")) && landing(grid, sel) >= 0) { late[turn] = 0; moved[turn] = true; drop(sel); return; }
         left -= dt;
         const s = Math.ceil(left);
         if (left < 3 && s !== lastTick) { lastTick = s; play(() => sfx.tick()); }
         if (left <= 0) {
-          // out of time: the disc drops where it hangs (or in the nearest column with room)
+          // out of time twice running: that player gives up the round, so standing still can't run it out
+          if (++late[turn] >= 2) {
+            if (!moved[1 - turn]) { api.say("Nobody's playing: new board"); deal(); return; }
+            done = true; play(() => sfx.crash());
+            api.point((1 - turn) as 0 | 1, `${PLAYER[turn].name} ran out of time twice`);
+            return;
+          }
+          // out of time once: the disc drops where it hangs (or in the nearest column with room)
           const open = [0, 1, 2, 3, 4, 5, 6].filter((c) => landing(grid, c) >= 0).sort((a, b) => Math.abs(a - sel) - Math.abs(b - sel));
           api.say(`${PLAYER[turn].name} ran out of time`);
           sel = open[0]; drop(sel);
