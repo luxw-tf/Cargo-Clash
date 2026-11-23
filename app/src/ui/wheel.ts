@@ -1,7 +1,7 @@
 // The Cup's pick: the landing's cut-paper slot machine, sized for one round.
 //  left reel   Rush, with his wins so far
 //  middle reel the duel: a paper face per duel; played duels are stamped and never land
-//  right reel  Brick, with his wins so far
+//  right reel  Vex, with his wins so far
 // The machine art has punched-out windows; the reels sit behind it, every word is live type.
 // (wheelSvg, the old paper wheel, is kept for anything that still wants a decorative wheel.)
 
@@ -15,7 +15,7 @@ export const DUEL_PROP: Record<string, string> = {
 
 const COPIES = 6;
 
-export interface SlotSide { who: "rush" | "brick"; name: string; line: string }
+export interface SlotSide { who: "rush" | "vex"; name: string; line: string }
 
 /** The machine markup. Reels and lever positions match the landing's art (slot/machine.webp). */
 export function slotHtml(o: { plaque: string; left: SlotSide; right: SlotSide; played: string[]; start: string }): string {

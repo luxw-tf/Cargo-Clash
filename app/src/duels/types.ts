@@ -38,7 +38,7 @@ export interface DuelDef {
   firstTo: number;
   /** The goal in one short plain sentence, shown on the how-to-play card. */
   goal: string;
-  /** What each player's keys do in this duel: [Rush (W A S D + Space), Brick (arrows + Enter)]. */
+  /** What each player's keys do in this duel: [Rush (W A S D + Space), Vex (arrows + Enter)]. */
   keys: [KeyHint[], KeyHint[]];
   create(api: DuelApi): DuelInstance;
 }

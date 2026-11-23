@@ -85,4 +85,4 @@ export function rarityFromRoll(roll: number): Rarity {
 
 export const PLAYER_COLORS = [0xff5a1f, 0xc6ff2e];
 export const PLAYER_CSS = ["#ff5a1f", "#c6ff2e"];
-export const PLAYER_NAMES = ["Rush", "Brick"];
+export const PLAYER_NAMES = ["Rush", "Vex"];

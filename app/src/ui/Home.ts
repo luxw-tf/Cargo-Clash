@@ -149,8 +149,8 @@ export class Home {
 
     // pick your character on the ticket: arrows cycle the cast, the two players never share one
     const CAST = [["rush", "Rush"], ["dot", "Dot"], ["brick", "Brick"], ["vex", "Vex"]] as const;
-    let picks: [number, number] = [0, 2];
-    try { const saved = JSON.parse(localStorage.getItem("duelyard.cast.v1") ?? "null"); if (Array.isArray(saved) && saved.length === 2) picks = saved as [number, number]; } catch { /* first visit */ }
+    let picks: [number, number] = [0, 3];
+    try { const saved = JSON.parse(localStorage.getItem("duelyard.cast.v2") ?? "null"); if (Array.isArray(saved) && saved.length === 2) picks = saved as [number, number]; } catch { /* first visit */ }
     const showPick = (p: 0 | 1) => {
       const box = payout.querySelector<HTMLElement>(`.pt-p[data-p="${p}"]`)!;
       const [id, name] = CAST[picks[p]];
@@ -165,7 +165,7 @@ export class Home {
         let n = picks[p];
         do { n = (n + step + CAST.length) % CAST.length; } while (n === picks[1 - p]);
         picks[p] = n;
-        try { localStorage.setItem("duelyard.cast.v1", JSON.stringify(picks)); } catch { /* private mode */ }
+        try { localStorage.setItem("duelyard.cast.v2", JSON.stringify(picks)); } catch { /* private mode */ }
         showPick(p);
       }));
     });
@@ -303,7 +303,7 @@ export class Home {
     const root = this.el.querySelector<HTMLElement>(".qd")!;
     const call = root.querySelector<HTMLElement>(".qd-call")!;
     const sc = [root.querySelector<HTMLElement>(".qd-s0")!, root.querySelector<HTMLElement>(".qd-s1")!];
-    const NAME = ["Dot", "Brick"];
+    const NAME = ["Rush", "Vex"];
     let state: "idle" | "armed" | "steady" | "draw" | "point" = "idle";
     let armed = [false, false], score = [0, 0], timer = 0, inView = false;
     const say = (t: string, cls = "") => { call.textContent = t; root.dataset.state = cls; };
@@ -383,9 +383,9 @@ export class Home {
             </div>
           </div>
           <div class="tally" aria-live="polite" aria-label="Score">
-            <span class="tally-p p2"><img class="tally-face" src="${ART("cast/vex.webp")}" alt=""><span class="tally-name">Vex</span><b class="tally-n tally-s1">0</b></span>
+            <span class="tally-p p1"><img class="tally-face" src="${ART("cast/rush.webp")}" alt=""><span class="tally-name">Rush</span><b class="tally-n tally-s0">0</b></span>
             <i class="tally-dash" aria-hidden="true">–</i>
-            <span class="tally-p p1"><b class="tally-n tally-s0">0</b><span class="tally-name">Rush</span><img class="tally-face" src="${ART("cast/rush.webp")}" alt=""></span>
+            <span class="tally-p p2"><b class="tally-n tally-s1">0</b><span class="tally-name">Vex</span><img class="tally-face" src="${ART("cast/vex.webp")}" alt=""></span>
           </div>
           <button class="scroll-cue" type="button" aria-label="Scroll down to the machine"><i aria-hidden="true"></i></button>
         </section>
@@ -447,10 +447,10 @@ export class Home {
                   <span class="pt-p p2" data-p="1">
                     <span class="pt-pick">
                       <button class="pt-arrow" type="button" data-step="-1" aria-label="Previous character for player 2">&lsaquo;</button>
-                      <img class="pt-face" src="${ART("cast/brick.webp")}" alt="">
+                      <img class="pt-face" src="${ART("cast/vex.webp")}" alt="">
                       <button class="pt-arrow" type="button" data-step="1" aria-label="Next character for player 2">&rsaquo;</button>
                     </span>
-                    <b class="who p2">P2</b><span class="pt-name" aria-live="polite">Brick</span><small>Arrows + Enter</small>
+                    <b class="who p2">P2</b><span class="pt-name" aria-live="polite">Vex</span><small>Arrows + Enter</small>
                   </span>
                 </div>
                 <div class="pt-actions">
@@ -469,17 +469,17 @@ export class Home {
             <h2 class="sec-h" id="qd-h"><span class="h-label orange" style="clip-path:${torn(91, 4)}">Settle it right here</span></h2>
             <p class="sec-sub">A round of Quick Draw, no loading. Wait for DRAW, then hit your key first. Fire early and the point goes to your rival. First to three.</p>
             <div class="qd-stage">
-              <button class="qd-side qd-p1" type="button" data-p="0" aria-label="Dot: fire (Space)">
-                <span class="qd-fig qd-dot"><img class="qd-back" src="${ART("comic/back-dot.webp")}" alt=""><img class="qd-kid" src="${ART("cast/dot.webp")}" alt=""></span>
+              <button class="qd-side qd-p1" type="button" data-p="0" aria-label="Rush: fire (Space)">
+                <span class="qd-fig qd-rush"><img class="qd-back" src="${ART("comic/back-rush.webp")}" alt=""><img class="qd-kid" src="${ART("cast/rush.webp")}" alt=""></span>
                 <span class="qd-key"><kbd>Space</kbd></span>
               </button>
               <div class="qd-card" style="clip-path:${torn(97, 6)}">
                 <p class="qd-score" aria-live="polite"><b class="qd-s0">0</b><i>–</i><b class="qd-s1">0</b></p>
                 <p class="qd-call" aria-live="assertive">Both fire to start</p>
-                <p class="qd-keys"><span>Dot</span> <kbd>Space</kbd> <span class="qd-or">or tap her</span> &nbsp; <span>Brick</span> <kbd>Enter</kbd> <span class="qd-or">or tap him</span></p>
+                <p class="qd-keys"><span>Rush</span> <kbd>Space</kbd> <span class="qd-or">or tap him</span> &nbsp; <span>Vex</span> <kbd>Enter</kbd> <span class="qd-or">or tap him</span></p>
               </div>
-              <button class="qd-side qd-p2" type="button" data-p="1" aria-label="Brick: fire (Enter)">
-                <span class="qd-fig qd-brick"><img class="qd-back" src="${ART("comic/back-brick.webp")}" alt=""><img class="qd-kid" src="${ART("cast/brick.webp")}" alt=""></span>
+              <button class="qd-side qd-p2" type="button" data-p="1" aria-label="Vex: fire (Enter)">
+                <span class="qd-fig qd-vex"><img class="qd-back" src="${ART("comic/back-vex.webp")}" alt=""><img class="qd-kid" src="${ART("cast/vex.webp")}" alt=""></span>
                 <span class="qd-key"><kbd>Enter</kbd></span>
               </button>
             </div>
@@ -518,7 +518,7 @@ export class Home {
                 <span class="pin" aria-hidden="true"></span>
                 <p class="sheet-title">Example: a Friday night Cup</p>
                 <table class="score">
-                  <thead><tr><th scope="col"><span class="sr-only">Round</span></th><th scope="col"><span class="rec-name p-orange">Rush</span></th><th scope="col"><span class="rec-name p-lime">Brick</span></th></tr></thead>
+                  <thead><tr><th scope="col"><span class="sr-only">Round</span></th><th scope="col"><span class="rec-name p-orange">Rush</span></th><th scope="col"><span class="rec-name p-lime">Vex</span></th></tr></thead>
                   <tbody>
                     ${cup.map(([id, w], i) => {
                       const g = GAMES.find((x) => x.id === id)!;
@@ -529,14 +529,14 @@ export class Home {
                   <tfoot><tr><th scope="row">Cup</th><td><b>2</b></td><td><b class="ring">3</b></td></tr></tfoot>
                 </table>
               </div>
-              <div class="podium-scene" id="belt" role="img" aria-label="Brick won the example Cup and holds the Belt">
+              <div class="podium-scene" id="belt" role="img" aria-label="Vex won the example Cup and holds the Belt">
                 <img class="ps-confetti c1" src="${ART("props/confetti.webp")}" alt="">
                 
                 <img class="ps-loser" src="${ART("poses/rush-lose.webp")}" alt="">
                 <img class="ps-podium" src="${ART("props/podium.webp")}" alt="">
-                <img class="ps-winner" src="${ART("poses/brick-win.webp")}" alt="">
+                <img class="ps-winner" src="${ART("poses/vex-win.webp")}" alt="">
                 <img class="ps-belt" src="${ART("props/belt.webp")}" alt="">
-                <span class="ps-label" style="clip-path:${torn(99, 3)}">Brick holds the Belt</span>
+                <span class="ps-label" style="clip-path:${torn(99, 3)}">Vex holds the Belt</span>
               </div>
             </div>
             <div class="belt-copy">
@@ -548,8 +548,8 @@ export class Home {
         </section>
 
         <section class="sec close">
-          <img class="close-kid ck-dot" src="${ART("cast/dot.webp")}" alt="">
-          <img class="close-kid ck-brick" src="${ART("cast/brick.webp")}" alt="">
+          <img class="close-kid ck-rush" src="${ART("cast/rush.webp")}" alt="">
+          <img class="close-kid ck-vex" src="${ART("cast/vex.webp")}" alt="">
           <div class="wrap">
             <p class="close-line"><span style="clip-path:${torn(113, 6)}">Settle it.</span></p>
             <div class="close-actions">

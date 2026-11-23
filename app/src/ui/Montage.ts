@@ -7,7 +7,6 @@ import { ringOut } from "../duels/games/ringOut";
 import { tugLine } from "../duels/games/tugLine";
 import { quickDraw } from "../duels/games/quickDraw";
 import type { DuelDef, DuelInstance } from "../duels/types";
-import { swapFace, VEX_FACE } from "../duels/draw";
 
 export const CHANNELS: DuelDef[] = [puckRush, rallyPaddle, ringOut, tugLine, quickDraw];
 const HOLD = 15; // seconds on a channel before cutting to the next
@@ -55,8 +54,7 @@ export class Montage {
 
   private emit(scorer?: 0 | 1): void { this.onChange({ channel: this.channel, score: [...this.score] as [number, number], scorer, cut: false }); }
 
-  // on the TV, player 2 is Vex (the real duels keep Brick)
-  private draw(): void { this.ctx.clearRect(0, 0, 1280, 720); swapFace(1, VEX_FACE); this.game.draw(this.ctx); swapFace(1, null); }
+  private draw(): void { this.ctx.clearRect(0, 0, 1280, 720); this.game.draw(this.ctx); }
 
   private frame(t: number): void {
     if (!this.visible) { this.raf = 0; return; }

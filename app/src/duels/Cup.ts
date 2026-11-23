@@ -1,5 +1,5 @@
 // The Cup: best of five duels, first to three takes the Belt.
-//  intro   the rivalry: Rush and Brick face off, who holds the Belt, one Start button
+//  intro   the rivalry: Rush and Vex face off, who holds the Belt, one Start button
 //  pick    the landing's slot machine picks the duel (no repeats), then a "Round N" banner, then the duel
 //  sheet   between rounds: the pinned score sheet, tallies, the score, who pulls the lever next
 //  belt    the ceremony: winner on the podium holding the Belt up, confetti, the updated rivalry record
@@ -19,7 +19,7 @@ const ROUNDS = 5;
 type P = 0 | 1;
 interface Round { id: string; w: P }
 
-const KID = ["rush", "brick"] as const;
+const KID = ["rush", "vex"] as const;
 const PAPER = ["orange", "lime"] as const;
 const name = (p: P) => PLAYER[p].name;
 const title = (id: string) => DUELS.find((d) => d.id === id)?.title ?? id;

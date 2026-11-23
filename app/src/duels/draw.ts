@@ -18,10 +18,10 @@ const STOCK: Record<Paper, string> = {
 };
 const isPaper = (f: Fill): f is Paper => f in STOCK;
 
-/** Player colours follow the locked cast: P1 Rush (orange), P2 Brick (lime). */
+/** Player colours follow the locked cast: P1 Rush (orange), P2 Vex (lime). */
 export const PLAYER = [
   { name: "Rush", color: C.orange, dark: "#c2400f", paper: "orange" as Paper },
-  { name: "Brick", color: C.lime, dark: "#8fbf10", paper: "lime" as Paper },
+  { name: "Vex", color: C.lime, dark: "#8fbf10", paper: "lime" as Paper },
 ] as const;
 
 export const DISPLAY = "'Bricolage Grotesque Variable', sans-serif";
@@ -67,7 +67,7 @@ export function onArtReady(cb: () => void): void { if (pending === 0) cb(); else
 
 // start the shared paper loading as soon as any duel module is imported
 for (const p of ["night", "kraft", "cream", "orange", "lime", "corrugated", "road"]) art(`tex/${p}.jpg`);
-for (const p of ["cast/rush.webp", "cast/brick.webp", "ui/tape-a.webp", "ui/tape-b.webp"]) art(p);
+for (const p of ["cast/rush.webp", "cast/vex.webp", "ui/tape-a.webp", "ui/tape-b.webp"]) art(p);
 
 const pats = new WeakMap<object, Map<string, CanvasPattern>>();
 function pattern(ctx: CanvasRenderingContext2D, p: Paper): CanvasPattern | null {
@@ -199,11 +199,11 @@ export function token(ctx: CanvasRenderingContext2D, x: number, y: number, r: nu
 /** Head crops (source px) of the cast stickers, for tokens and HUD faces. */
 export const FACE = [
   { src: "cast/rush.webp", sx: 96, sy: 14, s: 236 },
-  { src: "cast/brick.webp", sx: 88, sy: 34, s: 236 },
+  { src: "cast/vex.webp", sx: 104, sy: 40, s: 240 },
 ] as const;
 
 type Face = { src: string; sx: number; sy: number; s: number };
-/** The landing's TV swaps player 2 to Vex while it draws; everywhere else player 2 is Brick. */
+/** A screen may swap a player's face while it draws (none do today: Rush and Vex everywhere). */
 const faceSwap: (Face | null)[] = [null, null];
 export const VEX_FACE: Face = { src: "cast/vex.webp", sx: 104, sy: 40, s: 240 };
 export function swapFace(p: 0 | 1, f: Face | null): void { faceSwap[p] = f; }
