@@ -7,6 +7,7 @@ import { ringOut } from "../duels/games/ringOut";
 import { tugLine } from "../duels/games/tugLine";
 import { quickDraw } from "../duels/games/quickDraw";
 import type { DuelDef, DuelInstance, PadState } from "../duels/types";
+import { quiet } from "./sound";
 
 export const CHANNELS: DuelDef[] = [puckRush, rallyPaddle, ringOut, tugLine, quickDraw];
 const HOLD = 15; // seconds on a channel before cutting to the next
@@ -68,7 +69,7 @@ export class Montage {
       say: () => {},
       time: () => (performance.now() - this.t0) / 1000,
     });
-    this.game.resetRound();
+    quiet(() => this.game.resetRound());
     this.onChange({ channel: this.channel, score: [0, 0], cut });
     if (this.still) this.draw();
   }
@@ -84,8 +85,8 @@ export class Montage {
     if (!this.still) {
       this.onAir += dt;
       if (!this.pinned && this.onAir > this.hold && this.pause <= 0) { this.tune(this.nextOf(this.channel)); }
-      else if (this.pause > 0) { this.pause -= dt; if (this.pause <= 0) this.game.resetRound(); }
-      else this.game.update(dt, this.game.cpu ? [this.game.cpu(0, dt), this.game.cpu(1, dt)] : [this.bots[0](dt), this.bots[1](dt)]);
+      else if (this.pause > 0) { this.pause -= dt; if (this.pause <= 0) quiet(() => this.game.resetRound()); }
+      else quiet(() => this.game.update(dt, this.game.cpu ? [this.game.cpu(0, dt), this.game.cpu(1, dt)] : [this.bots[0](dt), this.bots[1](dt)]));
     }
     this.draw();
     this.raf = requestAnimationFrame((tt) => this.frame(tt));

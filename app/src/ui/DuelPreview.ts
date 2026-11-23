@@ -5,6 +5,7 @@
 import type { DuelDef, DuelInstance, PadState } from "../duels/types";
 import { W, H } from "../duels/types";
 import { onArtReady } from "../duels/draw";
+import { quiet } from "./sound";
 
 const blank = (): PadState => ({ up: false, down: false, left: false, right: false, action: false, actionHit: false, anyHit: false });
 
@@ -43,9 +44,9 @@ export class DuelPreviews {
       say: () => {},
       time: () => (performance.now() - live.started) / 1000,
     });
-    live.game.resetRound();
+    quiet(() => live.game.resetRound());
     // run a few seconds unseen, so the still frame shows a match in progress, not an empty start
-    for (let i = 0; i < 90; i++) { live.bots[0].update(1 / 30); live.bots[1].update(1 / 30); live.game.update(1 / 30, live.game.cpu ? [live.game.cpu(0, 1 / 30), live.game.cpu(1, 1 / 30)] : [live.bots[0].pad, live.bots[1].pad]); }
+    quiet(() => { for (let i = 0; i < 90; i++) { live.bots[0].update(1 / 30); live.bots[1].update(1 / 30); live.game.update(1 / 30, live.game.cpu ? [live.game.cpu(0, 1 / 30), live.game.cpu(1, 1 / 30)] : [live.bots[0].pad, live.bots[1].pad]); } });
     this.lives.push(live);
     new IntersectionObserver((es) => { live.on = es[0].isIntersecting; }, { rootMargin: "100px" }).observe(canvas);
     this.paint(live);
@@ -82,10 +83,10 @@ export class DuelPreviews {
       if (!l.on || (l.gated && !l.awake)) continue;
       if (l.pause > 0) {
         l.pause -= step;
-        if (l.pause <= 0) l.game.resetRound();
+        if (l.pause <= 0) quiet(() => l.game.resetRound());
       } else {
         l.bots[0].update(step); l.bots[1].update(step);
-        l.game.update(step, l.game.cpu ? [l.game.cpu(0, step), l.game.cpu(1, step)] : [l.bots[0].pad, l.bots[1].pad]);
+        quiet(() => l.game.update(step, l.game.cpu ? [l.game.cpu(0, step), l.game.cpu(1, step)] : [l.bots[0].pad, l.bots[1].pad]));
       }
       this.paint(l);
     }

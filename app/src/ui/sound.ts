@@ -11,7 +11,7 @@ let ctx: AudioContext | null = null;
 let on = true;
 try { on = localStorage.getItem(KEY) !== "0"; } catch { /* storage blocked */ }
 // Browsers keep audio locked until the first click or key press, so wake the sound up on that first gesture.
-if (typeof window !== "undefined") {
+if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
   const wake = () => { if (on) audio(); window.removeEventListener("pointerdown", wake); window.removeEventListener("keydown", wake); };
   window.addEventListener("pointerdown", wake); window.addEventListener("keydown", wake);
 }
@@ -31,8 +31,13 @@ export function setSound(v: boolean): void {
 let dry: GainNode | null = null, wet: GainNode | null = null;
 let noiseBuf: AudioBuffer | null = null;
 
+/** While above zero, every sound is silent: the landing's live previews run games inside quiet(). */
+let muted = 0;
+/** Runs fn with all sound effects muted (for computer-played previews). */
+export function quiet<T>(fn: () => T): T { muted++; try { return fn(); } finally { muted--; } }
+
 function audio(): AudioContext | null {
-  if (!on) return null;
+  if (!on || muted > 0) return null;
   if (!ctx) {
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return null;
