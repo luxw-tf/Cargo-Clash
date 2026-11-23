@@ -359,6 +359,35 @@ html.payout-open, html.payout-open body { overflow: hidden; }
 @keyframes talk { 50% { translate: 0 -14px; scale: 1.025; } }
 @keyframes jab { 50% { rotate: -16deg; } }
 
+/* ================= the hero stays alive after the reveal =================
+   new lines land word by word while the speaker bounces; every few lines the two lunge at each other,
+   the frames shake and the name's letters jolt in a ripple; the panels drift like a slow camera push;
+   paper dust floats through the gutter. */
+.intro .line.fresh .w { animation: word .2s steps(2) var(--d) both; }
+.intro[data-talk="rush"] ~ .cast .k-rush img.body, .intro[data-talk="rush"] ~ .cast .k-rush .backing { animation: jitter .5s steps(1) infinite, talk .22s steps(2) 0s 4; }
+.intro[data-talk="vex"] ~ .cast .k-vex img.body, .intro[data-talk="vex"] ~ .cast .k-vex .backing { animation: jitter .5s steps(1) infinite, talk .22s steps(2) 0s 4; }
+.intro.clash ~ .cast .k-rush { animation: lunge-l .7s cubic-bezier(.3, 1.6, .5, 1); }
+.intro.clash ~ .cast .k-vex { animation: lunge-r .7s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes lunge-l { 35% { transform: translateX(-46px) rotate(-4deg); } 100% { transform: none; } }
+@keyframes lunge-r { 35% { transform: translateX(46px) rotate(4deg); } 100% { transform: none; } }
+.intro.clash .frame { animation: frame-shake .45s steps(5); }
+@keyframes frame-shake { 20% { translate: -7px 4px; } 40% { translate: 6px -5px; } 60% { translate: -4px 3px; } 80% { translate: 3px -2px; } }
+.intro-title .tile:nth-child(1) { --n: 0; } .intro-title .tile:nth-child(2) { --n: 1; } .intro-title .tile:nth-child(3) { --n: 2; } .intro-title .tile:nth-child(4) { --n: 3; } .intro-title .tile:nth-child(5) { --n: 4; } .intro-title .tile:nth-child(6) { --n: 5; } .intro-title .tile:nth-child(7) { --n: 6; } .intro-title .tile:nth-child(8) { --n: 7; } 
+.intro.clash .intro-title .tile { animation: tile-hop .36s steps(3) calc(.12s + var(--n, 0) * .045s), jitter .5s steps(1) infinite; }
+@keyframes tile-hop { 40% { translate: 0 -16px; rotate: calc(var(--r) * -2); } }
+.intro.done .frame { animation: cam 18s ease-in-out infinite alternate; }
+.intro.done .f-vex { animation-direction: alternate-reverse; }
+@keyframes cam { from { scale: 1; } to { scale: 1.025; } }
+.dust { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: calc(.55 - var(--p, 0));
+  background:
+    radial-gradient(circle, rgb(243 230 207 / .7) 1.2px, transparent 2px) 0 0 / 190px 170px,
+    radial-gradient(circle, rgb(243 230 207 / .45) 1px, transparent 1.8px) 60px 90px / 260px 230px,
+    radial-gradient(circle, rgb(255 110 40 / .5) 1.4px, transparent 2.2px) 120px 30px / 330px 290px;
+  -webkit-mask: linear-gradient(160deg, transparent 18%, #000 40%, #000 62%, transparent 85%); mask: linear-gradient(160deg, transparent 18%, #000 40%, #000 62%, transparent 85%);
+  animation: dust 26s linear infinite; }
+@keyframes dust { to { background-position: 190px -340px, 320px -370px, 450px -550px; } }
+@media (prefers-reduced-motion: reduce) { .intro.done .frame, .dust, .intro.clash * { animation: none !important; } }
+
 /* ================= intro -> machine: one smooth move, driven by --p (0 = intro, 1 = machine) =================
    The rivals sit in a fixed layer and walk from their frames to either side of the machine, shrinking a little;
    the frames drift apart and fade, the name and lines shrink away, and the machine grows in. Past the machine,

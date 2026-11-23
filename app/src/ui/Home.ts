@@ -239,7 +239,35 @@ export class Home {
     const machine = this.el.querySelector<HTMLElement>(".spin")!;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let timer = 0;
-    const finish = () => { clearTimeout(timer); intro.classList.remove("playing"); intro.classList.add("done"); };
+    // after the reveal the two keep trading lines, and every few lines they clash
+    const BANTER: [string, string][] = [
+      ["Rematch. | Right now.", "You said that | twice."],
+      ["I was | warming up.", "For a | whole year?"],
+      ["Pick any | game you want.", "The machine | picks, genius."],
+      ["Belt's basically | mine.", "Basically."],
+      ["One more | Cup.", "Bring | tissues."],
+    ];
+    const rushLine = intro.querySelector<HTMLElement>(".line-rush")!, vexLine = intro.querySelector<HTMLElement>(".line-vex")!;
+    let live = 0, beat = 0;
+    const speak = (el: HTMLElement, who: string, text: string) => {
+      el.innerHTML = `<span class="sr-only">${who}: </span>${say(text, 0, .16)}`;
+      el.classList.remove("fresh"); void el.offsetWidth; el.classList.add("fresh");
+      intro.dataset.talk = who.toLowerCase();
+    };
+    const tick = () => {
+      const near = scrollY < intro.offsetHeight * .3 && !this.el.hidden && !intro.classList.contains("playing");
+      if (near) {
+        const [r, v] = BANTER[Math.floor(beat / 2) % BANTER.length];
+        if (beat % 2 === 0) speak(rushLine, "Rush", r); else speak(vexLine, "Vex", v);
+        if (beat % 4 === 3) window.setTimeout(() => { intro.classList.remove("clash"); void intro.offsetWidth; intro.classList.add("clash"); }, 900);
+        beat++;
+      }
+      live = window.setTimeout(tick, 3200);
+    };
+    const finish = () => {
+      clearTimeout(timer); intro.classList.remove("playing"); intro.classList.add("done");
+      clearTimeout(live); if (!reduce) live = window.setTimeout(tick, 2600);
+    };
     const play = () => {
       if (reduce) return finish();
       intro.classList.remove("done", "playing"); void intro.offsetWidth;
@@ -385,6 +413,7 @@ export class Home {
           <img class="bit bit-3" src="${ART("comic/scrap-orange-2.webp")}" alt="" aria-hidden="true">
           <p class="line line-rush"><span class="sr-only">Rush: </span>${say("This time | the Belt's mine.", 1.05, .2)}</p>
           <p class="line line-vex"><span class="sr-only">Vex: </span>${say("You said that | last Cup.", 2.7, .22)}</p>
+          <i class="dust" aria-hidden="true"></i>
           <div class="vs-title">
             <h1 class="intro-title"><span class="sr-only">Duelyard: a two-player duel arcade</span><span class="title-sheet" aria-hidden="true"><img class="ts-paper" src="${ART("comic/scrap-kraft.webp")}" alt=""></span>${wordmark("hero")}</h1>
             <a class="intro-cue" href="#machine">Scroll to pull the lever <span aria-hidden="true">&darr;</span></a>
