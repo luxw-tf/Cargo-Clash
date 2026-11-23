@@ -100,7 +100,7 @@ export const threeUp: DuelDef = {
     // computer player: think, walk the cursor over one cell at a time, then place
     const bot = [{ id: -1, target: 4, wait: 0 }, { id: -1, target: 4, wait: 0 }];
     const cpu = (i: 0 | 1, dt: number): PadState => {
-      cpuOn = true;
+      if (i === 0) cpuOn = true; // the computer on both sides = a silent preview; vs a person it keeps its sounds
       const b = bot[i], o = pad();
       if (i !== turn || winLine) return o;
       if (b.id !== turnId) { b.id = turnId; b.target = choose(board, placed, i); b.wait = 0.35 + Math.random() * 0.7; }

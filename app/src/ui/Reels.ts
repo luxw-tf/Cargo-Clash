@@ -1,7 +1,7 @@
 // The hero slot machine's three reels, in HTML so every word stays crisp type.
 //  left   P1: you and your keys
 //  middle the duel: each face is the real game running live (DuelPreviews)
-//  right  P2: your rival (AI and invite links are on the strip, marked soon)
+//  right  P2: your rival (the computer opponent and invite links (soon) are on the strip)
 // A strip is its faces repeated; a spin jumps to a far copy and scrolls down to the target.
 
 import { GAMES } from "../shop/games";
@@ -20,7 +20,7 @@ const LEFT = [
 ];
 const RIGHT = [
   `${kid("vex")}<b class="rf-big">Rival</b><small>Arrows + Enter</small>`,
-  `${kid("brick")}<b class="rf-big">AI</b><small class="rf-soon">soon</small>`,
+  `${kid("brick")}<b class="rf-big">Computer</b><small class="rf-soon">pick it on any duel</small>`,
   `${kid("dot")}<b class="rf-big">Friend</b><small class="rf-soon">by link, soon</small>`,
   `<b class="rf-huge">P2</b><small>right hand</small>`,
 ];

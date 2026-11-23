@@ -34,6 +34,18 @@ export function wordmark(cls = ""): string {
   return `<span class="mark ${cls}" aria-hidden="true">${tiles}</span>`;
 }
 
+type Paper = "orange" | "lime" | "cream" | "night";
+/** A section title built like the logo: a small ink kicker tag, then two torn paper slabs that collide at an
+ *  angle, each inside a cream cut edge with a hard ink shadow, tape on the first. All live type. */
+function title(o: { id?: string; kick: string; a: string; b: string; pa: Paper; pb: Paper; seed: number; big?: boolean }): string {
+  const slab = (txt: string, paper: Paper, k: number, cls: string) =>
+    `<span class="ttl-sh ${cls}"><span class="ttl-cut" style="clip-path:${torn(o.seed + k, 7)}"><span class="ttl-slab t-${paper}" style="clip-path:${torn(o.seed + k + 40, 5)}">${txt}</span></span></span>`;
+  return `<h2 class="ttl${o.big ? " big" : ""}"${o.id ? ` id="${o.id}"` : ""}>
+    <span class="ttl-kick">${o.kick}</span>
+    <span class="ttl-row">${slab(o.a, o.pa, 0, "s-a")}<span class="sr-only"> </span>${slab(o.b, o.pb, 9, "s-b")}</span>
+  </h2>`;
+}
+
 /** The Duelyard logo (Clash: DUEL and YARD slabs colliding). Source: docs/logo/build_kit.py. */
 export function logo(cls = ""): string {
   return `<img class="logo ${cls}" src="/brand/duelyard-logo.svg" alt="" width="739" height="330" decoding="async">`;
@@ -52,9 +64,12 @@ function tally(n: number): string {
 }
 
 /** The guide's channel order: the five on the hero's TV keep their numbers (CH 1 to 5), the rest follow. */
-const GUIDE: DuelDef[] = [...CHANNELS, ...DUELS.filter((d) => !CHANNELS.includes(d))];
+// listed kind by kind, so the channel numbers run on inside each tab (Sport 01–05, Brawl 06–11, ...)
+const ORDER = ["Sport", "Brawl", "Reflex", "Mash", "Brains"] as const;
+const GUIDE: DuelDef[] = [...CHANNELS, ...DUELS.filter((d) => !CHANNELS.includes(d))]
+  .sort((a, b) => ORDER.indexOf(a.genre as typeof ORDER[number]) - ORDER.indexOf(b.genre as typeof ORDER[number]));
 /** The guide's tabs, in this order, leaving out any kind with no duels yet. Channel 1 (Puck Rush) is Sport, the first tab. */
-const KINDS = (["Sport", "Brawl", "Reflex", "Mash", "Brains"] as const).filter((g) => GUIDE.some((d) => d.genre === g));
+const KINDS = ORDER.filter((g) => GUIDE.some((d) => d.genre === g));
 const chNo = (i: number) => String(i + 1).padStart(2, "0");
 const hrefFor = (g: GameBox) => (g.id === "cargo-clash" ? "#/cargo-clash" : `#/duel/${g.id}`);
 
@@ -70,6 +85,7 @@ export class Home {
     this.setupIntro();
     this.setupSound();
     this.setupWallet();
+    this.el.querySelector(".chain-wal")?.addEventListener("click", () => { scrollTo({ top: 0, behavior: "smooth" }); this.el.querySelector<HTMLButtonElement>(".wal-btn")?.click(); });
     this.setupQuickDraw();
     this.setupGuide();
     this.previews.start();
@@ -460,7 +476,10 @@ export class Home {
       <main id="main">
         <section class="intro" id="top" aria-labelledby="tv-h">
           <h1 class="sr-only" id="tv-h">Duelyard: a two-player duel arcade</h1>
-          <p class="tv-tagline">An arcade of quick 1v1 duels. Win three, take the Belt.</p>
+          <div class="tv-head">
+            <p class="tv-tagline">An arcade of quick 1v1 duels. Win three, take the Belt.</p>
+            <p class="tv-chain"><span class="tv-chain-tag">Built for Solana</span><a href="#onchain">How the Belt goes onchain with MagicBlock</a></p>
+          </div>
           <div class="tv">
             <div class="tv-cab">
               <i class="tv-window" aria-hidden="true"></i>
@@ -560,11 +579,11 @@ export class Home {
 
         <section class="sec qd" id="quick-draw" aria-labelledby="qd-h">
           <div class="wrap">
-            <h2 class="sec-h" id="qd-h"><span class="h-label orange" style="clip-path:${torn(91, 4)}">Settle it right here</span></h2>
+            ${title({ id: "qd-h", kick: "Live on this page · no loading", a: "Settle it", b: "right here", pa: "orange", pb: "cream", seed: 91 })}
             <p class="sec-sub">A round of Quick Draw, no loading. Wait for DRAW, then hit your key first. Fire early and the point goes to your rival. First to three.</p>
             <div class="qd-stage">
               <button class="qd-side qd-p1" type="button" data-p="0" aria-label="Rush: fire (Space)">
-                <span class="qd-fig qd-rush"><img class="qd-back" src="${ART("comic/back-rush.webp")}" alt=""><img class="qd-kid" src="${ART("cast/rush.webp")}" alt=""></span>
+                <span class="qd-fig qd-rush"><img class="qd-back" src="${ART("comic/back-rush-draw.webp")}" alt=""><img class="qd-kid" src="${ART("poses/rush-draw.webp")}" alt=""></span>
                 <span class="qd-key"><kbd>Space</kbd></span>
               </button>
               <div class="qd-card" style="clip-path:${torn(97, 6)}">
@@ -573,7 +592,7 @@ export class Home {
                 <p class="qd-keys"><span>Rush</span> <kbd>Space</kbd> <span class="qd-or">or tap him</span> &nbsp; <span>Vex</span> <kbd>Enter</kbd> <span class="qd-or">or tap him</span></p>
               </div>
               <button class="qd-side qd-p2" type="button" data-p="1" aria-label="Vex: fire (Enter)">
-                <span class="qd-fig qd-vex"><img class="qd-back" src="${ART("comic/back-vex.webp")}" alt=""><img class="qd-kid" src="${ART("cast/vex.webp")}" alt=""></span>
+                <span class="qd-fig qd-vex"><img class="qd-back" src="${ART("comic/back-vex-draw.webp")}" alt=""><img class="qd-kid" src="${ART("poses/vex-draw.webp")}" alt=""></span>
                 <span class="qd-key"><kbd>Enter</kbd></span>
               </button>
             </div>
@@ -582,8 +601,8 @@ export class Home {
 
         <section class="sec guide-sec" id="duels" aria-labelledby="guide-h">
           <div class="wrap">
-            <h2 class="sec-h" id="guide-h"><span class="h-label" style="clip-path:${torn(71, 4)}">What's on</span></h2>
-            <p class="sec-sub">${GAMES.length} quick duels for two players. Point at a listing to tune the set, click to play it. <span class="key-set"><b class="who p1">P1</b><kbd>W A S D</kbd><kbd>Space</kbd></span> <span class="key-set"><b class="who p2">P2</b><kbd>Arrows</kbd><kbd>Enter</kbd></span></p>
+            ${title({ id: "guide-h", kick: `Tonight · ${GAMES.length} channels`, a: "What's", b: "on", pa: "lime", pb: "orange", seed: 71 })}
+            <p class="sec-sub">${GAMES.length} quick duels for two players on one keyboard; every 2D duel can also be played against the computer. <span class="on-hover">Point at a listing to tune the set, click to play it.</span><span class="on-touch">Tap a listing to play it. Duels need a keyboard, so they play best on a laptop.</span> <span class="key-set"><b class="who p1">P1</b><kbd>W A S D</kbd><kbd>Space</kbd></span> <span class="key-set"><b class="who p2">P2</b><kbd>Arrows</kbd><kbd>Enter</kbd></span></p>
             <div class="guide">
               <div class="gd-paper-w"><div class="gd-paper" style="clip-path:${torn(61, 7, "tb")}">
                 <header class="gd-mast">
@@ -634,7 +653,7 @@ export class Home {
 
         <section class="sec cup-sec" id="the-cup">
           <div class="wrap">
-            <h2 class="sec-h"><span class="h-label orange" style="clip-path:${torn(83, 4)}">Best of five takes the Belt</span></h2>
+            ${title({ kick: "The Cup", a: "Best of five", b: "takes the Belt", pa: "orange", pb: "cream", seed: 83 })}
             <p class="sec-sub">A Cup is five pulls of the lever. Win three duels and the Belt is yours. Lose it and the rematch is one click away.</p>
             <div class="lp-stage">
               <div class="cup-sheet" style="clip-path:${torn(97, 5)}">
@@ -662,19 +681,35 @@ export class Home {
                 <span class="ps-label" style="clip-path:${torn(99, 3)}">Vex holds the Belt</span>
               </div>
             </div>
-            <div class="belt-copy">
-              <h3 class="belt-h">Your rivalry, on this computer</h3>
-              ${this.recordHtml()}
-              <p class="belt-note">Coming next: the Belt and this record kept onchain on Solana, with every pick drawn by MagicBlock VRF so nobody can rig the reels.</p>
+            <div class="belt-row">
+              <div class="belt-copy">
+                <h3 class="belt-h">Your rivalry, on this computer</h3>
+                ${this.recordHtml()}
+              </div>
+              <div class="chain" id="onchain" style="clip-path:${torn(87, 5)}">
+                <h3 class="chain-h">How the Belt goes onchain</h3>
+                <ol class="chain-steps">
+                  <li><b>MagicBlock VRF</b> picks each duel, so nobody can rig the reels.</li>
+                  <li><b>An Ephemeral Rollup</b> runs the match in real time, every move checked by our program.</li>
+                  <li><b>Solana</b> keeps the result: the Belt and your record, under your wallet.</li>
+                </ol>
+                <p class="chain-now"><span><i class="dot live"></i>Wallet connect: live on devnet</span><span><i class="dot"></i>Next: onchain rooms, starting with Cargo Clash</span></p>
+                <button class="pill small chain-wal" type="button">Connect wallet</button>
+              </div>
             </div>
           </div>
         </section>
 
         <section class="sec close">
-          <img class="close-kid ck-rush" src="${ART("cast/rush.webp")}" alt="">
-          <img class="close-kid ck-vex" src="${ART("cast/vex.webp")}" alt="">
+          <img class="close-kid ck-rush" src="${ART("poses/rush-call.webp")}" alt="">
+          <img class="close-kid ck-vex" src="${ART("poses/vex-call.webp")}" alt="">
           <div class="wrap">
-            <p class="close-line"><span style="clip-path:${torn(113, 6)}">Settle it.</span></p>
+            <div class="close-stage">
+              <span class="close-burst" aria-hidden="true"></span>
+              <p class="close-bubble cb-rush" aria-hidden="true"><span style="clip-path:${torn(121, 3)}">Best of five. Right now.</span></p>
+              ${title({ kick: "Rush vs Vex · tonight", a: "Settle", b: "it.", pa: "lime", pb: "orange", seed: 113, big: true })}
+              <p class="close-bubble cb-vex" aria-hidden="true"><span style="clip-path:${torn(127, 3)}">Your pick. I'll wait.</span></p>
+            </div>
             <div class="close-actions">
               <a class="pill big" href="#/cup">Start a Cup</a>
               <a class="pill cream" href="#duels">Pick a duel</a>

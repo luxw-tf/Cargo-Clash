@@ -4,9 +4,11 @@ The character's alpha is grown outward by ~R px, the edge is torn with a smooth 
 paper texture (orange behind Vex, lime behind Rush) and given a thin cream core along the tear.
 Output: app/public/art/comic/back-{vex,rush,dot,brick}.webp, padded by PAD px on every side of the cast image.
 
-Usage: python scripts/torn_backing.py
+Usage: python scripts/torn_backing.py [name ...]   (no names: all of them)
 """
 from pathlib import Path
+
+import sys
 
 import numpy as np
 from PIL import Image
@@ -18,9 +20,14 @@ PAD, R = 70, 17
 JOBS = {
     "vex": ("cast/vex.webp", "tex/orange.jpg", (-22, -14), 3), "rush": ("cast/rush.webp", "tex/lime.jpg", (22, -10), 9),
     "dot": ("cast/dot.webp", "tex/lime.jpg", (20, -12), 5), "brick": ("cast/brick.webp", "tex/orange.jpg", (-20, -12), 7),
+    # Quick Draw poses: they already face the middle, so each sheet leans outward (Rush left, Vex right)
+    "rush-draw": ("poses/rush-draw.webp", "tex/lime.jpg", (-22, -10), 11), "vex-draw": ("poses/vex-draw.webp", "tex/orange.jpg", (22, -14), 13),
 }
+ONLY = sys.argv[1:]
 
 for name, (src, tex, (ox, oy), seed) in JOBS.items():
+    if ONLY and name not in ONLY:
+        continue
     im = Image.open(ART / src).convert("RGBA")
     w, h = im.size
     a = np.zeros((h + 2 * PAD, w + 2 * PAD), bool)

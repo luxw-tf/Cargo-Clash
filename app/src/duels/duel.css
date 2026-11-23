@@ -162,6 +162,18 @@
   align-self: center; display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%;
   background: var(--ink); color: var(--cream); font-size: 30px; rotate: -8deg; box-shadow: 0 0 0 4px var(--cream), 0 6px 0 4px rgb(0 0 0 / .4);
 }
+/* who plays Vex: two paper tabs, the picked one inked in */
+.how-vs-pick { display: inline-flex; justify-self: start; gap: 0; margin-bottom: 2px; box-shadow: 0 3px 0 rgb(0 0 0 / .35); rotate: -1.5deg; }
+.how-vs-pick button {
+  min-height: 36px; padding: 4px 14px 2px; border: 0; cursor: pointer;
+  font-family: var(--display); font-weight: 800; font-stretch: 85%; font-size: 15px; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--ink); background: var(--p-cream); box-shadow: inset 0 0 0 2px var(--ink);
+}
+.how-vs-pick button + button { margin-left: -2px; }
+.how-vs-pick button[aria-checked="true"] { background: var(--ink); color: var(--cream); }
+.how-vs-pick button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.how-bot { margin: 2px 0 0; max-width: 24ch; font-weight: 700; font-size: 17px; line-height: 1.3; }
+.how-side.is-cpu .how-wait { font-family: var(--type); font-weight: 400; }
 .how-foot { width: 100%; margin-top: 6px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .how-note { margin: 0; font-family: var(--type); font-size: 15px; }
 .how-foot .pill kbd { min-width: 0; height: 22px; font-size: 12px; padding: 0 6px; box-shadow: inset 0 0 0 2px var(--ink); }

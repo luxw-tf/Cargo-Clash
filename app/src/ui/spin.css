@@ -431,3 +431,10 @@ html.payout-open, html.payout-open body { overflow: hidden; }
 /* the hero pair's torn backings bleed past the screen edge: clip them so the page never scrolls sideways
    (a sideways scrollbar would also cover the scroll cue) */
 .intro { overflow-x: clip; }
+
+/* phone: no pinned rivals to glide past, so the machine sits right under the hero instead of rising into
+   place, and the hero's bottom strip only needs room for the scroll cue */
+@media (max-width: 760px) {
+  .spin .slot, .spin .slot-under { translate: none; }
+  .intro { padding-bottom: 72px; }
+}

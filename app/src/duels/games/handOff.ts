@@ -83,7 +83,7 @@ export const handOff: DuelDef = {
     // computer player: think for a moment, then pick at random
     const bot = [{ id: -1, wait: 0, k: 0 }, { id: -1, wait: 0, k: 0 }];
     const cpu = (i: 0 | 1, dt: number): PadState => {
-      cpuOn = true;
+      if (i === 0) cpuOn = true; // the computer on both sides = a silent preview; vs a person it keeps its sounds
       const b = bot[i], o = pad();
       if (phase !== "pick" || pick[i] >= 0) return o;
       if (b.id !== deal) { b.id = deal; b.wait = 0.6 + Math.random() * 1.6; b.k = Math.floor(Math.random() * 3); }

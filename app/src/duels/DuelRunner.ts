@@ -7,6 +7,8 @@ import { Pads } from "./input";
 import { PLAYER, faceOf, looksAway } from "./draw";
 import { torn } from "../ui/paper";
 import { sfx, soundOn, setSound, onSoundChange } from "../ui/sound";
+import { Opponent, opponent, setOpponent } from "./opponent";
+import type { PadState } from "./types";
 
 type Phase = "intro" | "countdown" | "playing" | "point" | "done";
 
@@ -38,6 +40,12 @@ function face(p: 0 | 1, cls = ""): string {
   return `<span class="duel-face ${PAPER[p]} ${cls}" aria-hidden="true"><i style="background-image:url(${ART(f.src)});background-size:calc(var(--s) * ${(nw / f.s * 1.02).toFixed(3)}) auto;background-position:calc(var(--s) * ${(-f.sx / f.s).toFixed(3)}) calc(var(--s) * ${(-f.sy / f.s).toFixed(3)})"></i></span>`;
 }
 
+/** Either set of keys: a solo player against the computer can use whichever hand they like. */
+const either = (a: PadState, b: PadState): PadState => ({
+  up: a.up || b.up, down: a.down || b.down, left: a.left || b.left, right: a.right || b.right,
+  action: a.action || b.action, actionHit: a.actionHit || b.actionHit, anyHit: a.anyHit || b.anyHit,
+});
+
 const kbd = (k: string) => `<kbd${k.length > 1 && !/^[↑↓←→]$/.test(k) ? ' class="wide"' : ""}>${esc(k)}</kbd>`;
 const keyRows = (rows: KeyHint[]) => rows.map((r) => `<li><span class="how-keys">${r.keys.map(kbd).join("")}</span><span class="how-does">${esc(r.does)}</span></li>`).join("");
 
@@ -65,6 +73,8 @@ export class DuelRunner {
   private last = 0;
   private ready: [boolean, boolean] = [false, false];
   private timers: number[] = [];
+  /** The computer plays Vex in this duel (only when the duel has a computer player). */
+  private cpu = false;
 
   constructor(parent: HTMLElement, private onExit: () => void) {
     this.back.type = "button";
@@ -97,6 +107,7 @@ export class DuelRunner {
     };
     this.game = def.create(api);
     this.game.resetRound();
+    this.cpu = opponent() === "cpu" && !!this.game.cpu;
     this.root.hidden = false;
     this.back.hidden = !!opts.managed;
     this.card.style.display = "none";
@@ -135,15 +146,24 @@ export class DuelRunner {
     this.phase = "intro";
     this.ready = [false, false];
     this.root.classList.add("is-how");
-    const side = (p: 0 | 1) => `
-      <section class="how-side ${PAPER[p]}" data-p="${p}" style="--clip:${torn(31 + p * 17, 6)}">
+    const cpu = this.cpu, canCpu = !!this.game!.cpu;
+    // Vex's side carries the opponent switch: a friend on the arrows, or the computer
+    const pick = canCpu ? `<div class="how-vs-pick" role="radiogroup" aria-label="Who plays ${PLAYER[1].name}">
+        ${(["friend", "cpu"] as Opponent[]).map((o) => `<button type="button" role="radio" aria-checked="${(o === "cpu") === cpu}" data-o="${o}">${o === "cpu" ? "Computer" : "Friend"}</button>`).join("")}
+      </div>` : "";
+    const side = (p: 0 | 1) => {
+      const bot = p === 1 && cpu;
+      return `
+      <section class="how-side ${PAPER[p]}${bot ? " is-cpu" : ""}" data-p="${p}" style="--clip:${torn(31 + p * 17, 6)}">
         <img class="how-cast${looksAway(faceOf(p).src, p ? 1280 : 0) ? " flip" : ""}" src="${ART(faceOf(p).src)}" alt="">
         <div class="how-side-body">
-          <p class="how-who"><span class="caps">${PLAYER[p].name}</span><small>Player ${p + 1}</small></p>
-          <ul class="how-list">${keyRows(d.keys[p])}</ul>
-          <p class="how-ready"><span class="how-wait">Press ${kbd(READY_KEY[p])} when ready</span><span class="how-stamp caps">Ready</span></p>
+          ${p === 1 ? pick : ""}
+          <p class="how-who"><span class="caps">${PLAYER[p].name}</span><small>${bot ? "The computer" : `Player ${p + 1}`}</small></p>
+          ${bot ? `<p class="how-bot">Plays itself. You can use either set of keys.</p>` : `<ul class="how-list">${keyRows(d.keys[p])}</ul>`}
+          <p class="how-ready"><span class="how-wait">${bot ? "Waiting for you" : `Press ${kbd(READY_KEY[p])} when ready`}</span><span class="how-stamp caps">Ready</span></p>
         </div>
       </section>`;
+    };
     this.how.innerHTML = `
       <div class="how-sheet" role="dialog" aria-modal="false" aria-labelledby="how-title" style="--clip:${torn(7, 7)}">
         <span class="how-tape" aria-hidden="true"></span>
@@ -152,12 +172,19 @@ export class DuelRunner {
         <p class="how-goal">${esc(d.goal)}</p>
         <div class="how-sides">${side(0)}<span class="how-vs caps" aria-hidden="true">vs</span>${side(1)}</div>
         <div class="how-foot">
-          <p class="how-note">Both players press their key to start.</p>
+          <p class="how-note">${cpu ? `Press ${kbd("Space")} or ${kbd("Enter")} to start.` : "Both players press their key to start."}</p>
           <button type="button" class="pill small cream" data-a="skip">Skip <kbd>Esc</kbd></button>
         </div>
         <p class="sr-only" aria-live="polite" data-live></p>
       </div>`;
     this.how.querySelector<HTMLButtonElement>("[data-a=skip]")!.addEventListener("click", () => this.countdown());
+    this.how.querySelectorAll<HTMLButtonElement>("[data-o]").forEach((b) => b.addEventListener("click", () => {
+      const o = b.dataset.o as Opponent;
+      if ((o === "cpu") === this.cpu) return;
+      setOpponent(o); this.cpu = o === "cpu"; sfx.tick();
+      this.renderBar(); this.intro();
+      this.how.querySelector<HTMLButtonElement>(`[data-o="${o}"]`)?.focus();
+    }));
     this.how.style.display = "grid";
   }
 
@@ -247,7 +274,7 @@ export class DuelRunner {
   }
 
   private renderBar(pop?: 0 | 1): void {
-    const plate = (p: 0 | 1) => `<div class="duel-plate p${p + 1}">${face(p)}<span class="duel-name caps ${PAPER[p]}" style="--clip:${torn(5 + p, 5)}">${PLAYER[p].name}</span><small class="duel-keys">${(this.def?.keys[p] ?? []).flatMap((k) => k.keys).map((k) => `<kbd>${esc(k)}</kbd>`).join("")}</small></div>`;
+    const plate = (p: 0 | 1) => `<div class="duel-plate p${p + 1}">${face(p)}<span class="duel-name caps ${PAPER[p]}" style="--clip:${torn(5 + p, 5)}">${PLAYER[p].name}</span><small class="duel-keys">${p === 1 && this.cpu ? "<kbd>Computer</kbd>" : (this.def?.keys[p] ?? []).flatMap((k) => k.keys).map((k) => `<kbd>${esc(k)}</kbd>`).join("")}</small></div>`;
     this.bar.innerHTML = `
       ${plate(0)}
       <div class="duel-mid"><div class="duel-tally caps" style="--clip:${torn(9, 5)}" aria-label="Score: ${PLAYER[0].name} ${this.scores[0]}, ${PLAYER[1].name} ${this.scores[1]}"><b class="${pop === 0 ? "pop" : ""}">${this.scores[0]}</b><i>–</i><b class="${pop === 1 ? "pop" : ""}">${this.scores[1]}</b></div><small class="duel-first">first to ${this.def!.firstTo}</small></div>
@@ -262,15 +289,17 @@ export class DuelRunner {
     this.pads.latch();
     const g = this.game!;
 
+    const [k0, k1] = this.pads.pads;
     if (this.phase === "intro") {
-      for (const p of [0, 1] as const) if (this.pads.pads[p].actionHit) this.readyUp(p);
+      if (this.cpu) { if (k0.actionHit || k1.actionHit) { this.readyUp(0); this.readyUp(1); } }
+      else for (const p of [0, 1] as const) if (this.pads.pads[p].actionHit) this.readyUp(p);
     } else if (this.phase === "countdown") {
       this.phaseT += dt;
       const n = 3 - Math.floor(this.phaseT / 0.6);
       if (n > 0) { if (this.big.textContent !== String(n)) { this.flash(String(n), "cream"); sfx.count(); } }
       else { this.phase = "playing"; this.flash("Go!", "lime"); sfx.go(); }
     } else if (this.phase === "playing") {
-      g.update(dt, this.pads.pads);
+      g.update(dt, this.cpu ? [either(k0, k1), g.cpu!(1, dt)] : this.pads.pads);
     } else if (this.phase === "point") {
       this.phaseT += dt;
       if (this.phaseT > 1.1) { g.resetRound(); this.phase = "playing"; }

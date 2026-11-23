@@ -73,7 +73,7 @@ export const dropFour: DuelDef = {
     // computer player: plan a column, slide over one step at a time, then drop
     const bot = [{ id: -1, target: 3, wait: 0 }, { id: -1, target: 3, wait: 0 }];
     const cpu = (i: 0 | 1, dt: number): PadState => {
-      cpuOn = true;
+      if (i === 0) cpuOn = true; // the computer on both sides = a silent preview; vs a person it keeps its sounds
       const b = bot[i], o = pad();
       if (i !== turn || fall || winLine || full || done) return o;
       if (b.id !== turnId) { b.id = turnId; b.target = choose(grid, i); b.wait = 0.15 + Math.random() * 0.25; }
