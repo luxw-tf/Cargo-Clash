@@ -15,6 +15,7 @@ import { duelById } from "../duels/registry";
 import { Reels } from "./Reels";
 import { DuelPreviews } from "./DuelPreview";
 import { sfx, setSound, soundOn, onSoundChange } from "./sound";
+import { Attract } from "./Attract";
 
 const REPO = "https://github.com/luxw-tf/Cargo-Clash";
 const ARROW = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
@@ -28,30 +29,6 @@ export function wordmark(cls = ""): string {
   const tiles = "DUELYARD".split("").map((ch, i) =>
     `<span class="tile t-${papers[i]}" style="--r:${tilt(i * 7 + 3, 6)}deg;clip-path:${torn(i * 13 + 5, 2.5)}">${ch}</span>`).join("");
   return `<span class="mark ${cls}" aria-hidden="true">${tiles}</span>`;
-}
-
-/** The intro is two comic frames, one per rival, split by a diagonal band (points in % of the intro). */
-const FRAMES: [string, number[][]][] = [
-  // Rush: the top-right triangle; Vex: the bottom-left one; the diagonal band between them carries the name
-  ["f-rush", [[1.5, 4], [98.5, 2.5], [98.5, 61]]],
-  ["f-vex", [[1.5, 20], [98.5, 97.5], [1.5, 97.5]]],
-];
-function frame(id: string, strip: string, shot: string): string {
-  const pts = FRAMES.find(([k]) => k === id)![1];
-  const clip = `polygon(${pts.map(([x, y]) => `${x}% ${y}%`).join(",")})`;
-  // each edge is a torn strip laid from one corner to the next; length and angle come from the intro's size (cqw/cqh)
-  const edges = pts.map(([x1, y1], k) => {
-    const [x2, y2] = pts[(k + 1) % pts.length];
-    return `<i class="edge" style="left:${x1}%;top:${y1}%;--dx:${x2 - x1};--dy:${y2 - y1};--k:${k};background-image:url(${ART(`comic/${strip}-${(k % 2) + 1}.webp`)})"></i>`;
-  }).join("");
-  return `<div class="frame ${id}" aria-hidden="true"><div class="frame-in" style="clip-path:${clip};--shot:url(${ART(`comic/${shot}.webp`)})"></div>${edges}</div>`;
-}
-
-/** A line of dialogue as separate words, each landing on its own beat (start t0, then every step seconds). */
-function say(text: string, t0: number, step: number): string {
-  let n = 0;
-  return text.split("|").map((row) => row.trim().split(" ").map((w) =>
-    `<span class="w" style="--d:${(t0 + step * n++).toFixed(2)}s">${w}</span>`).join(" ")).join("<br>");
 }
 
 function tally(n: number): string {
@@ -211,7 +188,7 @@ export class Home {
     const cheer = () => {
       clearTimeout(cheerT);
       kids.forEach((k) => { k.querySelector<HTMLImageElement>("img.body")!.src = ART(`poses/${k.dataset.id}-win.webp`); k.classList.add("cheer"); });
-      cheerT = window.setTimeout(() => kids.forEach((k) => { k.querySelector<HTMLImageElement>("img.body")!.src = ART(`rig/${k.dataset.id}-body.webp`); k.classList.remove("cheer"); }), 2600);
+      cheerT = window.setTimeout(() => kids.forEach((k) => { k.querySelector<HTMLImageElement>("img.body")!.src = ART(k.dataset.id === "rush" ? "rig/rush-body.webp" : `cast/${k.dataset.id}.webp`); k.classList.remove("cheer"); }), 2600);
     };
 
     reels.onStart = () => { btn.disabled = true; play.hidden = true; slip.classList.remove("out"); slip.hidden = true; sec.classList.add("is-spinning"); cast.classList.add("lean"); sfx.spin(1.8); };
@@ -234,50 +211,24 @@ export class Home {
   }
 
   /** The comic plays panel by panel (once per visit); one scroll tears the page and the machine rises in. */
+  /** The hero is an arcade screen running Puck Rush on its own; Space or Enter puts a person on a side.
+   *  One scroll (wheel, Page Down, a swipe, or the button) glides down to the slot machine. */
   private setupIntro(): void {
     const intro = this.el.querySelector<HTMLElement>(".intro")!;
     const machine = this.el.querySelector<HTMLElement>(".spin")!;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let timer = 0;
-    // after the reveal the two keep trading lines, and every few lines they clash
-    const BANTER: [string, string][] = [
-      ["Rematch. | Right now.", "You said that | twice."],
-      ["I was | warming up.", "For a | whole year?"],
-      ["Pick any | game you want.", "The machine | picks, genius."],
-      ["Belt's basically | mine.", "Basically."],
-      ["One more | Cup.", "Bring | tissues."],
-    ];
-    const rushLine = intro.querySelector<HTMLElement>(".line-rush")!, vexLine = intro.querySelector<HTMLElement>(".line-vex")!;
-    let live = 0, beat = 0;
-    const speak = (el: HTMLElement, who: string, text: string) => {
-      el.innerHTML = `<span class="sr-only">${who}: </span>${say(text, 0, .16)}`;
-      el.classList.remove("fresh"); void el.offsetWidth; el.classList.add("fresh");
-      intro.dataset.talk = who.toLowerCase();
-    };
-    const tick = () => {
-      const near = scrollY < intro.offsetHeight * .3 && !this.el.hidden && !intro.classList.contains("playing");
-      if (near) {
-        const [r, v] = BANTER[Math.floor(beat / 2) % BANTER.length];
-        if (beat % 2 === 0) speak(rushLine, "Rush", r); else speak(vexLine, "Vex", v);
-        if (beat % 4 === 3) window.setTimeout(() => { intro.classList.remove("clash"); void intro.offsetWidth; intro.classList.add("clash"); }, 900);
-        beat++;
-      }
-      live = window.setTimeout(tick, 3200);
-    };
-    const finish = () => {
-      clearTimeout(timer); intro.classList.remove("playing"); intro.classList.add("done");
-      clearTimeout(live); if (!reduce) live = window.setTimeout(tick, 2600);
-    };
-    const play = () => {
-      if (reduce) return finish();
-      intro.classList.remove("done", "playing"); void intro.offsetWidth;
-      intro.classList.add("playing"); clearTimeout(timer); timer = window.setTimeout(finish, 5900);
-    };
-    if (scrollY > 100) finish(); else play();
-    intro.querySelector(".intro-skip")!.addEventListener("click", finish);
 
-    // --p is how far we are from the intro (0) to the machine (1). The rivals walk from their frames to either
-    // side of the machine, the frames drift apart and fade, the name shrinks away and the machine grows in.
+    const attract = new Attract(intro.querySelector<HTMLCanvasElement>(".arc-canvas")!);
+    const s0 = intro.querySelector(".arc-s0")!, s1 = intro.querySelector(".arc-s1")!, mode = intro.querySelector(".arc-mode")!;
+    attract.onChange = ({ score, human, scorer }) => {
+      s0.textContent = String(score[0]); s1.textContent = String(score[1]);
+      mode.textContent = human[0] && human[1] ? "2 players" : human[0] ? "You are Rush" : human[1] ? "You are Brick" : "Demo";
+      intro.classList.toggle("joined", human[0] || human[1]);
+      if (scorer !== undefined) { intro.classList.remove("goal"); void intro.offsetWidth; intro.classList.add("goal"); sfx.tick(); }
+    };
+
+    // --p is how far we are from the hero (0) to the machine (1): Rush and Brick walk from beside the
+    // screen to either side of the machine while the screen shrinks away and the machine grows in.
     const cast = this.el.querySelector<HTMLElement>(".cast")!;
     const target = () => machine.offsetTop - 64;
     let raf = 0;
@@ -305,16 +256,18 @@ export class Home {
       };
       requestAnimationFrame(step);
     };
-    const go = () => { if (busy) return; finish(); glide(target()); };
+    const go = () => { if (!busy) glide(target()); };
     const onIntro = () => !document.documentElement.classList.contains("payout-open") && scrollY < machine.offsetTop - 64 - 40;
     addEventListener("wheel", (e) => {
       if (this.el.hidden || !onIntro() || e.deltaY <= 0) return;
       e.preventDefault(); go();
     }, { passive: false });
     addEventListener("keydown", (e) => {
-      if (this.el.hidden || !onIntro()) return;
-      const t = e.target as HTMLElement;
-      if (["ArrowDown", "PageDown"].includes(e.key) || (e.key === " " && !t.closest("button, a, input"))) { e.preventDefault(); go(); }
+      if (this.el.hidden || !onIntro() || e.repeat) return;
+      if (e.target instanceof Element && e.target.closest("button, a, input")) return;
+      if (e.code === "Space") { e.preventDefault(); attract.join(0); return; }
+      if (e.code === "Enter") { e.preventDefault(); attract.join(1); return; }
+      if (e.key === "PageDown" || (e.key === "ArrowDown" && !attract.playing)) { e.preventDefault(); go(); }
     });
     let ty = 0;
     addEventListener("touchstart", (e) => { ty = e.touches[0].clientY; }, { passive: true });
@@ -323,13 +276,6 @@ export class Home {
       if (ty - e.touches[0].clientY > 30) { e.preventDefault(); go(); }
     }, { passive: false });
     intro.querySelector(".intro-cue")!.addEventListener("click", (e) => { e.preventDefault(); go(); });
-    // scrolling back up puts the page back together
-    let away = scrollY > 100;
-    addEventListener("scroll", () => {
-      if (this.el.hidden) return;
-      if (scrollY > intro.offsetHeight * .6) away = true;
-      else if (scrollY < 40 && away && !busy) { away = false; play(); }
-    }, { passive: true });
   }
 
   /** The nav's sound switch: off until the player turns it on, remembered on this computer. */
@@ -346,7 +292,7 @@ export class Home {
     const root = this.el.querySelector<HTMLElement>(".qd")!;
     const call = root.querySelector<HTMLElement>(".qd-call")!;
     const sc = [root.querySelector<HTMLElement>(".qd-s0")!, root.querySelector<HTMLElement>(".qd-s1")!];
-    const NAME = ["Dot", "Brick"];
+    const NAME = ["Dot", "Vex"];
     let state: "idle" | "armed" | "steady" | "draw" | "point" = "idle";
     let armed = [false, false], score = [0, 0], timer = 0, inView = false;
     const say = (t: string, cls = "") => { call.textContent = t; root.dataset.state = cls; };
@@ -407,22 +353,29 @@ export class Home {
       </header>
 
       <main id="main">
-        <section class="intro" id="top" aria-label="Introduction">
-          ${frame("f-rush", "strip-orange", "shot-vex-eye")}${frame("f-vex", "strip-lime", "shot-rush-eyes")}
-          <img class="bit bit-1" src="${ART("comic/scrap-check.webp")}" alt="" aria-hidden="true">
-          <img class="bit bit-3" src="${ART("comic/scrap-orange-2.webp")}" alt="" aria-hidden="true">
-          <p class="line line-rush"><span class="sr-only">Rush: </span>${say("This time | the Belt's mine.", 1.05, .2)}</p>
-          <p class="line line-vex"><span class="sr-only">Vex: </span>${say("You said that | last Cup.", 2.7, .22)}</p>
-          <i class="dust" aria-hidden="true"></i>
-          <div class="vs-title">
-            <h1 class="intro-title"><span class="sr-only">Duelyard: a two-player duel arcade</span><span class="title-sheet" aria-hidden="true"><img class="ts-paper" src="${ART("comic/scrap-kraft.webp")}" alt=""></span>${wordmark("hero")}</h1>
-            <a class="intro-cue" href="#machine">Scroll to pull the lever <span aria-hidden="true">&darr;</span></a>
+        <section class="intro" id="top" aria-label="Duelyard">
+          <div class="sky" aria-hidden="true"><i class="sky-grid"></i><i class="star s1"></i><i class="star s2"></i><i class="star s3"></i><i class="star s4"></i></div>
+          <h1 class="chrome-logo"><span class="sr-only">Duelyard: a two-player duel arcade</span><span class="chrome" aria-hidden="true" data-text="DUELYARD">DUELYARD</span></h1>
+          <div class="arc">
+            <div class="arc-bezel">
+              <canvas class="arc-canvas" aria-label="Puck Rush playing itself. Press Space to play as Rush, Enter to play as Brick."></canvas>
+              <i class="crt" aria-hidden="true"></i>
+              <div class="arc-hud" aria-live="polite">
+                <span class="arc-chip p1"><b>Rush</b><em class="arc-s0">0</em></span>
+                <span class="arc-mode">Demo</span>
+                <span class="arc-chip p2"><em class="arc-s1">0</em><b>Brick</b></span>
+              </div>
+            </div>
           </div>
-          <button class="intro-skip" type="button">Skip</button>
+          <p class="arc-prompt"><span class="blink">Press <kbd>Space</kbd></span> to play Rush &middot; <kbd>Enter</kbd> for Brick &middot; <kbd>W A S D</kbd> / <kbd>Arrows</kbd> to move</p>
+          <div class="arc-actions">
+            <a class="candy intro-cue" href="#machine">Pull the lever <span aria-hidden="true">&darr;</span></a>
+            <a class="candy alt" href="#/cup">Start a Cup</a>
+          </div>
         </section>
 
         <div class="cast" aria-hidden="true">
-          <span class="kid k-vex" data-id="vex"><img class="backing" src="${ART("comic/back-vex.webp")}" alt=""><img class="body" src="${ART("rig/vex-body.webp")}" alt=""><img class="part scarf" src="${ART("rig/vex-scarf.webp")}" alt=""></span>
+          <span class="kid k-brick" data-id="brick"><img class="backing" src="${ART("comic/back-brick.webp")}" alt=""><img class="body" src="${ART("cast/brick.webp")}" alt=""></span>
           <span class="kid k-rush" data-id="rush"><img class="backing" src="${ART("comic/back-rush.webp")}" alt=""><img class="body" src="${ART("rig/rush-body.webp")}" alt=""><img class="part arm" src="${ART("rig/rush-arm.webp")}" alt=""></span>
         </div>
 
@@ -506,8 +459,8 @@ export class Home {
                 <p class="qd-score" aria-live="polite"><b class="qd-s0">0</b><i>–</i><b class="qd-s1">0</b></p>
                 <p class="qd-call" aria-live="assertive">Both fire to start</p>
               </div>
-              <button class="qd-side qd-p2" type="button" data-p="1" aria-label="Brick: fire (Enter)">
-                <span class="qd-fig qd-brick"><img class="qd-back" src="${ART("comic/back-brick.webp")}" alt=""><img class="qd-kid" src="${ART("cast/brick.webp")}" alt=""></span>
+              <button class="qd-side qd-p2" type="button" data-p="1" aria-label="Vex: fire (Enter)">
+                <span class="qd-fig qd-vex"><img class="qd-back" src="${ART("comic/back-vex.webp")}" alt=""><img class="qd-kid" src="${ART("cast/vex.webp")}" alt=""></span>
                 <span class="qd-key"><kbd>Enter</kbd></span>
               </button>
             </div>

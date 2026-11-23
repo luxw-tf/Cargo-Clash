@@ -25,6 +25,8 @@ export interface DuelInstance {
   resetRound(): void;
   update(dt: number, pads: [PadState, PadState]): void;
   draw(ctx: CanvasRenderingContext2D): void;
+  /** Optional computer player: the keys it would press this frame for player p (attract mode). */
+  cpu?(p: 0 | 1, dt: number): PadState;
 }
 
 /** One row on the how-to-play card: some keys and what they do. */
