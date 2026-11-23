@@ -328,7 +328,9 @@ html.payout-open, html.payout-open body { overflow: hidden; }
   position: fixed; z-index: 3; left: 0; right: 0; top: 64px; height: calc(100svh - 64px); pointer-events: none;
   transform: translateY(var(--lift, 0px));
 }
-.cast .k-rush { left: clamp(10px, 2vw, 40px); }
+/* Rush's art is narrower than Vex's, so at the same edge margin he stood further from the TV; this shift
+   makes the gap between each rival and the TV match */
+.cast .k-rush { left: calc(clamp(10px, 2vw, 40px) + clamp(30px, 4.8vw, 92px)); }
 .cast .k-vex { right: clamp(10px, 2vw, 40px); }
 .spin .slot, .spin .slot-under { translate: 0 calc((1 - var(--p, 1)) * 16vh); }
 @media (prefers-reduced-motion: reduce) { .spin .slot, .spin .slot-under { translate: none; } }
