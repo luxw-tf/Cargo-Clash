@@ -141,6 +141,7 @@ export class Home {
     const closePayout = () => {
       if (payout.hidden) return;
       payout.classList.remove("open"); document.documentElement.classList.remove("payout-open");
+      slip.classList.remove("jump"); // the slip drops back into the tray, ready to reopen
       setTimeout(() => { payout.hidden = true; }, 260);
       (lastFocus ?? btn).focus({ preventScroll: true });
     };
@@ -199,8 +200,12 @@ export class Home {
       payout.querySelector(".pt-game")!.textContent = g.title;
       payout.querySelector(".pt-how")!.textContent = VERB[g.id] ?? g.blurb;
       ptPlay.href = hrefFor(g); ptPlay.textContent = `Play ${g.title}`;
+      // the ticket shoots out of the tray, then jumps straight up off the machine into the big invitation:
+      // nobody has to notice the slip or click it
+      slip.classList.remove("jump");
       setTimeout(() => { slip.hidden = false; void slip.offsetWidth; slip.classList.add("out"); }, 150);
-      setTimeout(openPayout, 2100);
+      setTimeout(() => slip.classList.add("jump"), 950);
+      setTimeout(openPayout, 1300);
       play.href = hrefFor(g); play.textContent = `Play ${g.title}`; play.hidden = false;
       btn.disabled = false; btn.textContent = "Spin again";
       btn.classList.add("cream"); btn.classList.remove("big");

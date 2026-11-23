@@ -121,6 +121,13 @@
   from { translate: -50% 0; clip-path: inset(0 0 100% 0); }
   to { translate: -50% -70%; clip-path: inset(0 0 30% 0); }
 }
+/* then it jumps up off the machine, growing toward the viewer, as the big ticket opens */
+.ticket.out.jump { animation: slip-jump .38s cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes slip-jump {
+  from { translate: -50% -70%; clip-path: inset(0 0 30% 0); scale: 1; opacity: 1; }
+  60% { translate: -50% -180%; clip-path: inset(0); scale: 1.6; rotate: -4deg; opacity: 1; }
+  to { translate: -50% -230%; clip-path: inset(0); scale: 2.2; rotate: -2deg; opacity: 0; }
+}
 .tk-paper { display: grid; justify-items: center; gap: .3cqw; padding: .9cqw 1cqw 1.4cqw; background: var(--cream) var(--tex-cream) center / 300px; }
 .tk-top { font-family: var(--type); font-size: max(9px, .8cqw); letter-spacing: .3em; text-transform: uppercase; border-bottom: 2px dashed rgb(8 9 26 / .4); }
 .tk-game { font-family: var(--display); font-weight: 800; font-stretch: 74%; text-transform: uppercase; font-size: 2cqw; line-height: .9; }
