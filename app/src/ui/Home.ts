@@ -379,7 +379,7 @@ export class Home {
                 <span class="tv-play">Play this duel</span>
               </button>
               <img class="tv-art" src="${ART("comic/tv.webp")}" alt="">
-              <div class="tv-buttons" role="tablist" aria-label="Channels">${CHANNELS.map((d, i) => `<button class="tv-btn" type="button" role="tab" data-ch="${i}" aria-selected="${i === 0}" aria-label="Channel ${i + 1}: ${d.title}" style="top:${[13.75, 21.45, 28.71, 36.19, 43.23][i]}%"><span aria-hidden="true">${i + 1}</span><em class="tv-btn-name" aria-hidden="true">${d.title}</em></button>`).join("")}</div>
+              <div class="tv-buttons" role="tablist" aria-label="Channels">${CHANNELS.map((d, i) => `<button class="tv-btn" type="button" role="tab" data-ch="${i}" aria-selected="${i === 0}" aria-label="Channel ${i + 1}: ${d.title}" style="top:${[14.39, 21.16, 27.94, 35.56, 42.12][i]}%"><span aria-hidden="true">${i + 1}</span><em class="tv-btn-name" aria-hidden="true">${d.title}</em></button>`).join("")}</div>
             </div>
           </div>
           <div class="tally" aria-live="polite" aria-label="Score">

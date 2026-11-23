@@ -242,13 +242,13 @@ html.payout-open, html.payout-open body { overflow: hidden; }
   position: relative; display: grid; justify-items: center; gap: clamp(16px, 2.6vh, 28px);
   padding: clamp(16px, 2.6vh, 30px) var(--edge) clamp(56px, 8vh, 96px);
 }
-.tv { --tv-w: min(800px, 100%, calc((100svh - 64px - 170px) * 1.058)); width: var(--tv-w); display: grid; justify-items: center; }
+.tv { --tv-w: min(800px, 100%, calc((100svh - 64px - 170px) * 1.022)); width: var(--tv-w); display: grid; justify-items: center; }
 /* the TV art (scripts/cut_screen.py, from ChatGPT) with its window punched out; the game sits in the window */
-.tv-cab { position: relative; width: 100%; aspect-ratio: 962 / 909; filter: drop-shadow(0 14px 0 rgb(0 0 0 / .5)); }
+.tv-cab { position: relative; width: 100%; aspect-ratio: 966 / 945; filter: drop-shadow(0 14px 0 rgb(0 0 0 / .5)); }
 .tv-art { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; }
-.tv-window { position: absolute; z-index: 0; left: 12.16%; top: 10.89%; width: 61.12%; height: 52.04%; border-radius: 10% / 12%; background: #0b0b0b; }
+.tv-window { position: absolute; z-index: 0; left: 11.80%; top: 10.90%; width: 60.97%; height: 50.16%; border-radius: 10% / 12%; background: #0b0b0b; }
 .tv-screen {
-  position: absolute; z-index: 1; left: 12.16%; top: 18.71%; width: 61.12%; height: 36.40%; padding: 0; border: 0; overflow: hidden; cursor: pointer; background: #0b0b0b;
+  position: absolute; z-index: 1; left: 11.80%; top: 18.45%; width: 60.97%; height: 35.07%; padding: 0; border: 0; overflow: hidden; cursor: pointer; background: #0b0b0b;
 }
 .tv-screen:focus-visible { outline: 4px solid var(--lime); outline-offset: 6px; }
 .tv-canvas { display: block; width: 100%; height: 100%; }
@@ -275,7 +275,7 @@ html.payout-open, html.payout-open body { overflow: hidden; }
 /* channel buttons: real buttons laid over the five drawn push buttons on the TV's right panel; the one on air
    is lit lime, and its name shows in a paper tag beside the TV on hover or focus */
 .tv-buttons { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
-.tv-btn { position: absolute; left: 80.6%; width: 11.3%; height: 4.4%; padding: 0; border: 0; border-radius: 4% / 10%; cursor: pointer; pointer-events: auto;
+.tv-btn { position: absolute; left: 80.0%; width: 11.3%; height: 4.0%; padding: 0; border: 0; border-radius: 4% / 10%; cursor: pointer; pointer-events: auto;
   display: grid; place-items: center; background: transparent; color: var(--ink); font-family: var(--display); font-weight: 800; font-size: clamp(11px, 1.2vw, 17px); line-height: 1;
   transition: translate .1s; }
 /* a bigger invisible hit area around each drawn button, so they are easy to tap on a phone */
@@ -389,7 +389,7 @@ html.payout-open, html.payout-open body { overflow: hidden; }
      bottom strip. No height guesses, so the cue can never fall below the window. */
   .intro { box-sizing: border-box; height: calc(100svh - 64px); min-height: 520px; grid-template-rows: auto minmax(0, 1fr); align-content: stretch; }
   .tv { width: auto; max-width: 100%; height: 100%; min-height: 0; }
-  .tv-cab { width: auto; height: 100%; max-height: 945px; }
+  .tv-cab { width: auto; height: 100%; max-height: 978px; }
   .intro { padding-top: 22px; padding-bottom: 86px; gap: 16px; }
   .tally { position: absolute; inset: 0; z-index: 4; display: block; width: auto; padding: 0; background: none; clip-path: none; filter: none; pointer-events: none; }
   .tally-dash { display: none; }
@@ -406,13 +406,13 @@ html.payout-open, html.payout-open body { overflow: hidden; }
 /* the tube's empty bands above and below the 16:9 game: a channel bar on top, a news crawl at the bottom.
    They sit under the TV art, so the tube's curved bevel crops their ends like a real CRT. */
 .tv-cab { container-type: inline-size; }
-.tv-band { position: absolute; z-index: 1; left: 12.16%; width: 61.12%; height: 7.82%; display: flex; align-items: center; overflow: hidden; pointer-events: none;
+.tv-band { position: absolute; z-index: 1; left: 11.80%; width: 60.97%; height: 7.55%; display: flex; align-items: center; overflow: hidden; pointer-events: none;
   font-family: var(--display); font-weight: 800; font-stretch: 80%; text-transform: uppercase; line-height: 1; font-size: max(8px, 1.9cqw); }
-.tv-top { top: 10.89%; gap: .7em; padding: .5em 12% 0 10%; color: var(--cream); }
+.tv-top { top: 10.90%; gap: .7em; padding: .5em 12% 0 10%; color: var(--cream); }
 .tv-ch { padding: .3em .5em .2em; color: var(--ink); background: var(--lime) var(--tex-lime) center / 80px; }
 .tv-onair { margin-left: auto; display: flex; align-items: center; gap: .4em; color: #ff8a5c; }
 .tv-onair::before { content: ""; width: .6em; height: .6em; border-radius: 50%; background: var(--orange); box-shadow: 0 0 .6em var(--orange); animation: onair 1.4s steps(1) infinite; }
-.tv-bot { top: 55.11%; padding-bottom: .4em; }
+.tv-bot { top: 53.52%; padding-bottom: .4em; }
 .tv-tick { display: flex; width: max-content; padding: .35em 0 .25em; color: var(--ink); background: var(--cream) var(--tex-cream) center / 200px;
   animation: tv-crawl 26s linear infinite; }
 .tv-run { display: flex; align-items: center; }
