@@ -1,6 +1,7 @@
 import { DuelDef, PadState } from "../types";
-import { C, Fill, PLAYER, boil, caps, paint, paperRect, rivals, table, tape, token } from "../draw";
-import { board, edges, floor, pad } from "./kit";
+import { C, Fill, PLAYER, boil, caps, clamp, paint, paperRect, rivals, table, tape, token, typeFont } from "../draw";
+import { sfx } from "../../ui/sound";
+import { board, clock, edges, floor, pad, shake, shards } from "./kit";
 
 // Memory race: watch a run of arrows, then both type it back at once. One wrong key and you're out.
 type Dir = "up" | "down" | "left" | "right";
@@ -32,24 +33,29 @@ export const copycat: DuelDef = {
   genre: "Brains",
   line: "Watch the arrows, then type them back first.",
   firstTo: 3,
-  goal: "Memorise the arrows, then be first to type the whole run back without a slip.",
+  goal: "Memorise the arrows, then be first to type them all back without a slip. At time, whoever got further scores.",
   keys: [
     [{ keys: ["W", "A", "S", "D"], does: "copy the arrows" }],
     [{ keys: ["↑", "←", "↓", "→"], does: "copy the arrows" }],
   ],
   create(api) {
     const e = edges();
-    let round = 0, seq: Dir[] = [], phase: "show" | "input" | "out" | "done" = "show", t = 0, deal = 0;
-    const prog = [0, 0], out = [false, false], hitAt = [-9, -9];
-    let clock = 0;
+    let round = 0, seq: Dir[] = [], phase: "show" | "input" | "out" | "done" = "show", t = 0, deal = 0, limit = 4, shown = -1, cpuOn = false;
+    const prog = [0, 0], out = [false, false], hitAt = [-9, -9], slipAt = [-9, -9];
+    let now = 0, winner = -1, winAt = -9;
+    // sounds stay off while the computer plays both sides (the landing's live previews)
+    const play = (f: () => void) => { if (!cpuOn) f(); };
     const redeal = () => {
       const n = Math.min(3 + round, 9);
       seq = Array.from({ length: n }, () => DIRS[Math.floor(Math.random() * 4)]);
       phase = "show"; t = -0.5; prog[0] = prog[1] = 0; out[0] = out[1] = false; deal++;
+      limit = 2 + n * 0.7; shown = -1; winner = -1;
     };
+    const win = (i: 0 | 1, why: string) => { phase = "done"; winner = i; winAt = clock(); play(() => sfx.score()); api.point(i, why); };
     // computer player: a beat to recall, then keys at a human pace, with the odd slip
     const bot = [{ id: -1, wait: 0 }, { id: -1, wait: 0 }];
     const cpu = (i: 0 | 1, dt: number): PadState => {
+      cpuOn = true;
       const b = bot[i], o = pad();
       if (phase !== "input" || out[i]) return o;
       if (b.id !== deal) { b.id = deal; b.wait = 0.45 + Math.random() * 0.6; }
@@ -64,19 +70,28 @@ export const copycat: DuelDef = {
       resetRound() { round++; redeal(); },
       update(dt, pads) {
         e.step(pads);
-        t += dt; clock += dt;
-        if (phase === "show" && t >= seq.length * STEP + 0.15) { phase = "input"; t = 0; }
-        else if (phase === "out" && t >= 1.3) redeal();
+        t += dt; now += dt;
+        if (phase === "show") {
+          const k = Math.floor(t / STEP);
+          if (t >= 0 && k < seq.length && k !== shown) { shown = k; play(() => sfx.bounce()); }
+          if (t >= seq.length * STEP + 0.15) { phase = "input"; t = 0; play(() => sfx.whoosh()); }
+        } else if (phase === "out" && t >= 1.3) redeal();
         if (phase !== "input") return;
         for (const i of [0, 1] as const) {
           if (out[i]) continue;
           const d = DIRS.find((k) => e.hit(i, k));
           if (!d) continue;
-          if (d !== seq[prog[i]]) { out[i] = true; continue; }
-          hitAt[i] = clock;
-          if (++prog[i] === seq.length) { phase = "done"; api.point(i, `${PLAYER[i].name} copied all ${seq.length}`); return; }
+          if (d !== seq[prog[i]]) { out[i] = true; slipAt[i] = clock(); play(() => sfx.crash()); continue; }
+          hitAt[i] = now; play(() => sfx.tick());
+          if (++prog[i] === seq.length) { win(i, `${PLAYER[i].name} copied all ${seq.length}`); return; }
         }
-        if (out[0] && out[1]) { phase = "out"; t = 0; api.say("Both slipped, new run"); }
+        if (out[0] && out[1]) { phase = "out"; t = 0; api.say("Both slipped, new run"); return; }
+        if (t >= limit) {
+          // time: whoever got further without slipping takes it; level means a new run
+          const [a, b] = [0, 1].map((i) => (out[i] ? -1 : prog[i]));
+          if (a !== b) { const i = (a > b ? 0 : 1) as 0 | 1; win(i, `Time! ${PLAYER[i].name} got further`); }
+          else { phase = "out"; t = 0; api.say("Time! Level, new run"); }
+        }
       },
       draw(ctx) {
         table(ctx, 31);
@@ -96,7 +111,15 @@ export const copycat: DuelDef = {
           // pips under the card: how far through the run we are
           seq.forEach((_, j) => token(ctx, 640 + (j - (seq.length - 1) / 2) * 30, 556, 9, j <= k && t >= 0 ? "cream" : C.night3, undefined, 36 + j));
         } else if (phase === "input") {
-          caps(ctx, "Go", 640, 356, 130, C.ink);
+          caps(ctx, "Go", 640, 336, 130, C.ink);
+          ctx.save(); ctx.font = typeFont(22); ctx.fillStyle = C.ink; ctx.textAlign = "center";
+          ctx.fillText(`${seq.length} arrows`, 640, 440); ctx.restore();
+          // the clock: a cream strip under the card with an ink fuse burning down, orange near the end
+          const w = 300, fr = clamp(1 - t / limit, 0, 1);
+          ctx.save(); boil(ctx, 37, 640, 556, fr < 0.3 ? 2.5 : 0.8);
+          paperRect(ctx, 640 - w / 2, 544, w, 24, "cream", 38, true, { rim: 3, ink: 2.5, lift: 5, jag: 2 });
+          ctx.fillStyle = fr < 0.3 ? C.orange : C.ink; ctx.fillRect(646 - w / 2, 550, (w - 12) * fr, 12);
+          ctx.restore();
         } else {
           // round over: the run that was asked for, laid out on the card
           const w = Math.min(64, 320 / seq.length);
@@ -105,10 +128,11 @@ export const copycat: DuelDef = {
         // each player's progress: a strip of paper ticks at their sticker's feet, inked out on a slip
         for (const i of [0, 1] as const) {
           const cx = SIDE[i], w = seq.length * TICK + 18, x0 = cx - w / 2;
-          ctx.save(); boil(ctx, 40 + i, cx, 672);
+          const [sx, sy] = shake(slipAt[i], 7, 0.3);
+          ctx.save(); ctx.translate(sx, sy); boil(ctx, 40 + i, cx, 672);
           paperRect(ctx, x0, 650, w, 46, "cream", 41 + i, true, { rim: 4, ink: 3, lift: 6, jag: 2 });
           seq.forEach((_, j) => {
-            const x = x0 + 9 + j * TICK + TICK / 2, s = j === prog[i] - 1 ? pop(clock - hitAt[i]) : 1;
+            const x = x0 + 9 + j * TICK + TICK / 2, s = j === prog[i] - 1 ? pop(now - hitAt[i]) : 1;
             paperRect(ctx, x - 9 * s, 673 - 14 * s, 18 * s, 28 * s, j < prog[i] ? PLAYER[i].paper : C.night3, 42 + j + i * 10, false, { ink: 2, jag: 1.5 });
           });
           if (out[i]) {
@@ -119,6 +143,8 @@ export const copycat: DuelDef = {
             }
           }
           ctx.restore();
+          if (out[i]) shards(ctx, x0 + 9 + prog[i] * TICK + TICK / 2, 673, slipAt[i], 44 + i + deal, 7, 70);
+          if (winner === i) shards(ctx, cx, 640, winAt, 46 + deal, 12, 130);
         }
       },
     };
