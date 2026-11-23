@@ -323,6 +323,9 @@ export class Home {
       <main id="main">
         <section class="intro" id="top" aria-label="Introduction">
           ${frame("f-rush", "strip-orange", "shot-vex-eye")}${frame("f-vex", "strip-lime", "shot-rush-eyes")}
+          <img class="bit bit-1" src="${ART("comic/scrap-check.webp")}" alt="" aria-hidden="true">
+          <img class="bit bit-2" src="${ART("comic/scrap-kraft.webp")}" alt="" aria-hidden="true">
+          <img class="bit bit-3" src="${ART("comic/scrap-orange-2.webp")}" alt="" aria-hidden="true">
           <p class="line line-rush"><span class="sr-only">Rush: </span>${say("This time | the Belt's mine.", 1.05, .2)}</p>
           <p class="line line-vex"><span class="sr-only">Vex: </span>${say("You said that | last Cup.", 2.7, .22)}</p>
           <div class="vs-title">

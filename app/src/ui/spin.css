@@ -288,20 +288,29 @@ html.payout-open, html.payout-open body { overflow: hidden; }
   text-transform: uppercase; font-size: clamp(24px, 2.6vw, 42px); line-height: .94; -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill;
   filter: drop-shadow(5px 6px 0 rgb(0 0 0 / .55)); }
 /* the lines run parallel to the diagonal, like the name: Rush's just above the orange edge, Vex's just below the lime one */
-.line-rush { left: 61%; top: 21%; transform: translate(-50%, -50%) rotate(19deg); text-align: center; }
+.line-rush { left: 61%; top: 21%; transform: translate(-50%, -50%) rotate(16deg); text-align: center; }
 .line-rush .w:nth-child(5) { color: var(--orange); }
-.line-vex { left: 41%; top: 72%; transform: translate(-50%, -50%) rotate(19deg); text-align: center; }
+.line-vex { left: 41%; top: 72%; transform: translate(-50%, -50%) rotate(21deg); text-align: center; }
 .line-vex .w:nth-child(n+5) { color: var(--lime); }
 .w { display: inline-block; }
-/* runs down the diagonal band, at the band's angle */
-.vs-title { position: absolute; z-index: 4; left: 50%; top: 47.5%; translate: -50% -50%; display: grid; justify-items: center; gap: 12px; rotate: 19deg; text-align: center; }
+/* small torn scraps collaged into the empty corners, over the frames and under the lettering */
+.bit { position: absolute; z-index: 2; height: auto; pointer-events: none; filter: drop-shadow(6px 8px 0 rgb(0 0 0 / .5));
+  animation: jitter .5s steps(1) infinite; opacity: calc(1 - var(--p, 0) * 1.6); }
+.bit-1 { width: 11%; left: 26%; top: 6%; rotate: -12deg; }
+.bit-2 { width: 12%; left: 53%; top: 83%; rotate: 5deg; }
+.bit-3 { width: 4.2%; left: 64%; top: 70%; rotate: 62deg; }
+.intro.playing .bit { opacity: 0; }
+.intro.playing .bit-1 { animation: slap .3s steps(3) 1s both; }
+.intro.playing .bit-2, .intro.playing .bit-3 { animation: slap .3s steps(3) 2.7s both; }
+/* runs down the diagonal band, exactly parallel to the orange strip above it (16deg) */
+.vs-title { position: absolute; z-index: 4; left: 56%; top: 49.5%; translate: -50% -50%; display: grid; justify-items: center; gap: 24px; rotate: 16deg; text-align: center; }
 .f-rush polygon { stroke: var(--orange); }
 .f-vex polygon { stroke: var(--lime); }
 .intro-title { margin: 0; line-height: 0; }
 .mark.hero { font-size: min(5.2vw, 9.6cqh, 88px); gap: .07em; }
 .intro-line { margin: 0 4% 0 0; justify-self: end; max-width: 27ch; text-align: right; color: var(--cream); font-family: var(--type); font-size: clamp(15px, 1.25vw, 19px); line-height: 1.3; text-shadow: 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink); }
 .intro-cue {
-  position: relative; z-index: 4; justify-self: center; padding: 9px 18px 8px; color: var(--ink); text-decoration: none; white-space: nowrap;
+  position: relative; z-index: 4; justify-self: end; margin-right: 16%; padding: 9px 18px 8px; color: var(--ink); text-decoration: none; white-space: nowrap;
   font-family: var(--display); font-weight: 800; font-stretch: 80%; text-transform: uppercase; font-size: 17px;
   background: var(--cream) var(--tex-cream) center / 160px; filter: drop-shadow(6px 7px 0 rgb(0 0 0 / .55)); animation: nudge 1.2s steps(2) infinite;
 }
@@ -380,7 +389,8 @@ html.payout-open, html.payout-open body { overflow: hidden; }
   .cast .kid { display: block; }
   .cast .k-rush { right: 2vw; left: auto; top: 3%; bottom: auto; height: 46%; }
   .cast .k-vex { left: 2vw; right: auto; bottom: 1%; height: 52%; }
-  .vs-title { rotate: 14deg; width: 92vw; }
+  .vs-title { left: 50%; top: 50%; rotate: 14deg; width: 92vw; }
+  .bit { display: none; }
   .mark.hero { font-size: min(8.6vw, 7cqh, 64px); }
   .intro-line { justify-self: center; white-space: normal; max-width: 34ch; }
   .line { font-size: clamp(20px, 3.6vw, 34px); }

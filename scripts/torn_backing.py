@@ -14,7 +14,7 @@ from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parent.parent
 ART = ROOT / "app" / "public" / "art"
-PAD, R = 70, 30
+PAD, R = 70, 17
 JOBS = {"vex": ("cast/vex.webp", "tex/orange.jpg", (-22, -14), 3), "rush": ("cast/rush.webp", "tex/lime.jpg", (22, -10), 9)}
 
 for name, (src, tex, (ox, oy), seed) in JOBS.items():
@@ -28,7 +28,7 @@ for name, (src, tex, (ox, oy), seed) in JOBS.items():
         f = ndimage.gaussian_filter(rng.standard_normal(a.shape), sigma)
         return f / f.std() * amp
     # one clean sheet: a gently lumpy outline, then a small jagged tear along it; keep the single largest piece
-    sheet = dist < R + field(38, 12)
+    sheet = dist < R + field(38, 7)
     lbl, n = ndimage.label(sheet)
     sheet = lbl == (np.argmax(ndimage.sum(sheet, lbl, range(1, n + 1))) + 1)
     sheet = ndimage.binary_fill_holes(sheet)
