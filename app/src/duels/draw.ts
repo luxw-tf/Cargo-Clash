@@ -202,10 +202,18 @@ export const FACE = [
   { src: "cast/brick.webp", sx: 88, sy: 34, s: 236 },
 ] as const;
 
+type Face = { src: string; sx: number; sy: number; s: number };
+/** The landing's TV swaps player 2 to Vex while it draws; everywhere else player 2 is Brick. */
+const faceSwap: (Face | null)[] = [null, null];
+export const VEX_FACE: Face = { src: "cast/vex.webp", sx: 104, sy: 40, s: 240 };
+export function swapFace(p: 0 | 1, f: Face | null): void { faceSwap[p] = f; }
+/** The face (and full sticker) currently used for player p. */
+export function faceOf(p: 0 | 1): Face { return faceSwap[p] ?? FACE[p]; }
+
 /** A player's punched token with their face cut into it. */
 export function playerToken(ctx: CanvasRenderingContext2D, p: 0 | 1, x: number, y: number, r: number, seed = 11): void {
   token(ctx, x, y, r, PLAYER[p].paper, undefined, seed + p * 13);
-  const f = FACE[p], im = art(f.src);
+  const f = faceOf(p), im = art(f.src);
   ctx.save();
   if (im) {
     blobPath(ctx, x, y, r * 0.86, seed + 1); ctx.clip();
@@ -349,6 +357,6 @@ export function frameStrips(ctx: CanvasRenderingContext2D, x: number, y: number,
 
 /** Both players' full stickers standing either side of a centred board, feet on the table edge. */
 export function rivals(ctx: CanvasRenderingContext2D, h = 430, inset = 170): void {
-  sticker(ctx, FACE[0].src, inset, 712, h, -0.03);
-  sticker(ctx, FACE[1].src, 1280 - inset, 712, h, 0.03);
+  sticker(ctx, faceOf(0).src, inset, 712, h, -0.03);
+  sticker(ctx, faceOf(1).src, 1280 - inset, 712, h, 0.03);
 }

@@ -14,6 +14,7 @@ import { ART, torn, tilt } from "./paper";
 import { duelById } from "../duels/registry";
 import { Reels } from "./Reels";
 import { DuelPreviews } from "./DuelPreview";
+import { Montage, CHANNELS } from "./Montage";
 import { sfx, setSound, soundOn, onSoundChange } from "./sound";
 
 const REPO = "https://github.com/luxw-tf/Cargo-Clash";
@@ -28,30 +29,6 @@ export function wordmark(cls = ""): string {
   const tiles = "DUELYARD".split("").map((ch, i) =>
     `<span class="tile t-${papers[i]}" style="--r:${tilt(i * 7 + 3, 6)}deg;clip-path:${torn(i * 13 + 5, 2.5)}">${ch}</span>`).join("");
   return `<span class="mark ${cls}" aria-hidden="true">${tiles}</span>`;
-}
-
-/** The intro is two comic frames, one per rival, split by a diagonal band (points in % of the intro). */
-const FRAMES: [string, number[][]][] = [
-  // Rush: the top-right triangle; Vex: the bottom-left one; the diagonal band between them carries the name
-  ["f-rush", [[1.5, 4], [98.5, 2.5], [98.5, 61]]],
-  ["f-vex", [[1.5, 20], [98.5, 97.5], [1.5, 97.5]]],
-];
-function frame(id: string, strip: string, shot: string): string {
-  const pts = FRAMES.find(([k]) => k === id)![1];
-  const clip = `polygon(${pts.map(([x, y]) => `${x}% ${y}%`).join(",")})`;
-  // each edge is a torn strip laid from one corner to the next; length and angle come from the intro's size (cqw/cqh)
-  const edges = pts.map(([x1, y1], k) => {
-    const [x2, y2] = pts[(k + 1) % pts.length];
-    return `<i class="edge" style="left:${x1}%;top:${y1}%;--dx:${x2 - x1};--dy:${y2 - y1};--k:${k};background-image:url(${ART(`comic/${strip}-${(k % 2) + 1}.webp`)})"></i>`;
-  }).join("");
-  return `<div class="frame ${id}" aria-hidden="true"><div class="frame-in" style="clip-path:${clip};--shot:url(${ART(`comic/${shot}.webp`)})"></div>${edges}</div>`;
-}
-
-/** A line of dialogue as separate words, each landing on its own beat (start t0, then every step seconds). */
-function say(text: string, t0: number, step: number): string {
-  let n = 0;
-  return text.split("|").map((row) => row.trim().split(" ").map((w) =>
-    `<span class="w" style="--d:${(t0 + step * n++).toFixed(2)}s">${w}</span>`).join(" ")).join("<br>");
 }
 
 function tally(n: number): string {
@@ -234,50 +211,30 @@ export class Home {
   }
 
   /** The comic plays panel by panel (once per visit); one scroll tears the page and the machine rises in. */
+  /** The hero is a TV cycling through five duels played by the computer, with the score tally under it.
+   *  Rush and Vex are not in the hero: they slide in from the sides as you scroll down to the machine. */
   private setupIntro(): void {
     const intro = this.el.querySelector<HTMLElement>(".intro")!;
     const machine = this.el.querySelector<HTMLElement>(".spin")!;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let timer = 0;
-    // after the reveal the two keep trading lines, and every few lines they clash
-    const BANTER: [string, string][] = [
-      ["Rematch. | Right now.", "You said that | twice."],
-      ["I was | warming up.", "For a | whole year?"],
-      ["Pick any | game you want.", "The machine | picks, genius."],
-      ["Belt's basically | mine.", "Basically."],
-      ["One more | Cup.", "Bring | tissues."],
-    ];
-    const rushLine = intro.querySelector<HTMLElement>(".line-rush")!, vexLine = intro.querySelector<HTMLElement>(".line-vex")!;
-    let live = 0, beat = 0;
-    const speak = (el: HTMLElement, who: string, text: string) => {
-      el.innerHTML = `<span class="sr-only">${who}: </span>${say(text, 0, .16)}`;
-      el.classList.remove("fresh"); void el.offsetWidth; el.classList.add("fresh");
-      intro.dataset.talk = who.toLowerCase();
+    const screen = intro.querySelector<HTMLButtonElement>(".tv-screen")!;
+    const tabs = [...intro.querySelectorAll<HTMLButtonElement>(".tv-tab")];
+    const game = intro.querySelector(".tv-game")!, tally = intro.querySelector<HTMLElement>(".tally")!;
+    const s0 = tally.querySelector(".tally-s0")!, s1 = tally.querySelector(".tally-s1")!;
+    const tv = new Montage(intro.querySelector<HTMLCanvasElement>(".tv-canvas")!, reduce);
+    tv.onChange = ({ channel, score, scorer, cut }) => {
+      game.textContent = CHANNELS[channel].title;
+      s0.textContent = String(score[0]); s1.textContent = String(score[1]);
+      tabs.forEach((t, i) => t.setAttribute("aria-selected", String(i === channel)));
+      if (scorer !== undefined) { tally.dataset.scored = String(scorer); tally.classList.remove("pop"); void tally.offsetWidth; tally.classList.add("pop"); }
+      if (cut && !reduce) { screen.classList.remove("cut"); void screen.offsetWidth; screen.classList.add("cut"); }
     };
-    const tick = () => {
-      const near = scrollY < intro.offsetHeight * .3 && !this.el.hidden && !intro.classList.contains("playing");
-      if (near) {
-        const [r, v] = BANTER[Math.floor(beat / 2) % BANTER.length];
-        if (beat % 2 === 0) speak(rushLine, "Rush", r); else speak(vexLine, "Vex", v);
-        if (beat % 4 === 3) window.setTimeout(() => { intro.classList.remove("clash"); void intro.offsetWidth; intro.classList.add("clash"); }, 900);
-        beat++;
-      }
-      live = window.setTimeout(tick, 3200);
-    };
-    const finish = () => {
-      clearTimeout(timer); intro.classList.remove("playing"); intro.classList.add("done");
-      clearTimeout(live); if (!reduce) live = window.setTimeout(tick, 2600);
-    };
-    const play = () => {
-      if (reduce) return finish();
-      intro.classList.remove("done", "playing"); void intro.offsetWidth;
-      intro.classList.add("playing"); clearTimeout(timer); timer = window.setTimeout(finish, 5900);
-    };
-    if (scrollY > 100) finish(); else play();
-    intro.querySelector(".intro-skip")!.addEventListener("click", finish);
+    tv.onChange({ channel: 0, score: [0, 0], cut: false });
+    tabs.forEach((t) => t.addEventListener("click", () => tv.tune(+t.dataset.ch!)));
+    if (import.meta.env.DEV) Object.assign(window as object, { __tv: tv });
+    screen.addEventListener("click", () => { location.hash = `#/duel/${tv.current.id}`; });
 
-    // --p is how far we are from the intro (0) to the machine (1). The rivals walk from their frames to either
-    // side of the machine, the frames drift apart and fade, the name shrinks away and the machine grows in.
+    // --p: 0 at the top, 1 at the machine. The rivals slide in from the sides and settle beside it.
     const cast = this.el.querySelector<HTMLElement>(".cast")!;
     const target = () => machine.offsetTop - 64;
     let raf = 0;
@@ -291,45 +248,6 @@ export class Home {
     addEventListener("scroll", queue, { passive: true });
     addEventListener("resize", queue);
     sync();
-
-    let busy = false;
-    const ease = (x: number) => (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
-    const glide = (to: number) => {
-      busy = true;
-      const from = scrollY, t0 = performance.now(), dur = reduce ? 0 : 1000;
-      const step = (now: number) => {
-        const k = dur ? Math.min(1, (now - t0) / dur) : 1;
-        scrollTo({ top: from + (to - from) * ease(k), behavior: "instant" as ScrollBehavior });
-        sync();
-        if (k < 1) requestAnimationFrame(step); else busy = false;
-      };
-      requestAnimationFrame(step);
-    };
-    const go = () => { if (busy) return; finish(); glide(target()); };
-    const onIntro = () => !document.documentElement.classList.contains("payout-open") && scrollY < machine.offsetTop - 64 - 40;
-    addEventListener("wheel", (e) => {
-      if (this.el.hidden || !onIntro() || e.deltaY <= 0) return;
-      e.preventDefault(); go();
-    }, { passive: false });
-    addEventListener("keydown", (e) => {
-      if (this.el.hidden || !onIntro()) return;
-      const t = e.target as HTMLElement;
-      if (["ArrowDown", "PageDown"].includes(e.key) || (e.key === " " && !t.closest("button, a, input"))) { e.preventDefault(); go(); }
-    });
-    let ty = 0;
-    addEventListener("touchstart", (e) => { ty = e.touches[0].clientY; }, { passive: true });
-    addEventListener("touchmove", (e) => {
-      if (this.el.hidden || !onIntro()) return;
-      if (ty - e.touches[0].clientY > 30) { e.preventDefault(); go(); }
-    }, { passive: false });
-    intro.querySelector(".intro-cue")!.addEventListener("click", (e) => { e.preventDefault(); go(); });
-    // scrolling back up puts the page back together
-    let away = scrollY > 100;
-    addEventListener("scroll", () => {
-      if (this.el.hidden) return;
-      if (scrollY > intro.offsetHeight * .6) away = true;
-      else if (scrollY < 40 && away && !busy) { away = false; play(); }
-    }, { passive: true });
   }
 
   /** The nav's sound switch: off until the player turns it on, remembered on this computer. */
@@ -407,18 +325,27 @@ export class Home {
       </header>
 
       <main id="main">
-        <section class="intro" id="top" aria-label="Introduction">
-          ${frame("f-rush", "strip-orange", "shot-vex-eye")}${frame("f-vex", "strip-lime", "shot-rush-eyes")}
-          <img class="bit bit-1" src="${ART("comic/scrap-check.webp")}" alt="" aria-hidden="true">
-          <img class="bit bit-3" src="${ART("comic/scrap-orange-2.webp")}" alt="" aria-hidden="true">
-          <p class="line line-rush"><span class="sr-only">Rush: </span>${say("This time | the Belt's mine.", 1.05, .2)}</p>
-          <p class="line line-vex"><span class="sr-only">Vex: </span>${say("You said that | last Cup.", 2.7, .22)}</p>
-          <i class="dust" aria-hidden="true"></i>
-          <div class="vs-title">
-            <h1 class="intro-title"><span class="sr-only">Duelyard: a two-player duel arcade</span><span class="title-sheet" aria-hidden="true"><img class="ts-paper" src="${ART("comic/scrap-kraft.webp")}" alt=""></span>${wordmark("hero")}</h1>
-            <a class="intro-cue" href="#machine">Scroll to pull the lever <span aria-hidden="true">&darr;</span></a>
+        <section class="intro" id="top" aria-labelledby="tv-h">
+          <h1 class="sr-only" id="tv-h">Duelyard: a two-player duel arcade</h1>
+          <div class="tv">
+            <div class="tv-cab">
+              <p class="tv-plate" aria-hidden="true">${wordmark()}</p>
+              <i class="tv-window" aria-hidden="true"></i>
+              <button class="tv-screen" type="button" aria-describedby="tv-now">
+                <canvas class="tv-canvas" aria-hidden="true"></canvas>
+                <i class="tv-glass" aria-hidden="true"></i>
+                <span class="tv-live" id="tv-now"><span class="tv-game">Puck Rush</span></span>
+                <span class="tv-play">Play this duel</span>
+              </button>
+              <img class="tv-art" src="${ART("comic/tv.webp")}" alt="">
+            </div>
+            <div class="tv-tabs" role="tablist" aria-label="Channels">${CHANNELS.map((d, i) => `<button class="tv-tab" type="button" role="tab" data-ch="${i}" aria-selected="${i === 0}" style="clip-path:${torn(140 + i * 9, 3, "b")}">${d.title}</button>`).join("")}</div>
           </div>
-          <button class="intro-skip" type="button">Skip</button>
+          <div class="tally" aria-live="polite" aria-label="Score">
+            <span class="tally-p p1"><img class="tally-face" src="${ART("cast/rush.webp")}" alt=""><span class="tally-name">Rush</span></span>
+            <span class="tally-score"><b class="tally-s0">0</b><i aria-hidden="true">–</i><b class="tally-s1">0</b></span>
+            <span class="tally-p p2"><span class="tally-name">Vex</span><img class="tally-face" src="${ART("cast/vex.webp")}" alt=""></span>
+          </div>
         </section>
 
         <div class="cast" aria-hidden="true">

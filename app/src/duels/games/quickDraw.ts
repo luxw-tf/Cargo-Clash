@@ -1,5 +1,7 @@
-import { DuelDef } from "../types";
-import { C, FACE, PLAYER, boil, caps, label as tag, paperRect, sticker, table, tape } from "../draw";
+import { DuelDef, PadState } from "../types";
+const pad = (o: Partial<PadState> = {}): PadState => ({ up: false, down: false, left: false, right: false, action: false, actionHit: false, anyHit: false, ...o });
+
+import { C, PLAYER, boil, caps, faceOf, label as tag, paperRect, sticker, table, tape } from "../draw";
 
 // Reaction duel. Wait for DRAW, then hit your key first. Jump early and you lose the round.
 export const quickDraw: DuelDef = {
@@ -10,7 +12,18 @@ export const quickDraw: DuelDef = {
   keys: [[{ keys: ["Space"], does: "draw (only after DRAW!)" }], [{ keys: ["Enter"], does: "draw (only after DRAW!)" }]],
   create(api) {
     let t = 0, fireAt = 0, fakeAt = -1, state: "wait" | "fire" | "done" = "wait", reaction = 0, who: 0 | 1 | -1 = -1;
+    // computer player: draw after a human reaction time; very rarely jump the gun
+    const react = [0, 0], fired = [false, false];
+    let seenRound = -1;
+    const cpu = (i: 0 | 1): PadState => {
+      if (seenRound !== fireAt) { seenRound = fireAt; react[0] = 0.17 + Math.random() * 0.25; react[1] = 0.17 + Math.random() * 0.25; fired[0] = fired[1] = false; }
+      if (fired[i] || state === "done") return pad();
+      if (state === "fire" && t - fireAt >= react[i]) { fired[i] = true; return pad({ actionHit: true }); }
+      if (state === "wait" && Math.random() < 0.0006) { fired[i] = true; return pad({ actionHit: true }); }
+      return pad();
+    };
     return {
+      cpu,
       resetRound() {
         t = 0; state = "wait"; who = -1; reaction = 0;
         fireAt = 1.4 + Math.random() * 3.2;
@@ -38,8 +51,8 @@ export const quickDraw: DuelDef = {
         }
         // the gunslingers: full cast stickers, swapping to win / lose poses when the round ends
         for (const i of [0, 1] as const) {
-          const name = PLAYER[i].name.toLowerCase();
-          const src = state === "done" && who !== -1 ? `poses/${name}-${who === i ? "win" : "lose"}.webp` : FACE[i].src;
+          const face = faceOf(i), name = face.src.slice(5, -5); // "cast/vex.webp" -> "vex"
+          const src = state === "done" && who !== -1 ? `poses/${name}-${who === i ? "win" : "lose"}.webp` : face.src;
           const x = i === 0 ? 220 : 1060;
           ctx.save(); boil(ctx, 60 + i, x, 600);
           sticker(ctx, src, x, 690, 410, i ? 0.03 : -0.03);

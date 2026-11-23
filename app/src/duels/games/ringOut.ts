@@ -1,4 +1,6 @@
 import { DuelDef, PadState } from "../types";
+const pad = (o: Partial<PadState> = {}): PadState => ({ up: false, down: false, left: false, right: false, action: false, actionHit: false, anyHit: false, ...o });
+
 import { C, PLAYER, boil, frameStrips, paint, paperRect, playerToken, rivals, ropeStroke, table, tape } from "../draw";
 
 // Sumo push-out. Heavy bodies, a dash on the action key, first to shove the other off the mat.
@@ -28,7 +30,22 @@ export const ringOut: DuelDef = {
       if (p.actionHit && o.cd === 0) { o.vx += o.fx * DASH; o.vy += o.fy * DASH; o.cd = DASH_CD; }
       const f = Math.pow(0.12, dt); o.vx *= f; o.vy *= f;
     };
+    // computer player: charge the rival and push them outward, dash when close, back off the edge
+    const cpu = (i: 0 | 1): PadState => {
+      const me = b[i], them = b[1 - i];
+      if (!me || !them) return pad();
+      let tx: number, ty: number;
+      if (Math.hypot(me.x - CX, me.y - CY) > R * 0.72) { tx = CX; ty = CY; }
+      else {
+        const ox = them.x - CX, oy = them.y - CY, ol = Math.hypot(ox, oy) || 1;
+        tx = them.x + (ox / ol) * 30; ty = them.y + (oy / ol) * 30;
+      }
+      const ex = tx - me.x, ey = ty - me.y;
+      const close = Math.hypot(them.x - me.x, them.y - me.y) < 170;
+      return pad({ right: ex > 8, left: ex < -8, down: ey > 8, up: ey < -8, actionHit: close && me.cd === 0 && Math.random() < 0.06 });
+    };
     return {
+      cpu,
       resetRound() {
         b[0] = { x: CX - 120, y: CY, vx: 0, vy: 0, cd: 0, fx: 1, fy: 0 };
         b[1] = { x: CX + 120, y: CY, vx: 0, vy: 0, cd: 0, fx: -1, fy: 0 };

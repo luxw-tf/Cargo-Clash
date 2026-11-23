@@ -1,4 +1,6 @@
-import { DuelDef } from "../types";
+import { DuelDef, PadState } from "../types";
+const pad = (o: Partial<PadState> = {}): PadState => ({ up: false, down: false, left: false, right: false, action: false, actionHit: false, anyHit: false, ...o });
+
 import { C, PLAYER, boil, clamp, frameStrips, paperRect, speedLines, table, tape, token } from "../draw";
 
 // Paddle rally. Every hit speeds the ball up; where it hits the paddle sets the angle.
@@ -18,7 +20,20 @@ export const rallyPaddle: DuelDef = {
     let hits = 0;
     const px = [F.x + 30, F.x + F.w - 30 - PW];
 
+    // computer player: follow the ball when it is coming at you, drift home when it is not
+    const aim = [0, 0], re = [0, 0];
+    const cpu = (i: 0 | 1, dt: number): PadState => {
+      re[i] -= dt;
+      if (re[i] <= 0) {
+        re[i] = 0.1 + Math.random() * 0.12;
+        const toward = i === 0 ? ball.vx < 0 : ball.vx > 0;
+        aim[i] = (toward ? ball.y : F.y + F.h / 2) + (Math.random() - 0.5) * PH * 0.7;
+      }
+      const e = aim[i] - (py[i] + PH / 2);
+      return pad({ down: e > 12, up: e < -12 });
+    };
     return {
+      cpu,
       resetRound() {
         py[0] = py[1] = F.y + F.h / 2 - PH / 2;
         Object.assign(ball, { x: F.x + F.w / 2, y: F.y + F.h / 2, speed: 420 });

@@ -1,4 +1,6 @@
-import { DuelDef } from "../types";
+import { DuelDef, PadState } from "../types";
+const pad = (o: Partial<PadState> = {}): PadState => ({ up: false, down: false, left: false, right: false, action: false, actionHit: false, anyHit: false, ...o });
+
 import { C, PLAYER, boil, frameStrips, label, paperRect, playerToken, ropeStroke, table, tape, token } from "../draw";
 
 // Rhythm tug of war. Pull on the beat to gain ground; off-beat pulls slip. Mashing loses.
@@ -13,7 +15,18 @@ export const tugLine: DuelDef = {
   create(api) {
     let m = 0, t = 0;
     const flash = [0, 0], miss = [0, 0];
+    // computer player: pull on the beat, not every beat, and now and then off it
+    const lastBeat = [-1, -1];
+    const cpu = (i: 0 | 1): PadState => {
+      const beat = Math.round(t / BEAT), phase = t % BEAT, off = Math.min(phase, BEAT - phase);
+      if (beat !== lastBeat[i] && off <= WINDOW * 0.7) {
+        lastBeat[i] = beat;
+        return pad({ actionHit: Math.random() < 0.8 });
+      }
+      return pad({ actionHit: Math.random() < 0.004 });
+    };
     return {
+      cpu,
       resetRound() { m = 0; t = 0; flash[0] = flash[1] = miss[0] = miss[1] = 0; },
       update(dt, pads) {
         t += dt;

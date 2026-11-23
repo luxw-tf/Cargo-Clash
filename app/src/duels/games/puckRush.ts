@@ -30,7 +30,31 @@ export const puckRush: DuelDef = {
       if (v > MAXS) { b.vx *= MAXS / v; b.vy *= MAXS / v; }
     };
 
+    // computer player: attack the puck from behind when it is on its side, otherwise guard the goal mouth.
+    // It re-aims a few times a second (not every frame) so it feels like a person, not a wall.
+    const aim: { x: number; y: number; t: number }[] = [{ x: 0, y: 0, t: 0 }, { x: 0, y: 0, t: 0 }];
+    const cpu = (i: 0 | 1, dt: number): PadState => {
+      const me = s[i], a = aim[i];
+      a.t -= dt;
+      if (a.t <= 0) {
+        a.t = 0.12 + Math.random() * 0.14;
+        const mine = i === 0 ? puck.x < T.x + T.w / 2 : puck.x > T.x + T.w / 2;
+        const goalX = i === 0 ? T.x + T.w + 40 : T.x - 40;          // the goal it attacks
+        if (mine) {
+          const dx = goalX - puck.x, dy = cy - puck.y, d = Math.hypot(dx, dy) || 1;
+          a.x = puck.x - (dx / d) * (SR + PR - 6) + (Math.random() - 0.5) * 18;
+          a.y = puck.y - (dy / d) * (SR + PR - 6) + (Math.random() - 0.5) * 18;
+        } else {
+          a.x = i === 0 ? T.x + 110 : T.x + T.w - 110;
+          a.y = cy + clamp(puck.y - cy, -GOAL, GOAL) * 0.8;
+        }
+      }
+      const ex = a.x - me.x, ey = a.y - me.y, dz = 10;
+      return { up: ey < -dz, down: ey > dz, left: ex < -dz, right: ex > dz, action: false, actionHit: false, anyHit: false };
+    };
+
     return {
+      cpu,
       resetRound() {
         s[0] = { x: T.x + 140, y: cy, vx: 0, vy: 0 };
         s[1] = { x: T.x + T.w - 140, y: cy, vx: 0, vy: 0 };
