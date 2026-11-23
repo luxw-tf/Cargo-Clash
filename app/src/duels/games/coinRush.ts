@@ -1,15 +1,19 @@
 import { DuelDef, PadState } from "../types";
 import { C, PLAYER, boil, clamp, paint, playerToken, speedLines, table, token } from "../draw";
-import { board, floor, pad } from "./kit";
+import { board, clock, floor, pad, shake } from "./kit";
+import { sfx } from "../../ui/sound";
 
-// Coin grab. Coins pop up around the lot; bank 8 first. Dash into your rival to knock one of theirs loose.
+// Coin grab. Coins pop up around the lot; bank 8 first. Dash into your rival to knock one of theirs loose
+// (two when they have 5 or more, so the leader is the one at risk). Now and then a gold coin worth 2 drops in the middle.
 const A = { x: 160, y: 150, w: 960, h: 520 };
-const R = 32, CR = 14, SPEED = 320, DASH = 820, DASH_T = 0.16, DASH_CD = 1, GOAL = 8, MAX = 4;
+const R = 32, CR = 14, SPEED = 320, DASH = 820, DASH_T = 0.16, DASH_CD = 1, GOAL = 8, MAX = 4, RICH = 5, GOLD_EVERY = 6;
 interface Body { x: number; y: number; vx: number; vy: number; fx: number; fy: number; cd: number; dash: number; hit: boolean; pop: number; }
-interface Coin { x: number; y: number; vx: number; vy: number; s: number; t0: number; }
+interface Coin { x: number; y: number; vx: number; vy: number; s: number; t0: number; gold: boolean; }
 interface Shard { x: number; y: number; vx: number; vy: number; s: number; c: string; t0: number; }
 
 const now = () => performance.now() / 1000;
+// sounds only in a real duel, never from the landing's live previews
+const loud = () => typeof document === "undefined" || !document.documentElement.classList.contains("on-home");
 // a quick 0.15 s scale pop around (x, y)
 const pop = (ctx: CanvasRenderingContext2D, t0: number, x: number, y: number) => {
   const a = now() - t0, k = a < 0.15 ? 1 + 0.25 * Math.sin((a / 0.15) * Math.PI) : 1;
@@ -32,8 +36,8 @@ const drawShards = (ctx: CanvasRenderingContext2D, list: Shard[]) => {
   }
 };
 // one loose coin: a punched kraft disc with an embossed ring and a cream glint
-const coin = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number, seed: number) => {
-  token(ctx, x, y, r, "kraft", undefined, 100 + (seed % 7));
+const coin = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number, seed: number, gold = false) => {
+  token(ctx, x, y, r, gold ? "orange" : "kraft", undefined, 100 + (seed % 7));
   ctx.lineWidth = 2.5; ctx.strokeStyle = C.kraftDark; ctx.beginPath(); ctx.arc(x, y, r * 0.6, 0, Math.PI * 2); ctx.stroke();
   ctx.lineWidth = 1.5; ctx.strokeStyle = C.cream; ctx.beginPath(); ctx.arc(x - 1, y - 1.5, r * 0.6, Math.PI * 1.05, Math.PI * 1.6); ctx.stroke();
   const g = 2.5 + Math.max(0, Math.sin(now() * 3 + seed)) * 3, gx = x - r * 0.42, gy = y - r * 0.45;
@@ -47,7 +51,7 @@ export const coinRush: DuelDef = {
   genre: "Brawl",
   line: "Grab coins first. Dash to knock theirs loose.",
   firstTo: 3,
-  goal: "Bank 8 coins first; dash into your rival to knock one of theirs loose.",
+  goal: "Bank 8 coins first. Dash into your rival to knock coins loose; gold coins count double.",
   keys: [
     [{ keys: ["W", "A", "S", "D"], does: "move" }, { keys: ["Space"], does: "dash and knock coins loose" }],
     [{ keys: ["↑", "←", "↓", "→"], does: "move" }, { keys: ["Enter"], does: "dash and knock coins loose" }],
@@ -55,17 +59,17 @@ export const coinRush: DuelDef = {
   create(api) {
     const b: Body[] = [];
     const bank = [0, 0];
-    let coins: Coin[] = [], spawn = 0, seed = 1, said = false, shards: Shard[] = [];
+    let coins: Coin[] = [], spawn = 0, seed = 1, said = false, shards: Shard[] = [], gold = GOLD_EVERY, hitAt = -9;
     const banked = [-9, -9];
-    const drop = (x: number, y: number, vx = 0, vy = 0) =>
-      coins.push({ x: clamp(x, A.x + CR + 6, A.x + A.w - CR - 6), y: clamp(y, A.y + CR + 6, A.y + A.h - CR - 6), vx, vy, s: seed++, t0: now() });
+    const drop = (x: number, y: number, vx = 0, vy = 0, g = false) =>
+      coins.push({ x: clamp(x, A.x + CR + 6, A.x + A.w - CR - 6), y: clamp(y, A.y + CR + 6, A.y + A.h - CR - 6), vx, vy, s: seed++, t0: now(), gold: g });
     // computer player: go for the coin it can reach before the rival; shoulder-charge a richer rival close by
     const cpu = (i: 0 | 1): PadState => {
       const me = b[i], them = b[1 - i];
       if (!me || !them) return pad();
       let tx = me.x, ty = me.y, best = Infinity;
       for (const c of coins) {
-        const s = Math.hypot(c.x - me.x, c.y - me.y) * 1.4 - Math.hypot(c.x - them.x, c.y - them.y) * 0.4;
+        const s = Math.hypot(c.x - me.x, c.y - me.y) * 1.4 - Math.hypot(c.x - them.x, c.y - them.y) * 0.4 - (c.gold ? 160 : 0);
         if (s < best) { best = s; tx = c.x; ty = c.y; }
       }
       const d = Math.hypot(them.x - me.x, them.y - me.y);
@@ -80,7 +84,7 @@ export const coinRush: DuelDef = {
       resetRound() {
         b[0] = { x: A.x + 200, y: A.y + A.h / 2, vx: 0, vy: 0, fx: 1, fy: 0, cd: 0, dash: 0, hit: false, pop: -9 };
         b[1] = { x: A.x + A.w - 200, y: A.y + A.h / 2, vx: 0, vy: 0, fx: -1, fy: 0, cd: 0, dash: 0, hit: false, pop: -9 };
-        bank[0] = bank[1] = 0; coins = []; spawn = 0.4; said = false; shards = [];
+        bank[0] = bank[1] = 0; coins = []; spawn = 0.4; said = false; shards = []; gold = GOLD_EVERY;
         drop(640, A.y + A.h / 2);
       },
       update(dt, pads) {
@@ -89,7 +93,7 @@ export const coinRush: DuelDef = {
           const ix = (p.right ? 1 : 0) - (p.left ? 1 : 0), iy = (p.down ? 1 : 0) - (p.up ? 1 : 0), l = Math.hypot(ix, iy);
           if (l) { o.fx = ix / l; o.fy = iy / l; }
           o.cd = Math.max(0, o.cd - dt); o.dash = Math.max(0, o.dash - dt);
-          if (p.actionHit && o.cd === 0) { o.cd = DASH_CD; o.dash = DASH_T; o.hit = false; }
+          if (p.actionHit && o.cd === 0) { o.cd = DASH_CD; o.dash = DASH_T; o.hit = false; if (loud()) sfx.whoosh(); }
           const s = o.dash > 0 ? DASH : l ? SPEED : 0, ux = o.dash > 0 || !l ? o.fx : ix / l, uy = o.dash > 0 || !l ? o.fy : iy / l;
           const k = Math.min(1, dt * (o.dash > 0 ? 30 : 10));
           o.vx += (ux * s - o.vx) * k; o.vy += (uy * s - o.vy) * k;
@@ -106,16 +110,25 @@ export const coinRush: DuelDef = {
               them.vx += nx * sgn * 600; them.vy += ny * sgn * 600;
               them.pop = now();
               shards.push(...burst((me.x + them.x) / 2, (me.y + them.y) / 2, 9, [C.orange, C.lime, C.cream], 260));
-              if (bank[1 - i] > 0) {
+              hitAt = clock();
+              if (loud()) sfx.hit(1);
+              // the richer the rival, the more spills: two coins once they hold five or more
+              const n = Math.min(bank[1 - i], bank[1 - i] >= RICH ? 2 : 1);
+              for (let k = 0; k < n; k++) {
                 bank[1 - i]--;
                 const a = Math.random() * Math.PI * 2;
                 drop(them.x + Math.cos(a) * 70, them.y + Math.sin(a) * 70, Math.cos(a) * 260, Math.sin(a) * 260);
-                if (!said) { said = true; api.say(`${PLAYER[i].name} knocks a coin loose`); }
               }
+              if (n && !said) { said = true; api.say(`${PLAYER[i].name} knocks ${n === 2 ? "two coins" : "a coin"} loose`); }
             }
           }
         }
-        if ((spawn -= dt) <= 0 && coins.length < MAX) {
+        // a gold coin, worth two, drops near the middle every few seconds when there isn't one out
+        if ((gold -= dt) <= 0 && !coins.some((c) => c.gold)) {
+          gold = GOLD_EVERY;
+          drop(640 + (Math.random() - 0.5) * 360, A.y + A.h / 2 + (Math.random() - 0.5) * 240, 0, 0, true);
+        }
+        if ((spawn -= dt) <= 0 && coins.filter((c) => !c.gold).length < MAX) {
           spawn = 0.5 + Math.random() * 0.4;
           drop(A.x + 60 + Math.random() * (A.w - 120), A.y + 60 + Math.random() * (A.h - 120));
         }
@@ -127,16 +140,22 @@ export const coinRush: DuelDef = {
         for (const i of [0, 1] as const) {
           const o = b[i];
           coins = coins.filter((c) => {
-            // a coin still skidding can't be caught by the one who lost it in the same instant
-            if (Math.hypot(c.vx, c.vy) > 120 || Math.hypot(c.x - o.x, c.y - o.y) > R + CR) return true;
-            bank[i]++; banked[i] = o.pop = now();
-            shards.push(...burst(c.x, c.y, 5, [C.kraft, C.cream], 160));
+            // a coin still skidding can't be caught by the one who lost it in the same instant;
+            // if both reach it on the same frame, the nearer one takes it
+            const d = Math.hypot(c.x - o.x, c.y - o.y), other = b[1 - i];
+            if (Math.hypot(c.vx, c.vy) > 120 || d > R + CR || Math.hypot(c.x - other.x, c.y - other.y) < d) return true;
+            bank[i] = Math.min(GOAL, bank[i] + (c.gold ? 2 : 1)); banked[i] = o.pop = now();
+            shards.push(...burst(c.x, c.y, c.gold ? 10 : 5, c.gold ? [C.orange, C.cream] : [C.kraft, C.cream], c.gold ? 220 : 160));
+            if (loud()) sfx.pickup();
             return false;
           });
-          if (bank[i] >= GOAL) { api.point(i, `${PLAYER[i].name} banks ${GOAL} coins`); return; }
+          if (bank[i] >= GOAL) { if (loud()) sfx.score(); api.point(i, `${PLAYER[i].name} banks ${GOAL} coins`); return; }
         }
       },
       draw(ctx) {
+        ctx.save();
+        const [shx, shy] = shake(hitAt, 7, 0.22);
+        ctx.translate(shx, shy);
         table(ctx, 91);
         board(ctx, A.x - 14, A.y - 14, A.w + 28, A.h + 28, 92);
         floor(ctx, A.x, A.y, A.w, A.h, "road", 93, 16);
@@ -150,7 +169,12 @@ export const coinRush: DuelDef = {
         for (const c of coins) {
           const y = c.y + Math.sin(now() * 4 + c.s) * 2.5;
           ctx.save(); boil(ctx, 100 + (c.s % 9), c.x, y); pop(ctx, c.t0, c.x, y);
-          coin(ctx, c.x, y, CR, c.s);
+          if (c.gold) {
+            // gold: bigger, orange, with a slow cream halo so it reads from across the lot
+            ctx.strokeStyle = C.cream; ctx.lineWidth = 3; ctx.globalAlpha = 0.5 + 0.3 * Math.sin(now() * 5);
+            ctx.beginPath(); ctx.arc(c.x, y, CR * 1.35 + 9, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+          }
+          coin(ctx, c.x, y, c.gold ? CR * 1.35 : CR, c.s, c.gold);
           ctx.restore();
         }
         for (const i of [0, 1] as const) {
@@ -159,6 +183,13 @@ export const coinRush: DuelDef = {
           speedLines(ctx, o.x, o.y, o.vx, o.vy, R, 500);
           playerToken(ctx, i, o.x, o.y, R);
           ctx.restore();
+          // the count rides with the player too: eight small notches in an arc over the token
+          for (let k = 0; k < GOAL; k++) {
+            const a = -Math.PI / 2 + (k - (GOAL - 1) / 2) * 0.24, px = o.x + Math.cos(a) * (R + 13), py = o.y + Math.sin(a) * (R + 13);
+            ctx.beginPath(); ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+            if (k < bank[i]) { ctx.fillStyle = C.kraft; ctx.fill(); ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.stroke(); }
+            else { ctx.fillStyle = "rgba(22,18,15,0.35)"; ctx.fill(); }
+          }
           // the bank: a stack of coins beside the player's bottom corner, ghost slots for the ones still to win
           const sx = i ? A.x + A.w + 62 : A.x - 62, base = A.y + A.h - 12;
           ctx.save(); boil(ctx, 96 + i, sx, base, 0.6);
@@ -180,6 +211,7 @@ export const coinRush: DuelDef = {
           ctx.restore();
         }
         drawShards(ctx, shards);
+        ctx.restore();
       },
     };
   },

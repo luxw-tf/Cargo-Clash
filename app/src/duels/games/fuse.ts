@@ -1,14 +1,18 @@
 import { DuelDef, PadState } from "../types";
 import { C, PLAYER, boil, clamp, label, paperRect, playerToken, rng, speedLines, table, tick, token } from "../draw";
-import { board, floor, pad } from "./kit";
+import { board, clock, floor, pad, shake, shards as burstAt } from "./kit";
+import { sfx } from "../../ui/sound";
 
 // Hot potato. Tag your rival to hand over the lit bomb; whoever holds it when the fuse runs out loses.
+// A tag knocks the two apart and leaves the new holder dazed for a beat, so the passer can get clear.
 const A = { x: 100, y: 140, w: 1080, h: 530 };
-const R = 34, BR = 24, SPEED = 300, DASH = 820, DASH_T = 0.16, DASH_CD = 1, IMMUNE = 0.6;
-interface Body { x: number; y: number; vx: number; vy: number; fx: number; fy: number; cd: number; dash: number; pop: number; }
+const R = 34, BR = 24, SPEED = 300, DASH = 820, DASH_T = 0.16, DASH_CD = 1, IMMUNE = 0.6, DAZE = 0.3, KNOCK = 620;
+interface Body { x: number; y: number; vx: number; vy: number; fx: number; fy: number; cd: number; dash: number; pop: number; daze: number; }
 interface Shard { x: number; y: number; vx: number; vy: number; s: number; c: string; t0: number; }
 
 const now = () => performance.now() / 1000;
+// sounds only in a real duel, never from the landing's live previews
+const loud = () => typeof document === "undefined" || !document.documentElement.classList.contains("on-home");
 // a quick 0.15 s scale pop around (x, y)
 const pop = (ctx: CanvasRenderingContext2D, t0: number, x: number, y: number, amt = 0.25) => {
   const a = now() - t0, k = a < 0.15 ? 1 + amt * Math.sin((a / 0.15) * Math.PI) : 1;
@@ -37,7 +41,7 @@ export const fuse: DuelDef = {
   genre: "Brawl",
   line: "Pass the lit bomb before it blows.",
   firstTo: 3,
-  goal: "Tag your rival to pass the bomb; don't be holding it when it blows.",
+  goal: "Tag your rival to pass the bomb; don't be holding it when it blows. A tag knocks you both apart.",
   keys: [
     [{ keys: ["W", "A", "S", "D"], does: "move" }, { keys: ["Space"], does: "dash" }],
     [{ keys: ["↑", "←", "↓", "→"], does: "move" }, { keys: ["Enter"], does: "dash" }],
@@ -45,7 +49,7 @@ export const fuse: DuelDef = {
   create(api) {
     const b: Body[] = [];
     let carrier: 0 | 1 = 0, total = 8, left = 8, immune = 0, said = false, passed = -9;
-    let boom: { x: number; y: number; t0: number } | null = null, shards: Shard[] = [];
+    let boom: { x: number; y: number; t0: number } | null = null, shards: Shard[] = [], tagAt = -9, tagX = 0, tagY = 0;
     const cpu = (i: 0 | 1): PadState => {
       const me = b[i], them = b[1 - i];
       if (!me || !them) return pad();
@@ -69,8 +73,8 @@ export const fuse: DuelDef = {
     return {
       cpu,
       resetRound() {
-        b[0] = { x: A.x + 260, y: A.y + A.h / 2, vx: 0, vy: 0, fx: 1, fy: 0, cd: 0, dash: 0, pop: -9 };
-        b[1] = { x: A.x + A.w - 260, y: A.y + A.h / 2, vx: 0, vy: 0, fx: -1, fy: 0, cd: 0, dash: 0, pop: -9 };
+        b[0] = { x: A.x + 260, y: A.y + A.h / 2, vx: 0, vy: 0, fx: 1, fy: 0, cd: 0, dash: 0, pop: -9, daze: 0 };
+        b[1] = { x: A.x + A.w - 260, y: A.y + A.h / 2, vx: 0, vy: 0, fx: -1, fy: 0, cd: 0, dash: 0, pop: -9, daze: 0 };
         carrier = Math.random() < 0.5 ? 0 : 1;
         total = left = 6 + Math.random() * 4; immune = 0; said = false; passed = -9; boom = null; shards = [];
       },
@@ -79,11 +83,12 @@ export const fuse: DuelDef = {
           const o = b[i], p = pads[i];
           const ix = (p.right ? 1 : 0) - (p.left ? 1 : 0), iy = (p.down ? 1 : 0) - (p.up ? 1 : 0), l = Math.hypot(ix, iy);
           if (l) { o.fx = ix / l; o.fy = iy / l; }
-          o.cd = Math.max(0, o.cd - dt); o.dash = Math.max(0, o.dash - dt);
-          if (p.actionHit && o.cd === 0) { o.cd = DASH_CD; o.dash = DASH_T; }
+          o.cd = Math.max(0, o.cd - dt); o.dash = Math.max(0, o.dash - dt); o.daze = Math.max(0, o.daze - dt);
+          if (p.actionHit && o.cd === 0 && o.daze === 0) { o.cd = DASH_CD; o.dash = DASH_T; if (loud()) sfx.whoosh(); }
           const s = o.dash > 0 ? DASH : SPEED * (carrier === i ? 1.08 : 1) * (l ? 1 : 0);
           const ux = o.dash > 0 ? o.fx : l ? ix / l : 0, uy = o.dash > 0 ? o.fy : l ? iy / l : 0;
-          const k = Math.min(1, dt * (o.dash > 0 ? 30 : 10));
+          // dazed after a tag: you slide with the knock and can barely steer
+          const k = Math.min(1, dt * (o.daze > 0 ? 1.5 : o.dash > 0 ? 30 : 10));
           o.vx += (ux * s - o.vx) * k; o.vy += (uy * s - o.vy) * k;
           o.x = clamp(o.x + o.vx * dt, A.x + R, A.x + A.w - R); o.y = clamp(o.y + o.vy * dt, A.y + R, A.y + A.h - R);
         }
@@ -94,18 +99,31 @@ export const fuse: DuelDef = {
           b[0].x -= (dx / d) * m; b[0].y -= (dy / d) * m; b[1].x += (dx / d) * m; b[1].y += (dy / d) * m;
           if (immune === 0) {
             carrier = (1 - carrier) as 0 | 1; immune = IMMUNE; passed = b[carrier].pop = now();
+            // the tag knocks both apart; the new holder is dazed for a beat
+            const nx = dx / d, ny = dy / d;
+            b[0].vx = -nx * KNOCK; b[0].vy = -ny * KNOCK; b[1].vx = nx * KNOCK; b[1].vy = ny * KNOCK;
+            b[0].dash = b[1].dash = 0; b[carrier].daze = DAZE;
+            tagAt = clock(); tagX = (b[0].x + b[1].x) / 2; tagY = (b[0].y + b[1].y) / 2;
+            if (loud()) sfx.hit(0.8);
             if (left < 1.5 && !said) { said = true; api.say("Close one!"); }
           }
         }
+        // the fuse ticks through its last three seconds, twice as fast in the final one
+        const before = left;
         left -= dt;
+        if (left < 3 && Math.floor(before * (left < 1 ? 4 : 2)) !== Math.floor(left * (left < 1 ? 4 : 2)) && loud()) sfx.tick();
         if (left <= 0) {
           const at = bombAt();
           boom = { ...at, t0: now() }; shards = burst(at.x, at.y, 18); b[carrier].pop = now();
+          if (loud()) sfx.crash();
           api.point((1 - carrier) as 0 | 1, `Boom! ${PLAYER[carrier].name} held the bomb`);
           return;
         }
       },
       draw(ctx) {
+        ctx.save();
+        const [shx, shy] = boom ? shake(boom.t0, 14, 0.4) : shake(tagAt, 5, 0.18);
+        ctx.translate(shx, shy);
         table(ctx, 31);
         board(ctx, A.x - 16, A.y - 16, A.w + 32, A.h + 32, 32);
         floor(ctx, A.x, A.y, A.w, A.h, "kraft", 33, 16);
@@ -119,6 +137,7 @@ export const fuse: DuelDef = {
         for (const i of [0, 1] as const) {
           const o = b[i];
           ctx.save(); boil(ctx, 40 + i, o.x, o.y); pop(ctx, o.pop, o.x, o.y);
+          if (o.daze > 0) { ctx.translate(o.x, o.y); ctx.rotate(Math.sin(now() * 40) * 0.2); ctx.translate(-o.x, -o.y); }
           speedLines(ctx, o.x, o.y, o.vx, o.vy, R, 500);
           // the holder's warning ring pulses faster as the fuse runs down
           if (i === carrier && !boom && f < 0.5) {
@@ -165,6 +184,8 @@ export const fuse: DuelDef = {
           ctx.restore();
         }
         drawShards(ctx, shards);
+        burstAt(ctx, tagX, tagY, tagAt, 41, 7, 70);
+        ctx.restore();
       },
     };
   },
