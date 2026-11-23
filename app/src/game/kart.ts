@@ -89,7 +89,15 @@ function collideWorld(k: KartBody): void {
     const cy = Math.max(p.y, Math.min(k.y, p.y + p.h));
     const dx = k.x - cx, dy = k.y - cy;
     const d = Math.hypot(dx, dy);
-    if (d < r && d > 0.0001) {
+    if (d <= 0.0001) {
+      // centre inside the stack (a stack just landed on it): out through the nearest side
+      const out = [k.x - p.x, p.x + p.w - k.x, k.y - p.y, p.y + p.h - k.y];
+      const m = out.indexOf(Math.min(...out));
+      if (m === 0) k.x = p.x - r; else if (m === 1) k.x = p.x + p.w + r; else if (m === 2) k.y = p.y - r; else k.y = p.y + p.h + r;
+      k.speed *= 0.4;
+      continue;
+    }
+    if (d < r) {
       const nx = dx / d, ny = dy / d;
       k.x = cx + nx * r; k.y = cy + ny * r;
       const vn = k.vx * nx + k.vy * ny;

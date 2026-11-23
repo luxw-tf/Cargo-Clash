@@ -5,7 +5,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { OutlineEffect } from "three/examples/jsm/effects/OutlineEffect.js";
-import { ARENA_H, ARENA_W, BANK, CRATE_SPAWN, PILLARS, PLAYER_COLORS, RARITIES } from "../game/constants";
+import { ARENA_H, ARENA_W, BANK, CRATE_SPAWN, LAYOUTS, PLAYER_COLORS, RARITIES, Rect } from "../game/constants";
 import type { KartBody } from "../game/kart";
 import type { MatchState } from "../game/rules";
 
@@ -93,7 +93,8 @@ export class World3D {
 
     this.addLights();
     this.buildDiorama();
-    this.buildContainers();
+    this.yards = LAYOUTS.map((l, i) => this.buildContainers(l.stacks, i));
+    this.yards.forEach((y, i) => { y.visible = i === 0; });
     this.buildDock();
     this.buildProps();
     this.buildCrate();
@@ -205,8 +206,53 @@ export class World3D {
     for (let z = -AH / 2 + 0.8; z < AH / 2; z += 1.6) { kerb(-AW / 2 - 0.45, z, Math.PI / 2); kerb(AW / 2 + 0.45, z, Math.PI / 2); }
   }
 
-  private buildContainers(): void {
-    PILLARS.forEach((p, i) => {
+  // One group of stacks per layout, built once. setYard sinks the old one and drops the new one in.
+  private yards: THREE.Group[] = [];
+  private yardOn = 0;
+  private yardOff = -1;
+  private yardT = 1;
+
+  setYard(i: number): void {
+    if (i === this.yardOn) return;
+    if (this.yardOff >= 0 && this.yardOff !== i) this.yards[this.yardOff].visible = false;
+    this.yardOff = this.yardOn; this.yardOn = i; this.yardT = 0;
+    const y = this.yards[i];
+    y.visible = true; y.position.y = 14;
+  }
+
+  private updateYard(dt: number): void {
+    if (this.yardT >= 1) return;
+    this.yardT = Math.min(1, this.yardT + dt / 0.9);
+    const t = this.yardT;
+    // old stacks sink into the ground over the first half
+    if (this.yardOff >= 0) {
+      const o = this.yards[this.yardOff];
+      o.position.y = -6 * Math.min(1, t * 2) ** 2;
+      if (t >= 0.5) { o.visible = false; o.position.y = 0; this.yardOff = -1; }
+    }
+    // new stacks drop from above and land with a small bounce, then a dust ring
+    const k = Math.max(0, (t - 0.3) / 0.7);
+    const n = this.yards[this.yardOn];
+    const fall = 1 - k * k;
+    const bounce = k > 0.85 ? Math.sin((k - 0.85) / 0.15 * Math.PI) * 0.5 : 0;
+    n.position.y = 14 * fall + bounce;
+    if (t >= 1) {
+      n.position.y = 0;
+      for (const p of LAYOUTS[this.yardOn].stacks) {
+        const c = to3(p.x + p.w / 2, p.y + p.h / 2);
+        for (let j = 0; j < 6; j++) {
+          const a = (j / 6) * Math.PI * 2;
+          this.puff(new THREE.Vector3(c.x, 0.5, c.z), 0xfff1c9, 0.45, 0.6, new THREE.Vector3(Math.cos(a) * 5, 1.5, Math.sin(a) * 5), 0.6);
+        }
+      }
+    }
+  }
+
+  private buildContainers(stacks: Rect[], seed: number): THREE.Group {
+    const yard = new THREE.Group();
+    this.scene.add(yard);
+    stacks.forEach((p, i0) => {
+      const i = i0 + seed;
       const c = to3(p.x + p.w / 2, p.y + p.h / 2);
       const w = p.w * S, d = p.h * S;
       const g = new THREE.Group();
@@ -228,11 +274,25 @@ export class World3D {
         b.position.set(x, y + h / 2, z); b.rotation.y = rotY;
         g.add(shadowed(b));
       };
-      box(w, d / 2 - 0.05, 1.7, cols[i % cols.length], 0, 0, -d / 4, 0);
-      box(w, d / 2 - 0.05, 1.7, cols[(i + 1) % cols.length], 0, 0, d / 4, 0);
-      box(d, w / 2, 1.6, cols[(i + 2) % cols.length], 0, 1.7, 0, Math.PI / 2 + (i % 2 ? 0.12 : -0.08));
-      this.scene.add(g);
+      if (Math.max(w, d) / Math.min(w, d) < 1.5) {
+        box(w, d / 2 - 0.05, 1.7, cols[i % cols.length], 0, 0, -d / 4, 0);
+        box(w, d / 2 - 0.05, 1.7, cols[(i + 1) % cols.length], 0, 0, d / 4, 0);
+        box(d, w / 2, 1.6, cols[(i + 2) % cols.length], 0, 1.7, 0, Math.PI / 2 + (i % 2 ? 0.12 : -0.08));
+      } else {
+        // a long wall: a row of containers end to end along the long side, some with one stacked on top
+        const long = Math.max(w, d), short = Math.min(w, d), along = w >= d;
+        const n = Math.max(2, Math.round(long / 4));
+        const len = long / n;
+        for (let j = 0; j < n; j++) {
+          const off = -long / 2 + len * (j + 0.5);
+          const [x, z] = along ? [off, 0] : [0, off];
+          box(len - 0.12, short - 0.05, 1.7, cols[(i + j) % cols.length], x, 0, z, along ? 0 : Math.PI / 2);
+          if ((j + i) % 2 === 0) box(len * 0.9, short * 0.9, 1.6, cols[(i + j + 2) % cols.length], x, 1.7, z, (along ? 0 : Math.PI / 2) + (j % 2 ? 0.06 : -0.05));
+        }
+      }
+      yard.add(g);
     });
+    return yard;
   }
 
   private buildDock(): void {
@@ -496,6 +556,7 @@ export class World3D {
     this.t += dt;
     for (let i = 0; i < 2; i++) this.updateKart(i, karts[i], state, maxSpeeds[i], now, dt);
     this.updateCrate(state, dt);
+    this.updateYard(dt);
     this.updatePuffs(dt);
 
     this.dockFlash = Math.max(0, this.dockFlash - dt * 1.5);
