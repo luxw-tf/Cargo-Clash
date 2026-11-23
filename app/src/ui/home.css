@@ -5,10 +5,10 @@
   --edge: clamp(20px, 5vw, 80px); --ease: cubic-bezier(.34, 1.56, .64, 1);
   --caps: 800; --tex-night: url(/art/tex/night.jpg); --tex-kraft: url(/art/tex/kraft.jpg); --tex-cream: url(/art/tex/cream.jpg);
   --tex-lime: url(/art/tex/lime.jpg); --tex-orange: url(/art/tex/orange.jpg);
-  background: #0c0c13 var(--tex-night) center / 520px; color: var(--white); font-weight: 500;
+  background: #0b0b0b var(--tex-night) center / 520px; color: var(--white); font-weight: 500;
 }
 .home[hidden] { display: none; }
-html.on-home { scroll-behavior: smooth; scroll-padding-top: 76px; background: #0c0c13; }
+html.on-home { scroll-behavior: smooth; scroll-padding-top: 76px; background: #0b0b0b; }
 .home kbd {
   display: inline-block; font-family: var(--type); font-size: 14px; line-height: 1; padding: 5px 8px 4px;
   background: var(--cream) var(--tex-cream) center / 300px; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink), 0 2px 0 var(--ink); white-space: nowrap;
@@ -33,7 +33,7 @@ html.on-home { scroll-behavior: smooth; scroll-padding-top: 76px; background: #0
 }
 .t-cream { background: var(--cream) var(--tex-cream) center / 300px; }
 .tile:nth-child(2n) { animation-delay: -.25s; }
-.t-night { background: #15151d var(--tex-night) center / 300px; color: var(--cream); }
+.t-night { background: #151515 var(--tex-night) center / 300px; color: var(--cream); }
 .t-lime { background: var(--lime) var(--tex-lime) center / 200px; }
 .t-orange { background: var(--orange) var(--tex-orange) center / 200px; }
 .mark.big { font-size: clamp(44px, 6vw, 86px); gap: .08em; }
@@ -42,7 +42,7 @@ html.on-home { scroll-behavior: smooth; scroll-padding-top: 76px; background: #0
 /* nav: a strip of charcoal card */
 .topnav {
   position: sticky; top: 0; z-index: 30; height: 64px; display: flex; align-items: center; gap: clamp(14px, 3vw, 40px);
-  padding: 0 var(--edge); background: #101018 var(--tex-night) center / 400px; box-shadow: 0 3px 0 var(--ink), 0 8px 20px rgb(0 0 0 / .4);
+  padding: 0 var(--edge); background: #0f0f0f var(--tex-night) center / 400px; box-shadow: 0 3px 0 var(--ink), 0 8px 20px rgb(0 0 0 / .4);
 }
 .nav-home { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
 .nav-links { display: flex; gap: 4px; }
@@ -71,7 +71,7 @@ html.on-home { scroll-behavior: smooth; scroll-padding-top: 76px; background: #0
   filter: drop-shadow(3px 0 0 var(--cream)) drop-shadow(-3px 0 0 var(--cream)) drop-shadow(0 3px 0 var(--cream)) drop-shadow(0 -3px 0 var(--cream)) drop-shadow(0 9px 0 rgb(0 0 0 / .45));
   animation: jitter .5s steps(1) infinite;
 }
-.scrap-cut { position: absolute; inset: 0; overflow: hidden; background: #0b0d16; }
+.scrap-cut { position: absolute; inset: 0; overflow: hidden; background: #0b0b0b; }
 .scrap:nth-child(2n) .scrap-shot { animation-delay: -.25s; }
 .scrap-cut canvas, .scrap-cut img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .scrap-tape { position: absolute; top: -12px; left: 50%; width: 92px; height: 28px; translate: -50% 0; rotate: -4deg; background: url(/art/ui/tape-a.webp) center / 100% 100% no-repeat; pointer-events: none; }
@@ -125,7 +125,7 @@ html.on-home { scroll-behavior: smooth; scroll-padding-top: 76px; background: #0
 .close-actions { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
 
 /* footer */
-.foot { padding: 22px 0; background: #08080e; box-shadow: 0 -3px 0 var(--ink); }
+.foot { padding: 22px 0; background: #080808; box-shadow: 0 -3px 0 var(--ink); }
 .foot-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
 .foot-links { display: flex; gap: 22px; flex-wrap: wrap; align-items: center; color: var(--dim); font-family: var(--type); font-size: 14px; }
 .foot-links a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--white); }

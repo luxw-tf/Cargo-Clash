@@ -28,7 +28,8 @@
 html, body { margin: 0; height: 100%; background: var(--night); }
 body { overflow: hidden; }
 /* the landing is a normal scrolling page; games and the Cup are full-screen overlays */
-html.on-home, html.on-home body { height: auto; overflow: auto; }
+html.on-home { height: auto; overflow: auto; }
+html.on-home body { height: auto; overflow: visible; }
 html.on-home #game { display: none; }
 ::selection { background: var(--lime); color: var(--night); }
 :focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; }

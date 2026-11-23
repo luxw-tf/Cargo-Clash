@@ -2,9 +2,8 @@
    reels sit BEHIND the art, showing through its punched-out windows; the name is live type on the plaque;
    the lever is its own piece and swings down from its hub. Paper pieces wobble at 8 fps, stop-motion style. */
 .spin {
-  /* the cast fills both sides at full height; the machine takes the width left between them */
-  --kh: min(calc((100svh - 64px) * .84), 740px);
-  --mw: min(1180px, calc(100vw - 1.372 * var(--kh) - 72px), calc((100svh - 64px - 190px) * 1586 / 1022));
+  /* the machine section: as big as the screen allows, with the steps and buttons under it */
+  --mw: min(1240px, calc(100vw - 2 * var(--edge)), calc((100svh - 64px - 150px) * 1586 / 1022));
   position: relative; display: grid; justify-items: center; align-content: center; gap: clamp(10px, 2vh, 22px);
   min-height: calc(100svh - 64px); padding: clamp(14px, 2.4vh, 28px) var(--edge) clamp(18px, 3vh, 32px); overflow: hidden;
 }
@@ -58,7 +57,7 @@
 .reel-p1 .rf-big, .reel-p1 .rf-huge { color: var(--orange-deep); }
 .reel-p2 .rf-huge { color: #5f8f00; }
 .reel-duel .rf { grid-template-columns: 100%; place-content: center stretch; gap: .7cqw; padding: .8cqw 1cqw; }
-.rf-screen { position: relative; justify-self: center; display: block; width: min(100%, calc((var(--fh, 200px) * .74) * 16 / 9)); aspect-ratio: 16 / 9; background: #0b0d16; box-shadow: 0 0 0 3px var(--ink); rotate: -1deg; }
+.rf-screen { position: relative; justify-self: center; display: block; width: min(100%, calc((var(--fh, 200px) * .74) * 16 / 9)); aspect-ratio: 16 / 9; background: #0b0b0b; box-shadow: 0 0 0 3px var(--ink); rotate: -1deg; }
 .rf-screen canvas, .rf-screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .rf-title { font-family: var(--display); font-weight: 800; font-stretch: 76%; font-size: 1.9cqw; line-height: .9; text-transform: uppercase; }
 .reel.landed .rf { animation: thunk 380ms steps(3) ; }
@@ -84,22 +83,31 @@
   translate: calc(var(--mx) * var(--d, 1) * 16px + var(--lean) * var(--side, 1) * 26px) calc(var(--my) * var(--d, 1) * 6px);
   transition: translate .3s steps(3), rotate .3s steps(3);
 }
-.spin { --mx: 0; --my: 0; }
+.intro { --mx: 0; --my: 0; }
 .kid { --mx: inherit; --my: inherit; }
 .kid img { display: block; height: 100%; width: auto; filter: drop-shadow(0 14px 10px rgb(0 0 0 / .55)); animation: jitter .5s steps(1) infinite, bob 1.8s steps(4) infinite; }
+/* puppet parts: same canvas as the body, laid exactly on top; they share the body's wobble and bob
+   (transform, translate) and add their own swing on the separate rotate property, around their joint */
+.kid .part { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 8px 6px rgb(0 0 0 / .35)); }
+.kid .scarf { transform-origin: 59% 32%; animation: jitter .5s steps(1) infinite, bob 1.8s steps(4) infinite, flap 2.6s steps(8) infinite; }
+.kid .arm { transform-origin: 38% 38%; animation: jitter .5s steps(1) infinite, bob 1.8s steps(4) infinite, point 2.2s steps(8) infinite; }
+@keyframes flap { 0% { rotate: -6deg; } 30% { rotate: 9deg; } 55% { rotate: -1deg; } 80% { rotate: 11deg; } 100% { rotate: -6deg; } }
+@keyframes point { 0%, 45% { rotate: 0deg; } 55% { rotate: -13deg; } 65% { rotate: 3deg; } 75% { rotate: -9deg; } 85%, 100% { rotate: 0deg; } }
+.kid.cheer .part { display: none; }
 @keyframes bob { 50% { translate: 0 -10px; } }
-.k-rush { z-index: 3; height: var(--kh); --sink: -1vh; --r: 2deg; --d: 1.2; --side: -1; right: max(16px, calc(50% - var(--mw) / 2 - .621 * var(--kh) - 8px)); }
-.k-vex { z-index: 3; height: var(--kh); --sink: -1vh; --r: -2deg; --d: 1.2; --side: 1; left: max(16px, calc(50% - var(--mw) / 2 - .751 * var(--kh) - 8px)); }
-.k-vex img { animation-delay: -.37s, -1.1s; }
+.k-rush { z-index: 3; height: var(--kh); --sink: -1vh; --r: 2deg; --d: 1.2; --side: -1; right: clamp(16px, 3vw, 64px); }
+.k-vex { z-index: 3; height: var(--kh); --sink: -1vh; --r: -2deg; --d: 1.2; --side: 1; left: clamp(16px, 3vw, 64px); }
+.k-vex img.body { animation-delay: -.37s, -1.1s; }
+.k-vex .scarf { animation-delay: -.37s, -1.1s, 0s; }
 /* while the reels spin they lean in toward the machine and bob faster */
-.spin.is-spinning .kid { --lean: 1; }
-.spin.is-spinning .kid img { animation-duration: .5s, .6s; }
+.cast.lean .kid { --lean: 1; }
+.cast.lean .kid img { animation-duration: .5s, .6s; }
 /* when it lands: win poses, a stop-motion jump */
 .kid.cheer img { animation: jitter .5s steps(1) infinite, jump .5s steps(3) 3; }
 @keyframes jump { 50% { translate: 0 -34px; } }
 .spin .note { z-index: 4; }
 .steps, .sp-actions { position: relative; z-index: 2; }
-@media (max-width: 1180px) { .kid { display: none; } .spin { --mw: min(1180px, calc(100vw - 2 * var(--edge)), calc((100svh - 64px - 190px) * 1586 / 1022)); } }
+@media (max-width: 1180px) { .kid { display: none; } }
 @media (prefers-reduced-motion: reduce) { .kid, .kid img { animation: none !important; transition: none; } }
 
 /* the slip: slides up out of the payout tray and stays half tucked in; clicking it reopens the ticket */
@@ -123,7 +131,7 @@
 html.payout-open, html.payout-open body { overflow: hidden; }
 .payout { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; }
 .payout[hidden] { display: none; }
-.pt-dim { position: absolute; inset: 0; background: #0c0c13 var(--tex-night) center / 520px; opacity: 0; transition: opacity .3s; }
+.pt-dim { position: absolute; inset: 0; background: #0b0b0b var(--tex-night) center / 520px; opacity: 0; transition: opacity .3s; }
 .payout.open .pt-dim { opacity: .96; }
 .pt-ticket {
   position: relative; width: min(640px, 100%); display: grid; grid-template-columns: minmax(0, 1fr) auto;
@@ -219,3 +227,172 @@ html.payout-open, html.payout-open body { overflow: hidden; }
   .sp-actions { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .ticket.out { animation-duration: 1ms; } .sp-genre, .reel.landed .rf { animation: none; } .lever { transition: none; } }
+
+/* ================= Intro: two comic frames, one per rival =================
+   Vex and Rush each stand in a big slanted frame (they break out over its edges); the frames slap in
+   one after the other while that rival talks, then the name slams in across the middle at a slant.
+   One scroll throws the frames off and the machine rises. */
+.intro {
+  --kh1: calc((100svh - 64px) * .8); --kh: calc((100svh - 64px) * .86); --mx: 0; --my: 0;
+  position: relative; container-type: size; height: calc(100svh - 64px); min-height: 520px; display: grid; place-items: center; overflow: hidden;
+}
+.frame { position: absolute; inset: 0; z-index: 1; filter: drop-shadow(10px 14px 0 rgb(0 0 0 / .55)) drop-shadow(0 20px 30px rgb(0 0 0 / .45)); }
+.frame-in { position: absolute; inset: 0; }
+/* each panel is lit from behind its rival and falls off to dark at the edges, so it reads as a lit space, not a flat fill */
+/* each panel is filled with a huge close-up of the RIVAL's glare (Rush stands in front of Vex's stare and vice versa) (from the comic page), dimmed so the
+   rival standing in front of it and the lettering read first; lit from behind the rival, dark at the edges */
+.f-rush .frame-in { background:
+  radial-gradient(ellipse 34% 60% at 84% 26%, rgb(255 110 40 / .22), transparent 70%),
+  linear-gradient(rgb(20 14 10 / .68), rgb(20 14 10 / .68)),
+  var(--shot) right 14% top -4% / auto 64% no-repeat,
+  #2f2410 var(--tex-night) center / 400px; }
+.f-vex .frame-in { background:
+  radial-gradient(ellipse 34% 60% at 17% 74%, rgb(212 255 58 / .16), transparent 70%),
+  linear-gradient(rgb(14 16 10 / .68), rgb(14 16 10 / .68)),
+  var(--shot) left 16% bottom 22% / auto 56% no-repeat,
+  #2a2410 var(--tex-night) center / 400px; }
+/* the border: one torn paper strip per edge, laid from corner to corner and pivoting on its start corner;
+   strips run a little past the corners so they overlap like taped paper, and each one wobbles at 8 fps */
+.edge {
+  --len: hypot(calc(var(--dx) * 1cqw), calc(var(--dy) * 1cqh));
+  position: absolute; width: calc(var(--len) + 14px); height: clamp(14px, 1.4vw, 22px); margin: calc(clamp(14px, 1.4vw, 22px) / -2) 0 0 -7px;
+  transform-origin: 7px 50%; rotate: atan2(calc(var(--dy) * 1cqh), calc(var(--dx) * 1cqw));
+  background: 0 50% / clamp(420px, 40vw, 760px) 100% repeat-x;
+}
+@keyframes edge-warp { 0% { translate: 0 0; scale: 1 1; } 33% { translate: 0 -2px; scale: 1.004 1.18; } 66% { translate: 0 1.5px; scale: .998 .9; } }
+/* the whole frame warps a hair too, like a sheet that is not quite flat */
+.intro.playing .edge { animation: edge-warp .5s steps(1) 10; animation-delay: calc(var(--k) * -.17s); }
+.f-vex { animation-delay: -.25s; }
+@keyframes frame-warp { 0% { transform: none; } 50% { transform: skew(.25deg, -.15deg) scale(1.003); } }
+/* the rivals: hard cut-paper shadow on the panel behind, and a soft floor shadow under their feet */
+.cast .kid img { filter: drop-shadow(12px 12px 0 rgb(0 0 0 / .5)) drop-shadow(0 22px 26px rgb(0 0 0 / .55)); }
+/* torn paper scraps behind each rival, in the OTHER rival's colour so each one pops: orange behind Vex,
+   lime and a checkerboard scrap behind Rush. They wobble with the stop-motion like the rest of the paper. */
+.cast .kid .scrap { position: absolute; z-index: 0; width: auto; display: block; pointer-events: none;
+  filter: drop-shadow(9px 11px 0 rgb(0 0 0 / .5)); animation: jitter .5s steps(1) infinite; animation-delay: -.2s; }
+.cast .k-vex .scrap { height: 74%; left: -14%; top: 12%; rotate: -7deg; }
+.cast .k-rush .scrap { height: 70%; right: -12%; top: 18%; rotate: 8deg; }
+.cast .k-rush .scrap-check { height: 17%; right: -18%; top: auto; bottom: 6%; rotate: -14deg; }
+.cast .kid.cheer .scrap { display: block; }
+/* Vex steps out over both border strips: a deeper cast shadow makes that read as a deliberate break-out */
+.cast .k-vex img.body { filter: drop-shadow(16px 16px 0 rgb(0 0 0 / .6)) drop-shadow(0 26px 30px rgb(0 0 0 / .6)); }
+.cast .kid .part { filter: drop-shadow(8px 9px 0 rgb(0 0 0 / .4)); }
+.cast .kid .body { position: relative; z-index: 1; }
+.cast .kid .part { z-index: 2; }
+.cast .kid::before { content: ""; position: absolute; z-index: 0; left: 8%; right: 4%; bottom: 1%; height: 7%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / .75), transparent); }
+.intro-title .tile { filter: drop-shadow(.07em .09em 0 rgb(0 0 0 / .6)); }
+/* the name: across the gutter in the middle, tilted with it */
+/* dialogue: lettered straight onto the panel in the speaker's empty corner, no balloon, word by word */
+.line { position: absolute; z-index: 4; margin: 0; color: var(--cream); font-family: var(--display); font-weight: 800; font-stretch: 76%;
+  text-transform: uppercase; font-size: clamp(24px, 2.6vw, 42px); line-height: .94; -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill;
+  filter: drop-shadow(5px 6px 0 rgb(0 0 0 / .55)); }
+/* the lines run parallel to the diagonal, like the name: Rush's just above the orange edge, Vex's just below the lime one */
+.line-rush { left: 61%; top: 21%; transform: translate(-50%, -50%) rotate(19deg); text-align: center; }
+.line-rush .w:nth-child(5) { color: var(--orange); }
+.line-vex { left: 41%; top: 72%; transform: translate(-50%, -50%) rotate(19deg); text-align: center; }
+.line-vex .w:nth-child(n+5) { color: var(--lime); }
+.w { display: inline-block; }
+/* runs down the diagonal band, at the band's angle */
+.vs-title { position: absolute; z-index: 4; left: 50%; top: 47.5%; translate: -50% -50%; display: grid; justify-items: center; gap: 12px; rotate: 19deg; text-align: center; }
+.f-rush polygon { stroke: var(--orange); }
+.f-vex polygon { stroke: var(--lime); }
+.intro-title { margin: 0; line-height: 0; }
+.mark.hero { font-size: min(5.2vw, 9.6cqh, 88px); gap: .07em; }
+.intro-line { margin: 0 4% 0 0; justify-self: end; max-width: 27ch; text-align: right; color: var(--cream); font-family: var(--type); font-size: clamp(15px, 1.25vw, 19px); line-height: 1.3; text-shadow: 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink); }
+.intro-cue {
+  position: absolute; z-index: 4; left: 50%; bottom: 11vh; translate: -50% 0; padding: 9px 18px 8px; color: var(--ink); text-decoration: none;
+  font-family: var(--display); font-weight: 800; font-stretch: 80%; text-transform: uppercase; font-size: 17px;
+  background: var(--cream) var(--tex-cream) center / 160px; rotate: -2deg; filter: drop-shadow(6px 7px 0 rgb(0 0 0 / .55)); animation: nudge 1.2s steps(2) infinite;
+}
+@keyframes nudge { 50% { translate: -50% 5px; } }
+.intro-skip {
+  position: absolute; z-index: 5; bottom: 10px; right: 18px; min-height: 36px; padding: 6px 12px; border: 0; color: var(--dim);
+  font-family: var(--type); font-size: 13px; background: none; text-decoration: underline;
+}
+.intro.done .intro-skip { display: none; }
+
+/* the scene, one rival at a time: he slides up into place, then his triangle sweeps in behind him,
+   then he says his line word by word. Rush first, Vex answers, then the name slams in. */
+.intro.playing .frame, .intro.playing ~ .cast .kid, .intro.playing .w, .intro.playing .intro-title .tile, .intro.playing .intro-line, .intro.playing .intro-cue { opacity: 0; }
+.intro.playing ~ .cast .k-rush { animation: kid-up .55s cubic-bezier(.2, .9, .3, 1.15) .2s both; }
+.intro.playing .f-rush { animation: sweep-r .45s cubic-bezier(.6, 0, .2, 1) .65s both, frame-warp .5s steps(1) 1.1s 6; }
+.intro.playing ~ .cast .k-vex { animation: kid-up .55s cubic-bezier(.2, .9, .3, 1.15) 1.9s both; }
+.intro.playing .f-vex { animation: sweep-l .45s cubic-bezier(.6, 0, .2, 1) 2.35s both, frame-warp .5s steps(1) 2.8s 5; }
+.intro.playing ~ .cast .k-rush img.body { animation: jitter .5s steps(1) infinite, talk .22s steps(2) 1.05s 5; }
+.intro.playing ~ .cast .k-rush .arm { animation: jitter .5s steps(1) infinite, talk .22s steps(2) 1.05s 5, jab .3s steps(3) 1.05s 4; }
+.intro.playing ~ .cast .k-vex img.body { animation: jitter .5s steps(1) infinite, talk .22s steps(2) 2.7s 5; }
+.intro.playing ~ .cast .k-vex .scarf { animation: jitter .5s steps(1) infinite, talk .22s steps(2) 2.7s 5, flap 1.1s steps(8) infinite; }
+@keyframes kid-up { 0% { opacity: 0; transform: translateY(75%); } 1% { opacity: 1; transform: translateY(75%); } 75% { opacity: 1; transform: translateY(-3%); } 100% { opacity: 1; transform: none; } }
+@keyframes sweep-r { 0% { opacity: 0; clip-path: inset(0 0 0 100%); } 1% { opacity: 1; clip-path: inset(0 0 0 100%); } 100% { opacity: 1; clip-path: inset(0 0 0 0); } }
+@keyframes sweep-l { 0% { opacity: 0; clip-path: inset(0 100% 0 0); } 1% { opacity: 1; clip-path: inset(0 100% 0 0); } 100% { opacity: 1; clip-path: inset(0 0 0 0); } }
+.intro.playing .intro-title .tile { animation: slam .28s steps(3) calc(3.9s + var(--n) * .08s) both, jitter .5s steps(1) 4.8s infinite; }
+.intro.playing .intro-title .tile:nth-child(1) { --n: 0; } .intro.playing .intro-title .tile:nth-child(2) { --n: 1; }
+.intro.playing .intro-title .tile:nth-child(3) { --n: 2; } .intro.playing .intro-title .tile:nth-child(4) { --n: 3; }
+.intro.playing .intro-title .tile:nth-child(5) { --n: 4; } .intro.playing .intro-title .tile:nth-child(6) { --n: 5; }
+.intro.playing .intro-title .tile:nth-child(7) { --n: 6; } .intro.playing .intro-title .tile:nth-child(8) { --n: 7; }
+.intro.playing .vs-title { animation: shake .3s steps(3) 4.55s; }
+.intro.playing .intro-line { animation: in-d .3s steps(3) 4.8s both; }
+.intro.playing .intro-cue { animation: in-cue .3s steps(3) 5.1s both; }
+.intro.playing .w { animation: word .2s steps(2) var(--d) both; }
+@keyframes slap { 0% { opacity: 0; scale: 1.12; transform: skew(-5deg, 2deg); } 1% { opacity: 1; scale: 1.12; transform: skew(-5deg, 2deg); } 60% { opacity: 1; scale: .98; transform: skew(2deg, -1deg); } 100% { opacity: 1; scale: 1; transform: none; } }
+@keyframes word { 0% { opacity: 0; scale: 1.6; } 1% { opacity: 1; scale: 1.6; } 100% { opacity: 1; scale: 1; } }
+@keyframes slam { 0% { opacity: 0; scale: 2.6; translate: 0 -40px; } 1% { opacity: 1; scale: 2.6; translate: 0 -40px; } 70% { opacity: 1; scale: .9; translate: 0 4px; } 100% { opacity: 1; scale: 1; translate: 0 0; } }
+@keyframes in-d { 0% { opacity: 0; translate: 0 -20px; } 1% { opacity: 1; translate: 0 -20px; } 100% { opacity: 1; translate: 0 0; } }
+@keyframes in-cue { 0% { opacity: 0; translate: -50% -20px; } 1% { opacity: 1; translate: -50% -20px; } 100% { opacity: 1; translate: -50% 0; } }
+@keyframes shake { 33% { translate: calc(-50% - 9px) calc(-50% + 6px); } 66% { translate: calc(-50% + 8px) calc(-50% - 5px); } }
+@keyframes talk { 50% { translate: 0 -14px; scale: 1.025; } }
+@keyframes jab { 50% { rotate: -16deg; } }
+
+/* ================= intro -> machine: one smooth move, driven by --p (0 = intro, 1 = machine) =================
+   The rivals sit in a fixed layer and walk from their frames to either side of the machine, shrinking a little;
+   the frames drift apart and fade, the name and lines shrink away, and the machine grows in. Past the machine,
+   the layer scrolls away with the page (--lift). */
+.cast {
+  --kh0: calc((100svh - 64px) * .86); --kh1: calc((100svh - 64px) * .8);
+  --kh: calc(var(--kh0) + (var(--kh1) - var(--kh0)) * var(--p, 0));
+  --mw: min(1240px, calc(100vw - 2 * var(--edge)), calc((100svh - 64px - 150px) * 1586 / 1022));
+  position: fixed; z-index: 3; left: 0; right: 0; top: 64px; height: calc(100svh - 64px); pointer-events: none;
+  transform: translateY(var(--lift, 0px));
+}
+.cast .k-vex { left: calc(clamp(16px, 3vw, 64px) * (1 - var(--p, 0)) + max(0px, 50% - var(--mw) / 2 - .62 * var(--kh)) * var(--p, 0)); }
+/* in the intro Vex stands a little higher so his head touches the frame's top edge */
+.cast .k-vex { bottom: calc(1vh + 9.4% * (1 - var(--p, 0))); }
+.cast .k-rush { right: calc(clamp(16px, 3vw, 64px) * (1 - var(--p, 0)) + max(0px, 50% - var(--mw) / 2 - .46 * var(--kh)) * var(--p, 0)); }
+.intro .f-rush { translate: calc(var(--p, 0) * 22vw) calc(var(--p, 0) * -10vh); opacity: calc(1 - var(--p, 0) * 1.4); }
+.intro .f-vex { translate: calc(var(--p, 0) * -22vw) calc(var(--p, 0) * 10vh); opacity: calc(1 - var(--p, 0) * 1.4); }
+.vs-title { scale: calc(1 - var(--p, 0) * .45); opacity: calc(1 - var(--p, 0) * 1.7); }
+.line-rush { translate: calc(var(--p, 0) * 12vw) 0; opacity: calc(1 - var(--p, 0) * 2.2); }
+.line-vex { translate: calc(var(--p, 0) * -12vw) 0; opacity: calc(1 - var(--p, 0) * 2.2); }
+.intro-cue { opacity: calc(1 - var(--p, 0) * 3); }
+.spin .slot { scale: calc(.84 + .16 * var(--p, 1)); }
+/* the machine's steps and buttons sit above the rivals, so feet never cover them */
+.slot-under { position: relative; z-index: 5; }
+
+/* narrow screens: the rivals are hidden (see .kid), so the frames go and the name stands alone */
+/* smaller screens: the same diagonal face-off, scaled down. The rivals stop riding the scroll and sit
+   in the intro: Rush top-right, Vex bottom-left, the name across the middle, each line beside its speaker */
+@media (max-width: 1180px) {
+  #main { position: relative; }
+  .intro { min-height: 560px; }
+  .cast { position: absolute; top: 0; height: max(560px, calc(100svh - 64px)); transform: none; }
+  .cast .kid { display: block; }
+  .cast .k-rush { right: 2vw; left: auto; top: 3%; bottom: auto; height: 46%; }
+  .cast .k-vex { left: 2vw; right: auto; bottom: 1%; height: 52%; }
+  .vs-title { rotate: 14deg; width: 92vw; }
+  .mark.hero { font-size: min(8.6vw, 7cqh, 64px); }
+  .intro-line { justify-self: center; white-space: normal; max-width: 34ch; }
+  .line { font-size: clamp(20px, 3.6vw, 34px); }
+  .line-rush { left: 5%; right: auto; top: 6%; transform: rotate(-3deg); text-align: left; }
+  .line-vex { left: auto; right: 5%; top: auto; bottom: 18%; transform: rotate(-3deg); text-align: right; white-space: normal; }
+  .intro-cue { white-space: nowrap; bottom: 4%; }
+  @keyframes shake { 33% { translate: calc(-50% - 8px) calc(-50% + 5px); } 66% { translate: calc(-50% + 7px) calc(-50% - 4px); } }
+}
+@media (max-width: 760px) {
+  .cast .k-rush { height: 38%; } .cast .k-vex { height: 44%; }
+  .line-rush { top: 8%; max-width: 52vw; } .line-vex { bottom: 20%; max-width: 50vw; }
+  .vs-title { rotate: 10deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro.playing *, .intro.playing ~ .cast *, .intro-cue { animation: none !important; opacity: 1; }
+}

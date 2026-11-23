@@ -29,6 +29,30 @@ export function wordmark(cls = ""): string {
   return `<span class="mark ${cls}" aria-hidden="true">${tiles}</span>`;
 }
 
+/** The intro is two comic frames, one per rival, split by a diagonal band (points in % of the intro). */
+const FRAMES: [string, number[][]][] = [
+  // Rush: the top-right triangle; Vex: the bottom-left one; the diagonal band between them carries the name
+  ["f-rush", [[1.5, 4], [98.5, 2.5], [98.5, 61]]],
+  ["f-vex", [[1.5, 20], [98.5, 97.5], [1.5, 97.5]]],
+];
+function frame(id: string, strip: string, shot: string): string {
+  const pts = FRAMES.find(([k]) => k === id)![1];
+  const clip = `polygon(${pts.map(([x, y]) => `${x}% ${y}%`).join(",")})`;
+  // each edge is a torn strip laid from one corner to the next; length and angle come from the intro's size (cqw/cqh)
+  const edges = pts.map(([x1, y1], k) => {
+    const [x2, y2] = pts[(k + 1) % pts.length];
+    return `<i class="edge" style="left:${x1}%;top:${y1}%;--dx:${x2 - x1};--dy:${y2 - y1};--k:${k};background-image:url(${ART(`comic/${strip}-${(k % 2) + 1}.webp`)})"></i>`;
+  }).join("");
+  return `<div class="frame ${id}" aria-hidden="true"><div class="frame-in" style="clip-path:${clip};--shot:url(${ART(`comic/${shot}.webp`)})"></div>${edges}</div>`;
+}
+
+/** A line of dialogue as separate words, each landing on its own beat (start t0, then every step seconds). */
+function say(text: string, t0: number, step: number): string {
+  let n = 0;
+  return text.split("|").map((row) => row.trim().split(" ").map((w) =>
+    `<span class="w" style="--d:${(t0 + step * n++).toFixed(2)}s">${w}</span>`).join(" ")).join("<br>");
+}
+
 function tally(n: number): string {
   const groups: string[] = [];
   for (let g = 0; g < Math.ceil(n / 5); g++) {
@@ -63,6 +87,7 @@ export class Home {
     this.el.innerHTML = this.markup();
     parent.append(this.el);
     this.setupSpinner();
+    this.setupIntro();
     this.el.querySelectorAll<HTMLAnchorElement>(".scrap").forEach((a) => {
       const c = a.querySelector<HTMLCanvasElement>("canvas[data-duel]");
       if (!c) return;
@@ -177,22 +202,23 @@ export class Home {
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePayout(); });
 
     // the cast around the machine: they follow the mouse in depth, lean in while it spins, cheer when it lands
-    const kids = [...sec.querySelectorAll<HTMLElement>(".kid")];
-    sec.addEventListener("pointermove", (e) => {
-      sec.style.setProperty("--mx", ((e.clientX / innerWidth) * 2 - 1).toFixed(3));
-      sec.style.setProperty("--my", ((e.clientY / innerHeight) * 2 - 1).toFixed(3));
+    const cast = this.el.querySelector<HTMLElement>(".cast")!;
+    const kids = [...cast.querySelectorAll<HTMLElement>(".kid")];
+    this.el.addEventListener("pointermove", (e) => {
+      cast.style.setProperty("--mx", ((e.clientX / innerWidth) * 2 - 1).toFixed(3));
+      cast.style.setProperty("--my", ((e.clientY / innerHeight) * 2 - 1).toFixed(3));
     });
     let cheerT = 0;
     const cheer = () => {
       clearTimeout(cheerT);
-      kids.forEach((k) => { k.querySelector("img")!.src = ART(`poses/${k.dataset.id}-win.webp`); k.classList.add("cheer"); });
-      cheerT = window.setTimeout(() => kids.forEach((k) => { k.querySelector("img")!.src = ART(`cast/${k.dataset.id}.webp`); k.classList.remove("cheer"); }), 2600);
+      kids.forEach((k) => { k.querySelector<HTMLImageElement>("img.body")!.src = ART(`poses/${k.dataset.id}-win.webp`); k.classList.add("cheer"); });
+      cheerT = window.setTimeout(() => kids.forEach((k) => { k.querySelector<HTMLImageElement>("img.body")!.src = ART(`rig/${k.dataset.id}-body.webp`); k.classList.remove("cheer"); }), 2600);
     };
 
-    reels.onStart = () => { btn.disabled = true; play.hidden = true; slip.classList.remove("out"); slip.hidden = true; sec.classList.add("is-spinning"); };
+    reels.onStart = () => { btn.disabled = true; play.hidden = true; slip.classList.remove("out"); slip.hidden = true; sec.classList.add("is-spinning"); cast.classList.add("lean"); };
     reels.onLanded = (duel) => {
       const g = GAMES.find((x) => x.id === duel)!;
-      sec.classList.remove("is-spinning"); cheer();
+      sec.classList.remove("is-spinning"); cast.classList.remove("lean"); cheer();
       slip.querySelector(".tk-game")!.textContent = g.title;
       payout.querySelector(".pt-game")!.textContent = g.title;
       payout.querySelector(".pt-how")!.textContent = VERB[g.id] ?? g.blurb;
@@ -206,6 +232,77 @@ export class Home {
     };
     btn.addEventListener("click", yank);
     sec.querySelector(".slot-window")!.addEventListener("click", yank);
+  }
+
+  /** The comic plays panel by panel (once per visit); one scroll tears the page and the machine rises in. */
+  private setupIntro(): void {
+    const intro = this.el.querySelector<HTMLElement>(".intro")!;
+    const machine = this.el.querySelector<HTMLElement>(".spin")!;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let timer = 0;
+    const finish = () => { clearTimeout(timer); intro.classList.remove("playing"); intro.classList.add("done"); };
+    const play = () => {
+      if (reduce) return finish();
+      intro.classList.remove("done", "playing"); void intro.offsetWidth;
+      intro.classList.add("playing"); clearTimeout(timer); timer = window.setTimeout(finish, 5900);
+    };
+    if (scrollY > 100) finish(); else play();
+    intro.querySelector(".intro-skip")!.addEventListener("click", finish);
+
+    // --p is how far we are from the intro (0) to the machine (1). The rivals walk from their frames to either
+    // side of the machine, the frames drift apart and fade, the name shrinks away and the machine grows in.
+    const cast = this.el.querySelector<HTMLElement>(".cast")!;
+    const target = () => machine.offsetTop - 64;
+    let raf = 0;
+    const sync = () => {
+      raf = 0;
+      const t = Math.max(1, target());
+      this.el.style.setProperty("--p", Math.min(1, Math.max(0, scrollY / t)).toFixed(4));
+      cast.style.setProperty("--lift", `${-Math.max(0, scrollY - t)}px`);
+    };
+    const queue = () => { if (!raf) raf = requestAnimationFrame(sync); };
+    addEventListener("scroll", queue, { passive: true });
+    addEventListener("resize", queue);
+    sync();
+
+    let busy = false;
+    const ease = (x: number) => (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+    const glide = (to: number) => {
+      busy = true;
+      const from = scrollY, t0 = performance.now(), dur = reduce ? 0 : 1000;
+      const step = (now: number) => {
+        const k = dur ? Math.min(1, (now - t0) / dur) : 1;
+        scrollTo({ top: from + (to - from) * ease(k), behavior: "instant" as ScrollBehavior });
+        sync();
+        if (k < 1) requestAnimationFrame(step); else busy = false;
+      };
+      requestAnimationFrame(step);
+    };
+    const go = () => { if (busy) return; finish(); glide(target()); };
+    const onIntro = () => !document.documentElement.classList.contains("payout-open") && scrollY < machine.offsetTop - 64 - 40;
+    addEventListener("wheel", (e) => {
+      if (this.el.hidden || !onIntro() || e.deltaY <= 0) return;
+      e.preventDefault(); go();
+    }, { passive: false });
+    addEventListener("keydown", (e) => {
+      if (this.el.hidden || !onIntro()) return;
+      const t = e.target as HTMLElement;
+      if (["ArrowDown", "PageDown"].includes(e.key) || (e.key === " " && !t.closest("button, a, input"))) { e.preventDefault(); go(); }
+    });
+    let ty = 0;
+    addEventListener("touchstart", (e) => { ty = e.touches[0].clientY; }, { passive: true });
+    addEventListener("touchmove", (e) => {
+      if (this.el.hidden || !onIntro()) return;
+      if (ty - e.touches[0].clientY > 30) { e.preventDefault(); go(); }
+    }, { passive: false });
+    intro.querySelector(".intro-cue")!.addEventListener("click", (e) => { e.preventDefault(); go(); });
+    // scrolling back up puts the page back together
+    let away = scrollY > 100;
+    addEventListener("scroll", () => {
+      if (this.el.hidden) return;
+      if (scrollY > intro.offsetHeight * .6) away = true;
+      else if (scrollY < 40 && away && !busy) { away = false; play(); }
+    }, { passive: true });
   }
 
   private markup(): string {
@@ -224,7 +321,24 @@ export class Home {
       </header>
 
       <main id="main">
-        <section class="spin" id="top">
+        <section class="intro" id="top" aria-label="Introduction">
+          ${frame("f-rush", "strip-orange", "shot-vex-eye")}${frame("f-vex", "strip-lime", "shot-rush-eyes")}
+          <p class="line line-rush"><span class="sr-only">Rush: </span>${say("This time | the Belt's mine.", 1.05, .2)}</p>
+          <p class="line line-vex"><span class="sr-only">Vex: </span>${say("You said that | last Cup.", 2.7, .22)}</p>
+          <div class="vs-title">
+            <h1 class="intro-title"><span class="sr-only">Duelyard: a two-player duel arcade</span>${wordmark("hero")}</h1>
+            <p class="intro-line">A two-player duel arcade. Best of five takes the Belt.</p>
+          </div>
+          <a class="intro-cue" href="#machine">Scroll to pull the lever <span aria-hidden="true">&darr;</span></a>
+          <button class="intro-skip" type="button">Skip</button>
+        </section>
+
+        <div class="cast" aria-hidden="true">
+          <span class="kid k-vex" data-id="vex"><img class="scrap" src="${ART("comic/scrap-orange-1.webp")}" alt=""><img class="body" src="${ART("rig/vex-body.webp")}" alt=""><img class="part scarf" src="${ART("rig/vex-scarf.webp")}" alt=""></span>
+          <span class="kid k-rush" data-id="rush"><img class="scrap" src="${ART("comic/scrap-lime-2.webp")}" alt=""><img class="scrap scrap-check" src="${ART("comic/scrap-check.webp")}" alt=""><img class="body" src="${ART("rig/rush-body.webp")}" alt=""><img class="part arm" src="${ART("rig/rush-arm.webp")}" alt=""></span>
+        </div>
+
+        <section class="spin" id="machine">
           <div class="slot">
             <div class="slot-window" aria-label="The reels: you, the duel, your rival">
               <div class="reel reel-p1" style="left:25.5%;top:38.94%;width:12.8%;height:29.02%"><div class="strip" aria-hidden="true"></div></div>
@@ -232,7 +346,7 @@ export class Home {
               <div class="reel reel-p2" style="left:61.55%;top:38.85%;width:13%;height:29.12%"><div class="strip" aria-hidden="true"></div></div>
             </div>
             <img class="slot-body" src="${ART("slot/machine.webp")}" alt="" draggable="false">
-            <h1 class="slot-name"><span class="sr-only">Duelyard: a two-player duel arcade</span>${wordmark("big")}</h1>
+            <p class="slot-name" aria-hidden="true">${wordmark("big")}</p>
             <button class="ticket" type="button" hidden aria-label="Open your ticket">
               <span class="tk-paper" style="clip-path:${torn(77, 3, "tb")}">
                 <span class="tk-top">Admit two</span>
@@ -244,7 +358,7 @@ export class Home {
           <div class="slot-under">
             <ol class="steps" aria-label="How it works">
               <li style="clip-path:${torn(57, 3)}"><b>1</b> Pull the lever</li>
-              <li style="clip-path:${torn(58, 3)}"><b>2</b> Duel for a minute on one keyboard</li>
+              <li style="clip-path:${torn(58, 3)}"><b>2</b> Duel for a minute</li>
               <li style="clip-path:${torn(59, 3)}"><b>3</b> First to three takes the Belt</li>
             </ol>
             <div class="sp-actions" aria-live="polite">
@@ -257,7 +371,7 @@ export class Home {
             <div class="pt-dim"></div>
             <div class="pt-ticket" role="dialog" aria-modal="true" aria-labelledby="pt-game">
               <div class="pt-paper" style="clip-path:${torn(91, 5, "tb")}">
-                <span class="pt-top">Admit two &middot; one keyboard</span>
+                <span class="pt-top">Admit two</span>
                 <b class="pt-game" id="pt-game"></b>
                 <p class="pt-how"></p>
                 <div class="pt-vs">
@@ -288,8 +402,6 @@ export class Home {
               <button class="pt-close" type="button" aria-label="Close the ticket">&times;</button>
             </div>
           </div>
-          <span class="kid k-rush" data-id="rush"><img src="${ART("cast/rush.webp")}" alt=""></span>
-          <span class="kid k-vex" data-id="vex"><img src="${ART("cast/vex.webp")}" alt=""></span>
         </section>
 
         <section class="sec duels" id="duels">
