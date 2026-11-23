@@ -65,4 +65,20 @@ export const sfx = {
   tick(): void { noise(0.025, 2600, 5, 0.12); },
   /** someone wins: a short rising run */
   win(): void { [660, 880, 1100, 1320].forEach((f, i) => tone(f, 0.25, 0.14, i * 0.08)); },
+
+  // ---- for the duels (all quiet, short, and silent unless the player turned sound on) ----
+  /** two bodies colliding: a cardboard thud */
+  hit(strength = 1): void { noise(0.09, 180, 1, 0.45 * Math.min(1, strength)); },
+  /** a ball or puck off a wall or paddle: a light paper tap */
+  bounce(): void { noise(0.04, 1400, 4, 0.2); },
+  /** a point scored: a bright two-note chime */
+  score(): void { tone(740, 0.22, 0.14); tone(1110, 0.32, 0.12, 0.07); },
+  /** a dash or a throw: a short air swish */
+  whoosh(): void { noise(0.14, 1200, 0.8, 0.18); },
+  /** picking something up: a little pop */
+  pickup(): void { tone(980, 0.09, 0.12, 0, "square"); },
+  /** a crash or a knock-out: a crumple */
+  crash(): void { noise(0.28, 300, 0.7, 0.5); noise(0.12, 2200, 2, 0.15, 0.03); },
+  /** a jump: a quick rising blip */
+  jump(): void { const a = audio(); if (!a) return; const t = a.currentTime; const o = a.createOscillator(); o.type = "triangle"; o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(820, t + 0.08); const g = a.createGain(); g.gain.setValueAtTime(0.09, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.1); o.connect(g).connect(a.destination); o.start(t); o.stop(t + 0.12); },
 };

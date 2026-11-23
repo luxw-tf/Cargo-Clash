@@ -1,6 +1,6 @@
 // Small shared helpers for the duels: blank pad states, key edges, the framed night board most duels sit on.
 import type { PadState } from "../types";
-import { C, boil, frameStrips, paperRect, tape } from "../draw";
+import { C, boil, frameStrips, paperRect, rng, tape } from "../draw";
 import type { Fill } from "../draw";
 
 /** A pad with nothing pressed, plus any overrides (computer players build their presses with this). */
@@ -22,6 +22,38 @@ export function edges() {
     hit: (i: 0 | 1, k: Dir) => hit[i][k],
     reset(): void { for (const i of [0, 1]) for (const k of ["up", "down", "left", "right"] as Dir[]) { prev[i][k] = hit[i][k] = false; } },
   };
+}
+
+/** Seconds on the real clock (keeps effects moving during the runner's pause after a point). */
+export const clock = () => performance.now() / 1000;
+
+/** A quick scale "pop" for something that just happened at time `at` (clock seconds): 1 -> 1.25 -> 1 over 0.18 s. */
+export function popScale(at: number, amount = 0.25): number {
+  const k = (clock() - at) / 0.18;
+  return k < 0 || k > 1 ? 1 : 1 + amount * Math.sin(k * Math.PI);
+}
+
+/** A burst of cut-paper shards (orange, lime, cream with ink edges) flung out from (x, y), started at `at`. */
+export function shards(ctx: CanvasRenderingContext2D, x: number, y: number, at: number, seed = 1, n = 9, reach = 90): void {
+  const t = clock() - at;
+  if (t < 0 || t > 0.7) return;
+  const r = rng(seed), out = Math.min(1, t * 5), cols = [C.orange, C.lime, C.cream];
+  ctx.save(); ctx.globalAlpha *= Math.min(1, (0.7 - t) * 4); ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.lineJoin = "round";
+  for (let i = 0; i < n; i++) {
+    const a = r() * Math.PI * 2, d = (reach * 0.4 + r() * reach * 0.6) * out, s = 6 + r() * 7;
+    ctx.save(); ctx.translate(x + Math.cos(a) * d, y + Math.sin(a) * d + t * t * 160); ctx.rotate(a + t * 5);
+    ctx.fillStyle = cols[i % 3]; ctx.beginPath(); ctx.moveTo(-s, -s * 0.45); ctx.lineTo(s, 0); ctx.lineTo(-s * 0.4, s * 0.55); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/** Camera shake offset for a shake started at `at`, lasting `dur` seconds: apply with ctx.translate(...). */
+export function shake(at: number, amp = 8, dur = 0.25): [number, number] {
+  const t = clock() - at;
+  if (t < 0 || t > dur) return [0, 0];
+  const k = (1 - t / dur) * amp, f = Math.floor(clock() * 60);
+  return [Math.sin(f * 12.9) * k, Math.cos(f * 7.3) * k];
 }
 
 /** The playing surface laid inside a board: a sheet of real paper stock (cream, kraft, corrugated, road)
