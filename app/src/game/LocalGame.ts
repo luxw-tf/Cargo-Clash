@@ -1,7 +1,7 @@
 // Local practice: two players on one keyboard. The rules file is the authority here;
 // online, the rollup is, and this loop only predicts.
 
-import { MAX_SPEED, PLAYER_CSS, PLAYER_NAMES, RARITIES, SPAWNS, rarityFromRoll } from "./constants";
+import { LAYOUTS, MAX_SPEED, PLAYER_CSS, PLAYER_NAMES, RARITIES, SPAWNS, nextLayout, rarityFromRoll, setLayout } from "./constants";
 import { DriveInput, KartBody, driveKart, knockKart, newKart, separateKarts } from "./kart";
 import { MatchEvent, MatchState, applyStep, finish, fulfilCrate, newMatch, topSpeed } from "./rules";
 import { World3D } from "../render/World3D";
@@ -81,8 +81,16 @@ export class LocalGame {
     ], { label: "Start round", onClick: () => this.start() }, true);
   }
 
+  /** Rearrange the yard: the old stacks sink, a new layout drops in. Returns its name. */
+  private shiftYard(to = nextLayout()): string {
+    setLayout(to);
+    this.world.setYard(to);
+    return LAYOUTS[to].name;
+  }
+
   start(): void {
     const now = performance.now();
+    this.shiftYard(0);
     this.state = newMatch(now);
     this.karts = SPAWNS.map((s) => newKart(s.x, s.y, s.angle));
     this.phase = "playing";
@@ -159,7 +167,7 @@ export class LocalGame {
         const d = Math.hypot(v.x - a.x, v.y - a.y) || 1;
         knockKart(v, (v.x - a.x) / d, (v.y - a.y) / d, 260, MAX_SPEED);
         this.world.onRam(e.from);
-      } else if (e.type === "bank") this.world.onBank(e.rarity);
+      } else if (e.type === "bank") { this.world.onBank(e.rarity); this.shiftYard(); }
       else if (e.type === "spawn") this.world.onSpawn();
     }
     const speeds = [topSpeed(this.state, 0), topSpeed(this.state, 1)];
@@ -187,6 +195,7 @@ export class LocalGame {
       case "bank":
         this.world.onBank(e.rarity);
         this.hud.pushFeed(`${PLAYER_NAMES[e.seat]} banked a ${rn(e.rarity)} crate (+${e.points})`, PLAYER_CSS[e.seat]);
+        this.hud.pushFeed(`The yard shifts: ${this.shiftYard()}`, "#fff6ea");
         break;
       case "end":
         this.showResults(e.winner);
