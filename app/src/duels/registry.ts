@@ -20,11 +20,12 @@ import { handOff } from "./games/handOff";
 import { dropFour } from "./games/dropFour";
 import { copycat } from "./games/copycat";
 import { stackUp } from "./games/stackUp";
+import { spikeRun } from "./games/spikeRun";
 
 /** The 2D duels that run in the shared runner. Cargo Clash (3D) has its own screen. */
 export const DUELS: DuelDef[] = [
   puckRush, ringOut, tailSpin, rallyPaddle, threeUp, tugLine, quickDraw,
-  spotKick, headBall, dodge, armLock, dash, inkTanks, fuse, turf, coinRush, lunge, handOff, dropFour, copycat, stackUp,
+  spotKick, headBall, dodge, armLock, dash, inkTanks, fuse, turf, coinRush, lunge, handOff, dropFour, copycat, stackUp, spikeRun,
 ];
 
 export const duelById = (id: string) => DUELS.find((d) => d.id === id);
