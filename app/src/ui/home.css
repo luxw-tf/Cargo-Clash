@@ -213,3 +213,42 @@ html.on-home { scroll-behavior: smooth; scroll-padding-top: 76px; background: #0
 .ck-brick { right: max(24px, calc(50% - 640px)); rotate: 4deg; animation-delay: -.25s, -.9s; }
 @media (max-width: 1100px) { .close-kid { display: none; } }
 @media (prefers-reduced-motion: reduce) { .close-kid { animation: none; } }
+
+/* nav sound switch */
+.snd { margin-left: auto; min-height: 36px; padding: 6px 10px; border: 0; background: none; color: var(--dim); cursor: pointer;
+  font-family: var(--display); font-weight: 800; font-stretch: 80%; text-transform: uppercase; font-size: 14px; }
+.snd b { color: var(--cream); }
+.snd[aria-pressed="true"] b { color: var(--lime); }
+.snd + .nav-cta { margin-left: 14px; }
+.snd:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
+
+/* Quick Draw, right on the page: Rush and Vex either side of a paper call card */
+.qd-stage { margin-top: 44px; display: grid; grid-template-columns: 1fr minmax(260px, 1.25fr) 1fr; align-items: end; gap: clamp(12px, 3vw, 40px); }
+.qd-side { position: relative; justify-self: center; width: min(100%, 250px); aspect-ratio: 3 / 4.4; padding: 0; border: 0; background: none; cursor: pointer; }
+.qd-side:focus-visible { outline: 3px solid var(--lime); outline-offset: 6px; }
+.qd-back, .qd-kid { position: absolute; left: 50%; bottom: 0; translate: -50% 0; height: 92%; width: auto; animation: jitter .5s steps(1) infinite; }
+.qd-back { height: 113%; bottom: -10%; filter: drop-shadow(9px 11px 0 rgb(0 0 0 / .45)); }
+.qd-kid { filter: drop-shadow(9px 11px 0 rgb(0 0 0 / .5)); transition: translate .15s steps(2); }
+.qd-p2 .qd-kid, .qd-p2 .qd-back { scale: -1 1; }
+.qd-key { position: absolute; left: 50%; bottom: -14px; translate: -50% 0; z-index: 2; }
+.qd-side.armed .qd-kid { translate: -50% -10px; }
+.qd-side.won .qd-kid { translate: -50% -26px; }
+.qd-side.lost .qd-kid { translate: -50% 6px; filter: grayscale(.7) drop-shadow(9px 11px 0 rgb(0 0 0 / .5)); }
+.qd-card { position: relative; align-self: center; display: grid; justify-items: center; gap: 12px; padding: 30px 26px 36px; text-align: center; color: var(--ink);
+  background: var(--cream) var(--tex-cream) center / 320px; filter: drop-shadow(0 8px 0 rgb(0 0 0 / .5)); rotate: -1.5deg; }
+.qd-score { margin: 0; display: flex; gap: 12px; font-family: var(--display); font-weight: 800; font-stretch: 76%; font-size: 30px; }
+.qd-score b:first-child { color: var(--orange); -webkit-text-stroke: 1px var(--ink); }
+.qd-score b:last-child { color: #8fbf10; -webkit-text-stroke: 1px var(--ink); }
+.qd-call { margin: 0; font-family: var(--display); font-weight: 800; font-stretch: 76%; text-transform: uppercase; font-size: clamp(30px, 4vw, 58px); line-height: .95; }
+.qd[data-state="steady"] .qd-card { animation: qd-wobble .25s steps(2) infinite; }
+.qd[data-state="draw"] .qd-card { background-color: var(--lime); background-blend-mode: multiply; }
+.qd[data-state="draw"] .qd-call { font-size: clamp(48px, 7vw, 96px); animation: qd-pop .2s steps(3); }
+.qd[data-state="done"] .qd-card { background-color: var(--orange); background-blend-mode: multiply; }
+@keyframes qd-wobble { 50% { translate: 2px -1px; rotate: -.5deg; } }
+@keyframes qd-pop { 0% { scale: 1.6; } 100% { scale: 1; } }
+.sec.qd::before { background-image: url(/art/comic/strip-lime-2.webp); rotate: .8deg; }
+@media (max-width: 760px) {
+  .qd-stage { grid-template-columns: 1fr 1fr; }
+  .qd-card { grid-column: 1 / -1; grid-row: 1; }
+  .qd-side { width: 70%; }
+}

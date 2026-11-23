@@ -14,6 +14,7 @@ import { ART, torn, tilt } from "./paper";
 import { duelById } from "../duels/registry";
 import { Reels } from "./Reels";
 import { DuelPreviews } from "./DuelPreview";
+import { sfx, setSound, soundOn, onSoundChange } from "./sound";
 
 const REPO = "https://github.com/luxw-tf/Cargo-Clash";
 const ARROW = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
@@ -88,6 +89,8 @@ export class Home {
     parent.append(this.el);
     this.setupSpinner();
     this.setupIntro();
+    this.setupSound();
+    this.setupQuickDraw();
     this.el.querySelectorAll<HTMLAnchorElement>(".scrap").forEach((a) => {
       const c = a.querySelector<HTMLCanvasElement>("canvas[data-duel]");
       if (!c) return;
@@ -120,7 +123,7 @@ export class Home {
     const setPull = (p: number) => lever.style.setProperty("--pull", p.toFixed(3));
     const yank = () => {
       if (reels.spinning) return;
-      lever.classList.add("yank");
+      lever.classList.add("yank"); sfx.lever();
       setTimeout(() => lever.classList.remove("yank"), 700);
       reels.spin();
     };
@@ -215,10 +218,10 @@ export class Home {
       cheerT = window.setTimeout(() => kids.forEach((k) => { k.querySelector<HTMLImageElement>("img.body")!.src = ART(`rig/${k.dataset.id}-body.webp`); k.classList.remove("cheer"); }), 2600);
     };
 
-    reels.onStart = () => { btn.disabled = true; play.hidden = true; slip.classList.remove("out"); slip.hidden = true; sec.classList.add("is-spinning"); cast.classList.add("lean"); };
+    reels.onStart = () => { btn.disabled = true; play.hidden = true; slip.classList.remove("out"); slip.hidden = true; sec.classList.add("is-spinning"); cast.classList.add("lean"); sfx.spin(1.8); };
     reels.onLanded = (duel) => {
       const g = GAMES.find((x) => x.id === duel)!;
-      sec.classList.remove("is-spinning"); cast.classList.remove("lean"); cheer();
+      sec.classList.remove("is-spinning"); cast.classList.remove("lean"); cheer(); sfx.land();
       slip.querySelector(".tk-game")!.textContent = g.title;
       payout.querySelector(".pt-game")!.textContent = g.title;
       payout.querySelector(".pt-how")!.textContent = VERB[g.id] ?? g.blurb;
@@ -305,6 +308,64 @@ export class Home {
     }, { passive: true });
   }
 
+  /** The nav's sound switch: off until the player turns it on, remembered on this computer. */
+  private setupSound(): void {
+    const b = this.el.querySelector<HTMLButtonElement>(".snd")!;
+    const show = (v: boolean) => { b.setAttribute("aria-pressed", String(v)); b.querySelector("b")!.textContent = v ? "on" : "off"; };
+    show(soundOn());
+    onSoundChange(show);
+    b.addEventListener("click", () => { setSound(!soundOn()); if (soundOn()) sfx.tick(); });
+  }
+
+  /** Quick Draw on the landing: arm, a random wait, DRAW, first key wins; firing early gives the point away. */
+  private setupQuickDraw(): void {
+    const root = this.el.querySelector<HTMLElement>(".qd")!;
+    const call = root.querySelector<HTMLElement>(".qd-call")!;
+    const sc = [root.querySelector<HTMLElement>(".qd-s0")!, root.querySelector<HTMLElement>(".qd-s1")!];
+    const NAME = ["Rush", "Vex"];
+    let state: "idle" | "armed" | "steady" | "draw" | "point" = "idle";
+    let armed = [false, false], score = [0, 0], timer = 0, inView = false;
+    const say = (t: string, cls = "") => { call.textContent = t; root.dataset.state = cls; };
+    const reset = (full: boolean) => {
+      clearTimeout(timer); armed = [false, false]; state = "idle";
+      if (full) { score = [0, 0]; sc.forEach((e) => (e.textContent = "0")); }
+      root.querySelectorAll(".qd-side").forEach((s) => s.classList.remove("armed", "won", "lost"));
+      say(full ? "Both fire to start" : "Both fire for the next round");
+    };
+    const point = (w: number, why: string) => {
+      clearTimeout(timer); state = "point";
+      score[w] += 1; sc[w].textContent = String(score[w]);
+      root.querySelector(`.qd-side[data-p="${w}"]`)!.classList.add("won");
+      root.querySelector(`.qd-side[data-p="${1 - w}"]`)!.classList.add("lost");
+      if (score[w] >= 3) { say(`${NAME[w]} takes it`, "done"); sfx.win(); timer = window.setTimeout(() => reset(true), 2600); }
+      else { say(why, "point"); timer = window.setTimeout(() => reset(false), 1500); }
+    };
+    const fire = (p: 0 | 1) => {
+      if (state === "point") return;
+      if (state === "idle" || state === "armed") {
+        armed[p] = true; sfx.tick();
+        root.querySelector(`.qd-side[data-p="${p}"]`)!.classList.add("armed");
+        state = "armed";
+        if (armed[0] && armed[1]) {
+          state = "steady"; say("Steady…", "steady");
+          timer = window.setTimeout(() => { state = "draw"; say("Draw!", "draw"); sfx.bang(); }, 1200 + Math.random() * 2400);
+        } else say(`${NAME[p]} is ready`);
+        return;
+      }
+      if (state === "steady") { point((1 - p) as 0 | 1, `${NAME[p]} jumped the gun`); return; }
+      if (state === "draw") point(p, `${NAME[p]} was quicker`);
+    };
+    root.querySelectorAll<HTMLButtonElement>(".qd-side").forEach((b) => b.addEventListener("click", () => fire(+b.dataset.p! as 0 | 1)));
+    new IntersectionObserver(([e]) => { inView = e.intersectionRatio > 0.45; if (!inView && state !== "idle") reset(true); }, { threshold: [0, 0.45, 1] }).observe(root);
+    addEventListener("keydown", (e) => {
+      if (this.el.hidden || !inView || e.repeat) return;
+      const onControl = e.target instanceof Element && !!e.target.closest("button, a, input");
+      if (onControl) return;
+      if (e.code === "Space") { e.preventDefault(); fire(0); }
+      else if (e.code === "Enter") { e.preventDefault(); fire(1); }
+    });
+  }
+
   private markup(): string {
     // an example Cup, to show how best of five plays out
     const cup: [string, 0 | 1][] = [["quick-draw", 0], ["ring-out", 1], ["puck-rush", 1], ["tug-line", 0], ["tail-spin", 1]];
@@ -317,6 +378,7 @@ export class Home {
           <a href="#the-cup">The Cup</a>
           <a href="#belt">The Belt</a>
         </nav>
+        <button class="snd" type="button" aria-pressed="false">Sound <b>off</b></button>
         <a class="pill small nav-cta" href="#/cup">Start a Cup</a>
       </header>
 
@@ -403,6 +465,27 @@ export class Home {
               </div>
               <span class="pt-stub" style="clip-path:${torn(92, 4, "tb")}">Admit two</span>
               <button class="pt-close" type="button" aria-label="Close the ticket">&times;</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="sec qd" id="quick-draw" aria-labelledby="qd-h">
+          <div class="wrap">
+            <h2 class="sec-h" id="qd-h"><span class="h-label orange" style="clip-path:${torn(91, 4)}">Settle it right here</span></h2>
+            <p class="sec-sub">A round of Quick Draw, no loading. Wait for DRAW, then hit your key first. Fire early and the point goes to your rival. First to three.</p>
+            <div class="qd-stage">
+              <button class="qd-side qd-p1" type="button" data-p="0" aria-label="Rush: fire (Space)">
+                <img class="qd-back" src="${ART("comic/back-rush.webp")}" alt=""><img class="qd-kid" src="${ART("cast/rush.webp")}" alt="">
+                <span class="qd-key"><kbd>Space</kbd></span>
+              </button>
+              <div class="qd-card" style="clip-path:${torn(97, 6)}">
+                <p class="qd-score" aria-live="polite"><b class="qd-s0">0</b><i>–</i><b class="qd-s1">0</b></p>
+                <p class="qd-call" aria-live="assertive">Both fire to start</p>
+              </div>
+              <button class="qd-side qd-p2" type="button" data-p="1" aria-label="Vex: fire (Enter)">
+                <img class="qd-back" src="${ART("comic/back-vex.webp")}" alt=""><img class="qd-kid" src="${ART("cast/vex.webp")}" alt="">
+                <span class="qd-key"><kbd>Enter</kbd></span>
+              </button>
             </div>
           </div>
         </section>
