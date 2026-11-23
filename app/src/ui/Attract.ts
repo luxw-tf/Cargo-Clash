@@ -1,10 +1,9 @@
 // Attract mode for the landing: Puck Rush plays itself (computer vs computer) like an arcade cabinet.
-// Space puts a person on Rush (W A S D), Enter puts one on Vex (arrows). Leave the keys alone for a
+// Space puts a person on Rush (W A S D), Enter puts one on Brick (arrows). Leave the keys alone for a
 // while and the computer takes back over. Only runs while the screen is on screen.
 import { puckRush } from "../duels/games/puckRush";
 import { Pads } from "../duels/input";
 import type { DuelInstance, PadState } from "../duels/types";
-import { swapFace, VEX_FACE } from "../duels/draw";
 
 const IDLE = 9; // seconds without a key before a joined player hands back to the computer
 
@@ -81,9 +80,7 @@ export class Attract {
       this.game.update(dt, pads);
     }
     this.ctx.clearRect(0, 0, 1280, 720);
-    swapFace(1, VEX_FACE);          // on the landing, player 2 is Vex
     this.game.draw(this.ctx);
-    swapFace(1, null);
     this.raf = requestAnimationFrame((tt) => this.frame(tt));
   }
 

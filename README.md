@@ -14,7 +14,7 @@ to **Solana devnet**. Spec: [`docs/PRD.md`](docs/PRD.md). Brand record: [`PRODUC
 
 | Part | State |
 |---|---|
-| Landing hero: Rush and Vex in torn-paper comic frames around a cut-paper arcade monitor where Puck Rush plays itself (Space / Enter to take over); glides into the slot machine on one scroll | Working |
+| Landing hero: a comic face-off (Rush and Vex in torn-paper frames, word-by-word dialogue, the name slams in) that glides into the slot machine on one scroll | Working |
 | Landing: slot machine with live reels, pullable lever, ticket payout, character pick | Working |
 | Landing: Quick Draw playable right on the page (Space vs Enter, or tap) | Working |
 | Opt-in sound (nav switch, synthesised with Web Audio, no audio files) | Working |
@@ -128,8 +128,7 @@ docs/                   PRD, design research, the slot-machine source art, retir
 | `fix_rush_hand.py` | removes the extra finger from Rush's cast sticker |
 | `torn_backing.py` | the torn sheets cut around each rival's silhouette (`art/comic/back-*.webp`) |
 | `cut_comic_crops.py` | the two close-up glares behind the hero frames |
-| `cut_strips.py` | torn paper strips (frame edges) |
-| `cut_screen.py` | the cut-paper arcade monitor in the hero (`art/comic/screen.webp`), prints the screen window box |
+| `cut_strips.py`, `cut_scraps.py` | torn paper strips (frame edges) and collage scraps |
 | `neutral_night.py` | the black page texture (`art/tex/night.jpg`) without the old blue tint |
 
 ## Never commit
