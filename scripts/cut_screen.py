@@ -31,4 +31,15 @@ Image.fromarray(out).save(ROOT / "app" / "public" / "art" / "comic" / "tv.webp",
 wy, wx = np.where(win)
 W, H = x1 - x0, y1 - y0
 print(f"size {W}x{H}")
+# the channel buttons: light cream blobs in the right-hand panel, roughly button-shaped, top to bottom
+light = (im.min(axis=2) > 150) & (im[..., 0] - im[..., 2] < 80) & keep & ~win
+blbl, bn = ndimage.label(ndimage.binary_opening(light, iterations=4))
+boxes = []
+for k, sl in enumerate(ndimage.find_objects(blbl), 1):
+    h_, w_ = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
+    cx = (sl[1].start + sl[1].stop) / 2
+    if cx > wx.max() and 30 < w_ < 300 and 18 < h_ < 160 and 1.1 < w_ / h_ < 4:
+        boxes.append((sl[0].start, sl[1].start, w_, h_))
+for y, x, w_, h_ in sorted(boxes):
+    print(f"button: left {100 * (x - x0) / W:.2f}%; top {100 * (y - y0) / H:.2f}%; width {100 * w_ / W:.2f}%; height {100 * h_ / H:.2f}%")
 print(f"--sx: {100 * (wx.min() - x0) / W:.2f}%; --sy: {100 * (wy.min() - y0) / H:.2f}%; --sw: {100 * (wx.max() - wx.min() + 1) / W:.2f}%; --sh: {100 * (wy.max() - wy.min() + 1) / H:.2f}%;")

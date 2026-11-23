@@ -212,13 +212,13 @@ export class Home {
 
   /** The comic plays panel by panel (once per visit); one scroll tears the page and the machine rises in. */
   /** The hero is a TV cycling through five duels played by the computer, with the score tally under it.
-   *  Rush and Vex are not in the hero: they slide in from the sides as you scroll down to the machine. */
+   *  Rush and Vex stand either side of it, and walk to either side of the machine as you scroll down. */
   private setupIntro(): void {
     const intro = this.el.querySelector<HTMLElement>(".intro")!;
     const machine = this.el.querySelector<HTMLElement>(".spin")!;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const screen = intro.querySelector<HTMLButtonElement>(".tv-screen")!;
-    const tabs = [...intro.querySelectorAll<HTMLButtonElement>(".tv-tab")];
+    const tabs = [...intro.querySelectorAll<HTMLButtonElement>(".tv-btn")];
     const game = intro.querySelector(".tv-game")!, tally = intro.querySelector<HTMLElement>(".tally")!;
     const s0 = tally.querySelector(".tally-s0")!, s1 = tally.querySelector(".tally-s1")!;
     const tv = new Montage(intro.querySelector<HTMLCanvasElement>(".tv-canvas")!, reduce);
@@ -234,7 +234,7 @@ export class Home {
     if (import.meta.env.DEV) Object.assign(window as object, { __tv: tv });
     screen.addEventListener("click", () => { location.hash = `#/duel/${tv.current.id}`; });
 
-    // --p: 0 at the top, 1 at the machine. The rivals slide in from the sides and settle beside it.
+    // --p: 0 at the top, 1 at the machine. The rivals walk from beside the TV to beside the machine.
     const cast = this.el.querySelector<HTMLElement>(".cast")!;
     const target = () => machine.offsetTop - 64;
     let raf = 0;
@@ -329,7 +329,6 @@ export class Home {
           <h1 class="sr-only" id="tv-h">Duelyard: a two-player duel arcade</h1>
           <div class="tv">
             <div class="tv-cab">
-              <p class="tv-plate" aria-hidden="true">${wordmark()}</p>
               <i class="tv-window" aria-hidden="true"></i>
               <button class="tv-screen" type="button" aria-describedby="tv-now">
                 <canvas class="tv-canvas" aria-hidden="true"></canvas>
@@ -338,8 +337,8 @@ export class Home {
                 <span class="tv-play">Play this duel</span>
               </button>
               <img class="tv-art" src="${ART("comic/tv.webp")}" alt="">
+              <div class="tv-buttons" role="tablist" aria-label="Channels">${CHANNELS.map((d, i) => `<button class="tv-btn" type="button" role="tab" data-ch="${i}" aria-selected="${i === 0}" aria-label="Channel ${i + 1}: ${d.title}" style="top:${[13.85, 24.72, 35.69, 46.77, 57.95][i]}%"><span aria-hidden="true">${i + 1}</span><em class="tv-btn-name" aria-hidden="true">${d.title}</em></button>`).join("")}</div>
             </div>
-            <div class="tv-tabs" role="tablist" aria-label="Channels">${CHANNELS.map((d, i) => `<button class="tv-tab" type="button" role="tab" data-ch="${i}" aria-selected="${i === 0}" style="clip-path:${torn(140 + i * 9, 3, "b")}">${d.title}</button>`).join("")}</div>
           </div>
           <div class="tally" aria-live="polite" aria-label="Score">
             <span class="tally-p p1"><img class="tally-face" src="${ART("cast/rush.webp")}" alt=""><span class="tally-name">Rush</span></span>
