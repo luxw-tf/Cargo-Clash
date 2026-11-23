@@ -264,9 +264,3 @@ html.on-home { scroll-behavior: smooth; scroll-padding-top: 76px; background: #0
   .snd { font-size: 0; } .snd b { font-size: 13px; }
   .snd + .nav-cta { margin-left: 8px; }
 }
-
-/* Y2K nav: a glossy dark-violet bar with a candy call to action */
-.topnav { background: linear-gradient(180deg, #2a1870 0%, #170c45 60%, #0f0832 100%); box-shadow: 0 3px 0 #0d0b2e, inset 0 1px 0 rgb(255 255 255 / .25), 0 8px 20px rgb(0 0 0 / .4); }
-.nav-links a { color: #e8e2ff; }
-.nav-links a:hover { color: #c6ff2e; text-shadow: 0 0 10px rgb(198 255 46 / .7); }
-.topnav .nav-cta { border-radius: 99px; clip-path: none; background: linear-gradient(#f2ff9e, #b6ee12 55%, #8ccc00); box-shadow: 0 0 0 2px #0d0b2e, 0 4px 0 #0d0b2e; }
