@@ -2,8 +2,8 @@
 
 A two-player arcade for settling rivalries, built for **Solana Blitz v10** (MagicBlock, theme:
 Entertainment Finance). Pull the lever on a cut-paper slot machine: the left reel is you, the right
-reel is your rival, the middle reel picks one of eight one-minute duels, and you play it side by
-side on one keyboard. Win three duels in a Cup and you hold **the Belt** until your rival takes it
+reel is your rival, the middle reel picks one of 22 one-minute duels, and you play it side by
+side on one keyboard (or against the computer). Win three duels in a Cup and you hold **the Belt** until your rival takes it
 back.
 
 **Cargo Clash** is the flagship duel: a 75-second 3D kart brawl where every crate's contents are
@@ -14,17 +14,23 @@ to **Solana devnet**. Spec: [`docs/PRD.md`](docs/PRD.md). Brand record: [`PRODUC
 
 | Part | State |
 |---|---|
-| Landing hero: a comic face-off (Rush and Vex in torn-paper frames, word-by-word dialogue, the name slams in) that glides into the slot machine on one scroll | Working |
-| Landing: slot machine with live reels, pullable lever, ticket payout, character pick | Working |
+| Landing hero: Rush and Vex either side of a TV playing live computer-vs-computer duels; one scroll glides to the slot machine | Working |
+| Landing: slot machine with live reels, pullable lever, ticket payout, fighter pick that carries into play | Working |
 | Landing: Quick Draw playable right on the page (Space vs Enter, or tap) | Working |
-| Opt-in sound (nav switch, synthesised with Web Audio, no audio files) | Working |
-| Seven 2D duels (Puck Rush, Ring Out, Tail Spin, Rally Paddle, Three Up, Tug Line, Quick Draw) with a how-to card before each | Working, local two-player |
+| Landing: "What's on", the duel library as a TV guide with genre tabs (Sport, Brawl, Reflex, Mash, Brains) and a live preview | Working |
+| 22 two-player duels, each with a how-to card, a computer opponent and synthesised sound (Web Audio, on by default, no audio files) | Working, local |
+| Fair play: a player who presses nothing can't win (timeouts count as losses, no stalled rounds) | Working |
 | The Cup (best of five) and the Belt ceremony, rivalry record in `localStorage` | Working, local |
 | Cargo Clash 3D client (Three.js), local two-player | Working |
+| Connect wallet in the nav (Wallet Standard: Phantom, Solflare and others; devnet) | Working |
 | Anchor program `programs/cargo_clash` | Builds; not deployed yet |
 | Devnet deploy, online rooms by link, VRF picks, onchain Belt and record | Next |
 
-Everything playable today runs in the browser; nothing needs a wallet yet.
+Everything playable today runs in the browser; a wallet is optional until the onchain rooms land.
+
+The 22 duels: Arm Lock, Coin Rush, Copycat, Dash, Dodge, Drop Four, Fuse, Hand Off, Head Ball,
+Ink Tanks, Lunge, Puck Rush, Quick Draw, Rally Paddle, Ring Out, Spike Run, Spot Kick, Stack Up,
+Tail Spin, Three Up, Tug Line, Turf.
 
 ## Run the site
 
@@ -102,8 +108,9 @@ Numbers shared by client and program live in `app/src/game/constants.ts` and
 app/                    Vite + TypeScript client (no framework)
   public/art/           shipped art: cast, poses, props, textures, the slot machine and lever
   src/main.ts           hash router: landing, duels, Cup, Cargo Clash
-  src/ui/               landing (Home.ts, Reels.ts, DuelPreview.ts, home.css, spin.css), paper helpers
-  src/duels/            the seven 2D duels, DuelRunner (frame, HUD, how-to card), Cup, rivalry record
+  src/ui/               landing (Home.ts, Reels.ts, Montage.ts, DuelPreview.ts, sound.ts, home.css, spin.css)
+  src/duels/            the 22 duels (games/), registry.ts, DuelRunner (frame, HUD, how-to card), Cup, cast, record
+  src/chain/            wallet.ts: Wallet Standard connect (devnet)
   src/game/, src/render Cargo Clash: rules, kart physics, local loop, Three.js world
 programs/cargo_clash    Anchor program
 scripts/                WSL build helpers and the art scripts listed below

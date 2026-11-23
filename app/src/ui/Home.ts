@@ -1,7 +1,7 @@
 // Duelyard landing, in the cut-paper house style: charcoal paper ground, kraft card, torn
 // orange/lime/cream paper, the cast as stickers. A normal scrolling page.
 //  hero    the whole hero is the slot machine: P1 reel, live duel reel, P2 reel (Reels.ts)
-//  duels   all eight duels as cut-paper cards
+//  duels   "What's on": every duel as a TV guide with genre tabs and a live set
 //  cup     best of five as a pinned score sheet, then the Belt and the rivalry record
 //  close   the line and the main action
 // Everything you read is live type; the drawn art is the cast, the cards and the Belt.
