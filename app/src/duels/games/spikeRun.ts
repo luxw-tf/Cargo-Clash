@@ -4,10 +4,15 @@
 // Smoothness: the still parts (table, board, lanes) are painted once into a cached picture, and nothing that
 // scrolls gets the 8 fps stop-motion wobble, so the run reads as one smooth motion.
 import { DuelDef, PadState } from "../types";
-import { C, PLAYER, label, onArtReady, paperRect, playerToken, rng, speedLines, table, tape } from "../draw";
-import { board, pad } from "./kit";
+import { C, PLAYER, label, onArtReady, paperRect, playerToken, rng, speedLines, table, tape, typeFont } from "../draw";
+import { board, pad, shake } from "./kit";
+import { sfx } from "../../ui/sound";
 
 const PX = 300, R = 24, GRAV = 2700, JUMP = 930;
+/** Let go while rising and the jump is cut to this speed: a tap is a short hop, a hold a full jump. */
+const HOP = JUMP * 0.5;
+/** Sound only from the duel being played, not from the landing's live previews. */
+const live = () => typeof document !== "undefined" && !!document.querySelector?.(".duel:not([hidden])");
 const LANES = [380, 650]; // ground line (top of the kraft strip) for Rush, then Vex
 const LANE_H = 220;
 const BX = 110, BW = 1060;
@@ -17,7 +22,7 @@ interface Ob { x: number; kind: Kind }
 const SIZE: Record<Kind, { w: number; h: number }> = {
   spike: { w: 44, h: 46 }, spike2: { w: 88, h: 46 }, crate: { w: 60, h: 58 }, tall: { w: 60, h: 100 },
 };
-interface Runner { y: number; vy: number; ground: boolean; rot: number; dead: boolean }
+interface Runner { y: number; vy: number; ground: boolean; rot: number; dead: boolean; landAt: number }
 interface Track { obs: Ob[]; next: number; gen: () => number }
 
 const now = () => performance.now() / 1000;
@@ -41,10 +46,10 @@ export const spikeRun: DuelDef = {
   genre: "Reflex",
   line: "Jump the spikes. First to crash loses.",
   firstTo: 3,
-  goal: "Jump the spikes and land on the crates; the first to crash loses the point.",
-  keys: [[{ keys: ["Space"], does: "jump (hold to keep hopping)" }], [{ keys: ["Enter"], does: "jump (hold to keep hopping)" }]],
+  goal: "Jump the spikes and land on the crates; tap for a short hop, hold for a high jump. First to crash loses the point.",
+  keys: [[{ keys: ["Space"], does: "jump: tap to hop, hold to go high" }], [{ keys: ["Enter"], does: "jump: tap to hop, hold to go high" }]],
   create(api) {
-    let s = 0, t = 0, over = false, crashAt = -9;
+    let s = 0, t = 0, over = false, crashAt = -9, gear = 0;
     const run: Runner[] = [];
     const tracks: Track[] = [];
     const speed = () => Math.min(780, 440 + t * 22);
@@ -60,15 +65,21 @@ export const spikeRun: DuelDef = {
     // the obstacle under or just ahead of runner i
     const ahead = (i: 0 | 1) => tracks[i]?.obs.find((o) => o.x + SIZE[o.kind].w > s - R);
 
-    // computer: jumps when the next obstacle is a stride away, with a human-sized error
-    const err = [0, 0], seen: (Ob | undefined)[] = [undefined, undefined];
-    const cpu = (i: 0 | 1): PadState => {
+    // computer: jumps when the next obstacle is a stride away, with a human-sized error, and holds the key
+    // for a full jump (short hops over single spikes now and then)
+    const err = [0, 0], seen: (Ob | undefined)[] = [undefined, undefined], hold = [0, 0];
+    const cpu = (i: 0 | 1, dt: number): PadState => {
       const o = ahead(i), me = run[i];
       if (!o || !me || over) return pad();
+      if (hold[i] > 0) { hold[i] -= dt; return pad({ action: true }); }
       if (seen[i] !== o) { seen[i] = o; err[i] = (Math.random() - 0.5) * 80 + (Math.random() < 0.14 ? (Math.random() < 0.5 ? 95 : -75) : 0); }
       const lead = speed() * (o.kind === "tall" ? 0.26 : 0.2) + err[i];
       const d = o.x - s;
-      return pad({ action: me.ground && d > 0 && d < lead + 10 && d > lead - 40 });
+      if (me.ground && d > 0 && d < lead + 10 && d > lead - 40) {
+        hold[i] = o.kind === "spike" && Math.random() < 0.3 ? 0.12 : 0.34;
+        return pad({ action: true, actionHit: true });
+      }
+      return pad();
     };
 
     // the cached still picture, rebuilt when the canvas size changes or the paper art finishes loading
@@ -78,9 +89,9 @@ export const spikeRun: DuelDef = {
     const inst = {
       cpu,
       resetRound() {
-        s = 0; t = 0; over = false; crashAt = -9;
+        s = 0; t = 0; over = false; crashAt = -9; gear = 0;
         for (const i of [0, 1] as const) {
-          run[i] = { y: LANES[i] - R, vy: 0, ground: true, rot: 0, dead: false };
+          run[i] = { y: LANES[i] - R, vy: 0, ground: true, rot: 0, dead: false, landAt: -9 };
           tracks[i] = { obs: [], next: 700, gen: rng((Math.random() * 1e9) >>> 0) };
           build(tracks[i]);
         }
@@ -89,10 +100,15 @@ export const spikeRun: DuelDef = {
         if (over) return;
         t += dt;
         s += speed() * dt;
+        // call out each step up in pace, so a rising difficulty reads as such
+        const g = Math.floor((speed() - 440) / 85);
+        if (g > gear) { gear = g; api.say(speed() >= 780 ? "Top speed" : "Faster!"); }
         for (const i of [0, 1] as const) {
           build(tracks[i]);
           const me = run[i], G = LANES[i];
-          if (me.ground && (pads[i].action || pads[i].actionHit || pads[i].up)) { me.vy = -JUMP; me.ground = false; }
+          const held = pads[i].action || pads[i].actionHit || pads[i].up;
+          if (me.ground && held) { me.vy = -JUMP; me.ground = false; if (live()) sfx.jump(); }
+          else if (!held && me.vy < -HOP) me.vy = -HOP; // let go early: a short hop
           const prevBottom = me.y + R;
           me.vy += GRAV * dt; me.y += me.vy * dt;
           me.rot = me.ground ? Math.round(me.rot / (Math.PI / 2)) * (Math.PI / 2) : me.rot + dt * 7.5;
@@ -110,11 +126,12 @@ export const spikeRun: DuelDef = {
               else if (me.y + R > top + 8 && PX + R * 0.7 > left && PX - R * 0.7 < right) me.dead = true;
             }
           }
-          if (me.y + R >= floor) { me.y = floor - R; me.vy = 0; me.ground = true; }
+          if (me.y + R >= floor) { if (!me.ground && me.vy > 300) me.landAt = now(); me.y = floor - R; me.vy = 0; me.ground = true; }
           else if (me.ground && me.y + R < floor - 1) me.ground = false;
         }
         if (run[0].dead || run[1].dead) {
           over = true; crashAt = now();
+          if (live()) sfx.crash();
           if (run[0].dead && run[1].dead) { api.say("Both down. Again"); setTimeout(() => inst.resetRound(), 900); return; }
           const loser = run[0].dead ? 0 : 1, w = (1 - loser) as 0 | 1;
           api.point(w, `${PLAYER[loser].name} crashed`);
@@ -124,6 +141,7 @@ export const spikeRun: DuelDef = {
         // still parts: one cached picture at the canvas's own pixel size
         const m = ctx.getTransform(), cw = ctx.canvas.width, ch = ctx.canvas.height;
         const key = `${cw}x${ch}:${m.a.toFixed(4)}:${m.e.toFixed(1)}:${m.f.toFixed(1)}`;
+        const [sx, sy] = shake(crashAt, 9, 0.3);
         if (!artReady) paintStill(ctx);
         else {
           if (key !== stillKey || !still) {
@@ -133,8 +151,9 @@ export const spikeRun: DuelDef = {
             sc.setTransform(m); paintStill(sc);
             stillKey = key;
           }
-          ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(still, 0, 0); ctx.restore();
+          ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(still, sx * m.a, sy * m.d); ctx.restore();
         }
+        ctx.save(); ctx.translate(sx, sy);
 
         ctx.save(); ctx.beginPath(); ctx.rect(BX + 30, 120, BW - 50, 580); ctx.clip();
         for (const i of [0, 1] as const) {
@@ -179,7 +198,9 @@ export const spikeRun: DuelDef = {
           if (!me) continue;
           ctx.save();
           if (!me.ground && !me.dead) speedLines(ctx, PX, me.y, speed(), 0, R, 300);
-          ctx.translate(PX, me.y); ctx.rotate(me.rot); ctx.translate(-PX, -me.y);
+          // a quick squash on landing, so every touchdown has weight
+          const la = now() - me.landAt, sq = la < 0.14 ? 1 - 0.22 * Math.sin((la / 0.14) * Math.PI) : 1;
+          ctx.translate(PX, me.y + R); ctx.scale(2 - sq, sq); ctx.translate(0, -R); ctx.rotate(me.rot); ctx.translate(-PX, -me.y);
           playerToken(ctx, i, PX, me.y, R);
           ctx.restore();
           if (me.dead) {
@@ -194,7 +215,11 @@ export const spikeRun: DuelDef = {
             ctx.restore();
             label(ctx, "Crash", PX + 70, me.y - 40, 26, "cream", C.ink, { rot: -0.08, seed: 95 + i });
           }
+          // distance run, top right of the lane
+          ctx.font = typeFont(24); ctx.fillStyle = "rgba(243,230,207,0.75)"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+          ctx.fillText(`${Math.floor(s / 40)} m`, BX + BW - 40, G - LANE_H + 66);
         }
+        ctx.restore();
         ctx.restore();
       },
     };

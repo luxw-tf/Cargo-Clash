@@ -1,63 +1,76 @@
-// Arm wrestling. Mash your key to tilt the locked forearm your way and slam it on your pad.
+// Arm wrestling. Mash your key to tilt the locked forearm your way and slam it on your pad. A steady rhythm
+// builds grip (each pull counts more), and the player about to be slammed braces, so near-wins can turn around.
 import { DuelDef, PadState } from "../types";
-import { C, PLAYER, boil, label, paperRect, rivals, rng, table, tape, tick, token } from "../draw";
-import { board, floor, pad } from "./kit";
+import { C, PLAYER, boil, label, paperRect, rivals, table, tape, tick, token } from "../draw";
+import { board, clock as now, floor, pad, popScale, shake, shards } from "./kit";
+import { sfx } from "../../ui/sound";
 
 const PX = 640, PY = 545, L = 250, TILT = 1.36, STEP = 0.035, DRIFT = 0.06;
-
-const now = () => performance.now() / 1000;
-/** A few cut-paper shards flung out from (x, y), t seconds after a point. */
-function burst(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, seed: number): void {
-  if (t < 0 || t > 0.7) return;
-  const r = rng(seed), cols = [C.orange, C.lime, C.cream], out = Math.min(1, t * 5);
-  ctx.save(); ctx.globalAlpha = Math.min(1, (0.7 - t) * 4); ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.lineJoin = "round";
-  for (let i = 0; i < 9; i++) {
-    const a = r() * Math.PI * 2, dist = (50 + r() * 80) * out, s = 7 + r() * 8;
-    ctx.save(); ctx.translate(x + Math.cos(a) * dist, y + Math.sin(a) * dist + t * t * 160); ctx.rotate(a + t * 5);
-    ctx.fillStyle = cols[i % 3]; ctx.beginPath(); ctx.moveTo(-s, -s * 0.45); ctx.lineTo(s, 0); ctx.lineTo(-s * 0.4, s * 0.55); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.restore();
-  }
-  ctx.restore();
-}
+/** Grip: presses evenly spaced (within STEADY of the last gap) fill GRIP_N pips; full grip pulls up to GRIP_MAX times harder. */
+const STEADY = 0.22, GRIP_N = 8, GRIP_MAX = 0.45;
+/** Brace: past halfway to their pad, the player about to lose pulls up to BRACE times harder. */
+const BRACE = 0.3;
+/** Sound only from the duel being played, not from the landing's live previews. */
+const live = () => typeof document !== "undefined" && !!document.querySelector?.(".duel:not([hidden])");
 export const armLock: DuelDef = {
   id: "arm-lock",
   title: "Arm Lock",
   genre: "Mash",
   line: "Mash to slam their arm down.",
   firstTo: 3,
-  goal: "Mash your key faster to slam the arm onto your pad.",
-  keys: [[{ keys: ["Space"], does: "mash to pull" }], [{ keys: ["Enter"], does: "mash to pull" }]],
+  goal: "Mash your key to slam the arm onto your pad; a steady rhythm builds grip and pulls harder.",
+  keys: [[{ keys: ["Space"], does: "mash to pull, steady builds grip" }], [{ keys: ["Enter"], does: "mash to pull, steady builds grip" }]],
   create(api) {
-    let m = 0, over = false, said = false, endAt = -9;
-    const pulse = [0, 0];
-    // computer: mashes at a rate that changes now and then; one side gets the edge each round
+    let m = 0, over = false, said = false, endAt = -9, t = 0;
+    const pulse = [0, 0], lastAt = [-9, -9], gap = [0, 0], grip = [0, 0], pressAt = [-9, -9], fullAt = [-9, -9];
+    // computer: mashes at a rate that changes now and then, a little unevenly; one side gets the edge each round
     let edge = 0;
-    const rate = [8, 8], re = [0, 0], acc = [0, 0];
+    const rate = [8, 8], re = [0, 0], wait = [0, 0], wobble = [0.3, 0.3];
     const cpu = (i: 0 | 1, dt: number): PadState => {
       re[i] -= dt;
-      if (re[i] <= 0) { re[i] = 1.5; rate[i] = i === edge ? 10 + Math.random() * 2 : 5 + Math.random() * 2.5; }
-      acc[i] += rate[i] * dt;
-      if (acc[i] >= 1) { acc[i] -= 1; return pad({ actionHit: true }); }
+      if (re[i] <= 0) { re[i] = 1.5; rate[i] = i === edge ? 10 + Math.random() * 2 : 5.5 + Math.random() * 2.5; }
+      if ((wait[i] -= dt) <= 0) { wait[i] += (1 + (Math.random() - 0.5) * wobble[i]) / rate[i]; return pad({ actionHit: true }); }
       return pad();
     };
     return {
       cpu,
       resetRound() {
-        m = 0; over = false; said = false; endAt = -9; pulse[0] = pulse[1] = 0;
-        edge = Math.random() < 0.5 ? 0 : 1; re[0] = re[1] = acc[0] = acc[1] = 0;
+        m = 0; over = false; said = false; endAt = -9; t = 0;
+        for (const i of [0, 1]) { pulse[i] = gap[i] = grip[i] = re[i] = wait[i] = 0; lastAt[i] = pressAt[i] = fullAt[i] = -9; wobble[i] = 0.15 + Math.random() * 0.5; }
+        edge = Math.random() < 0.5 ? 0 : 1;
       },
       update(dt, pads) {
         if (over) return;
+        t += dt;
         for (const i of [0, 1] as const) {
           pulse[i] = Math.max(0, pulse[i] - dt * 6);
-          if (pads[i].actionHit) { m += i === 0 ? -STEP : STEP; pulse[i] = 1; }
+          if (t - lastAt[i] > 0.4) grip[i] = Math.max(0, grip[i] - dt * 12); // stop pulling and the grip slackens
+          if (!pads[i].actionHit) continue;
+          // grip: this gap between presses close to the last one = steady rhythm
+          const g = t - lastAt[i];
+          if (gap[i] > 0 && g < 0.4 && Math.abs(g - gap[i]) <= gap[i] * STEADY) {
+            grip[i] = Math.min(GRIP_N, grip[i] + 1);
+            if (grip[i] === GRIP_N && now() - fullAt[i] > 1.5) { fullAt[i] = now(); if (live()) sfx.pickup(); }
+          } else grip[i] = Math.max(0, grip[i] - 3);
+          gap[i] = g; lastAt[i] = t; pressAt[i] = now();
+          const dirn = i === 0 ? -1 : 1, losing = Math.max(0, -dirn * m - 0.5) / 0.5; // 0..1 as the arm nears my rival's pad
+          // a long stalemate wears the brace off and makes every pull count more, so the round always ends
+          const late = Math.max(0, t - 10), brace = BRACE * Math.max(0, 1 - late / 4);
+          m += dirn * STEP * (1 + GRIP_MAX * grip[i] / GRIP_N) * (1 + brace * losing) * (1 + late * 0.12);
+          pulse[i] = 1;
         }
         m -= Math.sign(m) * Math.min(Math.abs(m), DRIFT * dt);
         if (!said && Math.abs(m) > 0.8) { said = true; api.say(`${PLAYER[m < 0 ? 0 : 1].name} nearly has it`); }
-        if (m <= -1) { over = true; endAt = now(); api.point(0, `${PLAYER[0].name} slams it down`); }
-        else if (m >= 1) { over = true; endAt = now(); api.point(1, `${PLAYER[1].name} slams it down`); }
+        if (Math.abs(m) >= 1) {
+          const w = (m < 0 ? 0 : 1) as 0 | 1;
+          over = true; endAt = now(); m = w ? 1 : -1;
+          if (live()) { sfx.hit(1); sfx.crash(); }
+          api.point(w, `${PLAYER[w].name} slams it down`);
+        }
       },
       draw(ctx) {
+        const [sx, sy] = shake(endAt, 11, 0.3);
+        ctx.save(); ctx.translate(sx, sy);
         table(ctx, 24);
         rivals(ctx);
         board(ctx, 290, 170, 700, 510, 24);
@@ -110,9 +123,23 @@ export const armLock: DuelDef = {
           }
           ctx.stroke(); ctx.restore();
         }
-        if (over) burst(ctx, tx, ty, te, 40 + (m < 0 ? 0 : 1));
-        label(ctx, "Space", 380, 650, 18, "cream", C.ink, { seed: 36, rot: -0.04 });
-        label(ctx, "Enter", 900, 650, 18, "cream", C.ink, { seed: 37, rot: 0.04 });
+        if (over && te < 0.8) shards(ctx, tx, ty, endAt, 40 + (m < 0 ? 0 : 1), 10, 120);
+        // each player's key chip pops on every press, with their grip pips beside it (full grip glows in their paper)
+        for (const i of [0, 1] as const) {
+          const kx = i ? 900 : 380, k = popScale(pressAt[i], 0.18), full = grip[i] >= GRIP_N;
+          ctx.save(); ctx.translate(kx, 650); ctx.scale(k, k);
+          label(ctx, i ? "Enter" : "Space", 0, 0, 18, full ? PLAYER[i].paper : "cream", C.ink, { seed: 36 + i, rot: i ? 0.04 : -0.04 });
+          ctx.restore();
+          ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = C.ink;
+          for (let q = 0; q < GRIP_N; q++) {
+            const px = kx + (i ? -1 : 1) * (52 + q * 13);
+            ctx.beginPath(); ctx.arc(px, 650, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = q < Math.floor(grip[i]) ? PLAYER[i].color : "rgba(243,230,207,0.18)"; ctx.fill(); ctx.stroke();
+          }
+          ctx.restore();
+          if (now() - fullAt[i] < 0.6) label(ctx, "Grip!", kx, 612, 20, PLAYER[i].paper, C.ink, { seed: 38 + i, rot: i ? 0.08 : -0.08 });
+        }
+        ctx.restore();
       },
     };
   },
