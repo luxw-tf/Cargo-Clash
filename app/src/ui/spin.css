@@ -296,17 +296,24 @@ html.payout-open, html.payout-open body { overflow: hidden; }
 /* small torn scraps collaged into the empty corners, over the frames and under the lettering */
 .bit { position: absolute; z-index: 2; height: auto; pointer-events: none; filter: drop-shadow(6px 8px 0 rgb(0 0 0 / .5));
   animation: jitter .5s steps(1) infinite; opacity: calc(1 - var(--p, 0) * 1.6); }
-.bit-1 { width: 11%; left: 26%; top: 6%; rotate: -12deg; }
-.bit-2 { width: 12%; left: 53%; top: 83%; rotate: 5deg; }
-.bit-3 { width: 4.2%; left: 64%; top: 70%; rotate: 62deg; }
+/* scraps with a job: a checkerboard "race flag" patch tucked under Vex's sheet in the top-left corner,
+   and an orange layer peeking out from under the bottom-right corner behind Rush's lime sheet */
+.bit-1 { width: 12%; left: -1.5%; top: -2%; rotate: -9deg; }
+.bit-3 { width: 7%; right: 0; left: auto; bottom: 1%; rotate: -78deg; z-index: 2; }
 .intro.playing .bit { opacity: 0; }
 .intro.playing .bit-1 { animation: slap .3s steps(3) 1s both; }
-.intro.playing .bit-2, .intro.playing .bit-3 { animation: slap .3s steps(3) 2.7s both; }
+.intro.playing .bit-3 { animation: slap .3s steps(3) 2.7s both; }
 /* runs down the diagonal band, exactly parallel to the orange strip above it (16deg) */
 .vs-title { position: absolute; z-index: 4; left: 56%; top: 49.5%; translate: -50% -50%; display: grid; justify-items: center; gap: 24px; rotate: 16deg; text-align: center; }
 .f-rush polygon { stroke: var(--orange); }
 .f-vex polygon { stroke: var(--lime); }
-.intro-title { margin: 0; line-height: 0; }
+.intro-title { position: relative; margin: 0; line-height: 0; }
+/* the name sits on a torn kraft strip taped down at both ends, so it is attached to the page */
+.title-sheet { position: absolute; z-index: -1; left: -7%; right: -7%; top: -26%; bottom: -30%; pointer-events: none; }
+.ts-paper { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(8px 10px 0 rgb(0 0 0 / .5)); }
+.ts-tape { position: absolute; width: 12%; height: auto; opacity: .92; }
+.ts-l { left: 1%; top: -8%; rotate: -38deg; } .ts-r { right: 1%; bottom: -6%; rotate: -30deg; }
+.intro.playing .title-sheet { animation: slap .3s steps(3) 2.95s both; }
 .mark.hero { font-size: min(5.2vw, 9.6cqh, 88px); gap: .07em; }
 .intro-line { margin: 0 4% 0 0; justify-self: end; max-width: 27ch; text-align: right; color: var(--cream); font-family: var(--type); font-size: clamp(15px, 1.25vw, 19px); line-height: 1.3; text-shadow: 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink); }
 .intro-cue {

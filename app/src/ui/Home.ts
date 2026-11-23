@@ -204,13 +204,9 @@ export class Home {
     });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePayout(); });
 
-    // the cast around the machine: they follow the mouse in depth, lean in while it spins, cheer when it lands
+    // the cast around the machine: they lean in while it spins and cheer when it lands (no mouse parallax)
     const cast = this.el.querySelector<HTMLElement>(".cast")!;
     const kids = [...cast.querySelectorAll<HTMLElement>(".kid")];
-    this.el.addEventListener("pointermove", (e) => {
-      cast.style.setProperty("--mx", ((e.clientX / innerWidth) * 2 - 1).toFixed(3));
-      cast.style.setProperty("--my", ((e.clientY / innerHeight) * 2 - 1).toFixed(3));
-    });
     let cheerT = 0;
     const cheer = () => {
       clearTimeout(cheerT);
@@ -386,12 +382,11 @@ export class Home {
         <section class="intro" id="top" aria-label="Introduction">
           ${frame("f-rush", "strip-orange", "shot-vex-eye")}${frame("f-vex", "strip-lime", "shot-rush-eyes")}
           <img class="bit bit-1" src="${ART("comic/scrap-check.webp")}" alt="" aria-hidden="true">
-          <img class="bit bit-2" src="${ART("comic/scrap-kraft.webp")}" alt="" aria-hidden="true">
           <img class="bit bit-3" src="${ART("comic/scrap-orange-2.webp")}" alt="" aria-hidden="true">
           <p class="line line-rush"><span class="sr-only">Rush: </span>${say("This time | the Belt's mine.", 1.05, .2)}</p>
           <p class="line line-vex"><span class="sr-only">Vex: </span>${say("You said that | last Cup.", 2.7, .22)}</p>
           <div class="vs-title">
-            <h1 class="intro-title"><span class="sr-only">Duelyard: a two-player duel arcade</span>${wordmark("hero")}</h1>
+            <h1 class="intro-title"><span class="sr-only">Duelyard: a two-player duel arcade</span><span class="title-sheet" aria-hidden="true"><img class="ts-paper" src="${ART("comic/scrap-kraft.webp")}" alt=""><img class="ts-tape ts-l" src="${ART("ui/tape-a.webp")}" alt=""><img class="ts-tape ts-r" src="${ART("ui/tape-b.webp")}" alt=""></span>${wordmark("hero")}</h1>
             <a class="intro-cue" href="#machine">Scroll to pull the lever <span aria-hidden="true">&darr;</span></a>
           </div>
           <button class="intro-skip" type="button">Skip</button>
