@@ -42,7 +42,7 @@ function title(o: { id?: string; kick: string; a: string; b: string; pa: Paper; 
     `<span class="ttl-sh ${cls}"><span class="ttl-cut" style="clip-path:${torn(o.seed + k, 7)}"><span class="ttl-slab t-${paper}" style="clip-path:${torn(o.seed + k + 40, 5)}">${txt}</span></span></span>`;
   return `<h2 class="ttl${o.big ? " big" : ""}"${o.id ? ` id="${o.id}"` : ""}>
     <span class="ttl-kick">${o.kick}</span>
-    <span class="ttl-row">${slab(o.a, o.pa, 0, "s-a")}<span class="sr-only"> </span>${slab(o.b, o.pb, 9, "s-b")}</span>
+    <span class="ttl-row">${o.big ? `<span class="close-burst" aria-hidden="true"></span>` : ""}${slab(o.a, o.pa, 0, "s-a")}<span class="sr-only"> </span>${slab(o.b, o.pb, 9, "s-b")}</span>
   </h2>`;
 }
 
@@ -705,7 +705,6 @@ export class Home {
           <span class="close-kid ck-vex" aria-hidden="true"><img class="ck-back" src="${ART("comic/back-vex-call.webp")}" alt=""><img class="ck-body" src="${ART("poses/vex-call.webp")}" alt=""></span>
           <div class="wrap">
             <div class="close-stage">
-              <span class="close-burst" aria-hidden="true"></span>
               <p class="close-bubble cb-rush" aria-hidden="true"><span style="clip-path:${torn(121, 3)}">Best of five. Right now.</span></p>
               ${title({ kick: "Rush vs Vex · tonight", a: "Settle", b: "it.", pa: "lime", pb: "orange", seed: 113, big: true })}
               <p class="close-bubble cb-vex" aria-hidden="true"><span style="clip-path:${torn(127, 3)}">Your pick. I'll wait.</span></p>

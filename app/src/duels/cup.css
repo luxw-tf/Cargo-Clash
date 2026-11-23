@@ -429,3 +429,6 @@
 
 /* review fix: the corner scraps read as debris */
 .cx-scrap { display: none; }
+.cx-vs-pick { margin-top: 8px; justify-self: center; }
+.cx-vs-pick button { background: var(--cream) var(--tex-cream) center / 120px; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+.cx-vs-pick button[aria-checked="true"] { background: var(--lime) var(--tex-lime) center / 120px; color: var(--ink); }

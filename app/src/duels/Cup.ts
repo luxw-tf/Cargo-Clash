@@ -5,6 +5,7 @@
 //  belt    the ceremony: winner on the podium holding the Belt up, confetti, the updated rivalry record
 // Locally the pick is Math.random; online it will come from MagicBlock VRF.
 
+import { opponent, setOpponent } from "./opponent";
 import "./cup.css";
 import { DUELS } from "./registry";
 import { DuelRunner } from "./DuelRunner";
@@ -103,6 +104,12 @@ export class Cup {
       else if (a === "next") this.pick();
       else if (a === "pull") this.pull();
     }));
+    this.root.querySelectorAll<HTMLButtonElement>("[data-o]").forEach((b) => b.addEventListener("click", () => {
+      const o = b.dataset.o as "friend" | "cpu";
+      if (o === opponent()) return;
+      setOpponent(o); this.intro();
+      this.root.querySelector<HTMLButtonElement>(`[data-o="${o}"]`)?.focus({ preventScroll: true });
+    }));
     this.root.querySelector<HTMLElement>("[data-focus]")?.focus({ preventScroll: true });
   }
 
@@ -152,7 +159,8 @@ export class Cup {
         <img class="cx-kid" src="${ART(`cast/${KID(p)}.webp`)}" alt="${name(p)}"${looksAway(`cast/${KID(p)}.webp`, p ? 1280 : 0) ? ' style="scale:-1 1"' : ""}>
         <figcaption>
           ${this.lbl(name(p), PAPER[p], 40 + p * 3, "cx-name")}
-          <span class="cx-typed-s">${p === 0 ? "P1 · W A S D + Space" : "P2 · Arrows + Enter"}</span>
+          <span class="cx-typed-s">${p === 0 ? "P1 · W A S D + Space" : opponent() === "cpu" ? "P2 · the computer" : "P2 · Arrows + Enter"}</span>
+          ${p === 1 ? `<span class="how-vs-pick cx-vs-pick" role="radiogroup" aria-label="Who plays ${name(1)}">${(["friend", "cpu"] as const).map((o) => `<button type="button" role="radio" aria-checked="${(o === "cpu") === (opponent() === "cpu")}" data-o="${o}">${o === "cpu" ? "Computer" : "Friend"}</button>`).join("")}</span>` : ""}
           <span class="cx-cups">${tally(Math.min(rec.cups[p], 9), Math.max(3, Math.min(rec.cups[p], 9)))}<b>${rec.cups[p]} ${rec.cups[p] === 1 ? "Cup" : "Cups"}</b></span>
         </figcaption>
       </figure>`;

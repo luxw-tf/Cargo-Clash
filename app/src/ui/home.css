@@ -528,3 +528,10 @@ html.on-home { scroll-behavior: smooth; scroll-padding-top: 76px; background: #0
 .close-kid.ck-rush { left: max(64px, calc(50% - 700px)); }
 .close-kid.ck-vex { right: max(64px, calc(50% - 700px)); }
 @media (max-width: 1400px) { .close-kid { height: clamp(280px, 25vw, 360px); } .close-bubble span { max-width: 15ch; font-size: 17px; } }
+/* the burst is pinned to the SETTLE IT. slabs themselves, so the title sits dead centre of the spikes;
+   the section gets the headroom the top spike needs, so nothing is cut flat */
+.ttl.big .ttl-row { position: relative; }
+.ttl.big .ttl-row .close-burst { left: 50%; top: 50%; width: calc(100% + clamp(200px, 22vw, 340px)); translate: -50% -50%; z-index: -1; }
+.ttl.big .ttl-sh { z-index: 1; }
+.close-stage { padding-top: clamp(150px, 16vw, 230px); }
+.close .ttl.big .ttl-kick { position: relative; z-index: 2; translate: 0 -10px; }
