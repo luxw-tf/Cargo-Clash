@@ -1,0 +1,7 @@
+# keep LF everywhere so shell scripts run in WSL/Linux and diffs stay clean on every OS
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
+*.woff binary
+*.woff2 binary
