@@ -318,7 +318,7 @@ export class Home {
     const root = this.el.querySelector<HTMLElement>(".qd")!;
     const call = root.querySelector<HTMLElement>(".qd-call")!;
     const sc = [root.querySelector<HTMLElement>(".qd-s0")!, root.querySelector<HTMLElement>(".qd-s1")!];
-    const NAME = ["Rush", "Vex"];
+    const NAME = ["Dot", "Brick"];
     let state: "idle" | "armed" | "steady" | "draw" | "point" = "idle";
     let armed = [false, false], score = [0, 0], timer = 0, inView = false;
     const say = (t: string, cls = "") => { call.textContent = t; root.dataset.state = cls; };
@@ -386,7 +386,7 @@ export class Home {
           <p class="line line-rush"><span class="sr-only">Rush: </span>${say("This time | the Belt's mine.", 1.05, .2)}</p>
           <p class="line line-vex"><span class="sr-only">Vex: </span>${say("You said that | last Cup.", 2.7, .22)}</p>
           <div class="vs-title">
-            <h1 class="intro-title"><span class="sr-only">Duelyard: a two-player duel arcade</span><span class="title-sheet" aria-hidden="true"><img class="ts-paper" src="${ART("comic/scrap-kraft.webp")}" alt=""><img class="ts-tape ts-l" src="${ART("ui/tape-a.webp")}" alt=""><img class="ts-tape ts-r" src="${ART("ui/tape-b.webp")}" alt=""></span>${wordmark("hero")}</h1>
+            <h1 class="intro-title"><span class="sr-only">Duelyard: a two-player duel arcade</span><span class="title-sheet" aria-hidden="true"><img class="ts-paper" src="${ART("comic/scrap-kraft.webp")}" alt=""></span>${wordmark("hero")}</h1>
             <a class="intro-cue" href="#machine">Scroll to pull the lever <span aria-hidden="true">&darr;</span></a>
           </div>
           <button class="intro-skip" type="button">Skip</button>
@@ -469,16 +469,16 @@ export class Home {
             <h2 class="sec-h" id="qd-h"><span class="h-label orange" style="clip-path:${torn(91, 4)}">Settle it right here</span></h2>
             <p class="sec-sub">A round of Quick Draw, no loading. Wait for DRAW, then hit your key first. Fire early and the point goes to your rival. First to three.</p>
             <div class="qd-stage">
-              <button class="qd-side qd-p1" type="button" data-p="0" aria-label="Rush: fire (Space)">
-                <img class="qd-back" src="${ART("comic/back-rush.webp")}" alt=""><img class="qd-kid" src="${ART("cast/rush.webp")}" alt="">
+              <button class="qd-side qd-p1" type="button" data-p="0" aria-label="Dot: fire (Space)">
+                <span class="qd-fig qd-dot"><img class="qd-back" src="${ART("comic/back-dot.webp")}" alt=""><img class="qd-kid" src="${ART("cast/dot.webp")}" alt=""></span>
                 <span class="qd-key"><kbd>Space</kbd></span>
               </button>
               <div class="qd-card" style="clip-path:${torn(97, 6)}">
                 <p class="qd-score" aria-live="polite"><b class="qd-s0">0</b><i>–</i><b class="qd-s1">0</b></p>
                 <p class="qd-call" aria-live="assertive">Both fire to start</p>
               </div>
-              <button class="qd-side qd-p2" type="button" data-p="1" aria-label="Vex: fire (Enter)">
-                <img class="qd-back" src="${ART("comic/back-vex.webp")}" alt=""><img class="qd-kid" src="${ART("cast/vex.webp")}" alt="">
+              <button class="qd-side qd-p2" type="button" data-p="1" aria-label="Brick: fire (Enter)">
+                <span class="qd-fig qd-brick"><img class="qd-back" src="${ART("comic/back-brick.webp")}" alt=""><img class="qd-kid" src="${ART("cast/brick.webp")}" alt=""></span>
                 <span class="qd-key"><kbd>Enter</kbd></span>
               </button>
             </div>

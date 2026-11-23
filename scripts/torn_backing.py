@@ -2,7 +2,7 @@
 
 The character's alpha is grown outward by ~R px, the edge is torn with a smooth noise field, filled with a
 paper texture (orange behind Vex, lime behind Rush) and given a thin cream core along the tear.
-Output: app/public/art/comic/back-{vex,rush}.webp, padded by PAD px on every side of the cast image.
+Output: app/public/art/comic/back-{vex,rush,dot,brick}.webp, padded by PAD px on every side of the cast image.
 
 Usage: python scripts/torn_backing.py
 """
@@ -15,7 +15,10 @@ from scipy import ndimage
 ROOT = Path(__file__).resolve().parent.parent
 ART = ROOT / "app" / "public" / "art"
 PAD, R = 70, 17
-JOBS = {"vex": ("cast/vex.webp", "tex/orange.jpg", (-22, -14), 3), "rush": ("cast/rush.webp", "tex/lime.jpg", (22, -10), 9)}
+JOBS = {
+    "vex": ("cast/vex.webp", "tex/orange.jpg", (-22, -14), 3), "rush": ("cast/rush.webp", "tex/lime.jpg", (22, -10), 9),
+    "dot": ("cast/dot.webp", "tex/lime.jpg", (20, -12), 5), "brick": ("cast/brick.webp", "tex/orange.jpg", (-20, -12), 7),
+}
 
 for name, (src, tex, (ox, oy), seed) in JOBS.items():
     im = Image.open(ART / src).convert("RGBA")
