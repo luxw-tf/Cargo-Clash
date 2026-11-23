@@ -2,14 +2,15 @@
 // to the next. Only runs while the screen is visible. Picking a channel switches to it; the page
 // decides what clicking the screen does (it opens that duel to play for real).
 import { puckRush } from "../duels/games/puckRush";
-import { rallyPaddle } from "../duels/games/rallyPaddle";
-import { ringOut } from "../duels/games/ringOut";
-import { tugLine } from "../duels/games/tugLine";
-import { quickDraw } from "../duels/games/quickDraw";
+import { headBall } from "../duels/games/headBall";
+import { spikeRun } from "../duels/games/spikeRun";
+import { stackUp } from "../duels/games/stackUp";
+import { inkTanks } from "../duels/games/inkTanks";
 import type { DuelDef, DuelInstance, PadState } from "../duels/types";
 import { quiet } from "./sound";
 
-export const CHANNELS: DuelDef[] = [puckRush, rallyPaddle, ringOut, tugLine, quickDraw];
+// the five liveliest to watch: the newest duels, not the first ones built
+export const CHANNELS: DuelDef[] = [puckRush, headBall, spikeRun, stackUp, inkTanks];
 const HOLD = 15; // seconds on a channel before cutting to the next
 
 export interface TvState { channel: number; score: [number, number]; scorer?: 0 | 1; cut: boolean }
