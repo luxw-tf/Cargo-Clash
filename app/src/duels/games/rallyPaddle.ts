@@ -1,5 +1,5 @@
 import { DuelDef, PadState } from "../types";
-import { C, PLAYER, boil, clamp, frameStrips, label, paperRect, speedLines, table, tape, token } from "../draw";
+import { C, PLAYER, boil, clamp, frameStrips, label, paperRect, playerToken, speedLines, table, tape, token } from "../draw";
 import { clock, pad, popScale, shake, shards } from "./kit";
 import { sfx } from "../../ui/sound";
 
@@ -25,6 +25,8 @@ export const rallyPaddle: DuelDef = {
     const py = [0, 0], pv = [0, 0], snap = [0, 0], cd = [0, 0], hitAt = [-9, -9];
     const ball = { x: 0, y: 0, vx: 0, vy: 0, speed: SERVE, last: -1 as -1 | 0 | 1, smash: 0 };
     let serve: 1 | -1 = Math.random() < 0.5 ? 1 : -1;
+    /** The ball's last few spots, for a fading trail in the hitter's colour. */
+    const trail: { x: number; y: number }[] = [];
     let hits = 0, hitsAt = -9, smashAt = -9, sx = 0, sy = 0, outAt = -9, outY = 0, outSide: 0 | 1 = 0, wallAt = -9;
     const px = [F.x + 30, F.x + F.w - 30 - PW];
     const fx = (i: 0 | 1) => px[i] + (i === 0 ? 1 : -1) * SNAP_D * Math.sin(Math.PI * clamp(1 - snap[i] / SNAP, 0, 1)) * (snap[i] > 0 ? 1 : 0);
@@ -64,7 +66,7 @@ export const rallyPaddle: DuelDef = {
         Object.assign(ball, { x: F.x + F.w / 2, y: F.y + F.h / 2, speed: SERVE, last: -1, smash: 0 });
         const a = (Math.random() - 0.5) * 0.7;
         ball.vx = Math.cos(a) * ball.speed * serve; ball.vy = Math.sin(a) * ball.speed;
-        hits = 0;
+        hits = 0; trail.length = 0;
       },
       update(dt, pads) {
         for (const i of [0, 1] as const) {
@@ -77,6 +79,7 @@ export const rallyPaddle: DuelDef = {
         }
         const ox = ball.x;
         ball.x += ball.vx * dt; ball.y += ball.vy * dt;
+        trail.unshift({ x: ball.x, y: ball.y }); if (trail.length > 9) trail.pop();
         ball.smash = Math.max(0, ball.smash - dt);
         if (ball.y < F.y + BR || ball.y > F.y + F.h - BR) {
           ball.y = clamp(ball.y, F.y + BR, F.y + F.h - BR);
@@ -125,9 +128,16 @@ export const rallyPaddle: DuelDef = {
         paperRect(ctx, F.x - 24, F.y - 24, F.w + 48, F.h + 48, "night", 11, true, { rim: 0, ink: 3, lift: 12 });
         frameStrips(ctx, F.x - 24, F.y - 24, F.w + 48, F.h + 48, 11);
         paperRect(ctx, F.x, F.y, F.w, F.h, "kraft", 5, false, { ink: 3, jag: 2.5, grain: 0.25 }); // a kraft table, cream lines
-        // white table lines, cut from cream paper
-        ctx.strokeStyle = C.cream; ctx.lineWidth = 6;
+        // each half leans toward its player's colour, so you always know which end is yours
+        ctx.globalAlpha = 0.13; ctx.fillStyle = C.orange; ctx.fillRect(F.x, F.y, F.w / 2, F.h);
+        ctx.fillStyle = C.lime; ctx.globalAlpha = 0.11; ctx.fillRect(mx, F.y, F.w / 2, F.h); ctx.globalAlpha = 1;
+        // table lines, cut from cream paper; they run orange once the rally is really flying
+        const hot = clamp((ball.speed - 800) / 350, 0, 1);
+        ctx.strokeStyle = hot > 0.5 ? C.orange : C.cream; ctx.lineWidth = 6 + hot * 2;
         ctx.strokeRect(F.x + 12, F.y + 12, F.w - 24, F.h - 24);
+        ctx.setLineDash([18, 14]); ctx.lineWidth = 3; ctx.globalAlpha = 0.7;
+        ctx.beginPath(); ctx.moveTo(F.x + 12, F.y + F.h / 2); ctx.lineTo(F.x + F.w - 12, F.y + F.h / 2); ctx.stroke();
+        ctx.setLineDash([]); ctx.globalAlpha = 1;
         // the net: a taped strip of cream mesh
         paperRect(ctx, mx - 8, F.y - 18, 16, F.h + 36, "cream", 19, true, { rim: 2, ink: 2.5, lift: 5, jag: 1.5 });
         ctx.strokeStyle = "rgba(22,18,15,0.45)"; ctx.lineWidth = 1.5; ctx.beginPath();
@@ -151,17 +161,26 @@ export const rallyPaddle: DuelDef = {
           ctx.translate(x + PW / 2, py[i] + PH / 2); ctx.scale(k, 2 - k);
           paperRect(ctx, -PW / 2, -PH / 2, PW, PH, PLAYER[i].paper, 20 + i, true, { rim: 4, ink: 3, lift: 6, jag: 2 });
           ctx.restore();
+          // the player's face on a medallion riveted to the middle of the bat
+          playerToken(ctx, i, x + PW / 2, py[i] + PH / 2, 21, 30);
           const ready = cd[i] <= 0, cx = px[i] + PW / 2 + (i === 0 ? -24 : 24);
           ctx.fillStyle = ready ? PLAYER[i].color : "rgba(243,230,207,0.3)";
           ctx.fillRect(cx - 3, py[i] + PH / 2 - 22, 6, ready ? 44 : 44 * (1 - cd[i] / SNAP_CD));
         }
-        // the ball: no boil (it moves fast); it carries the hitter's colour, bright after a smash
+        // the ball: no boil (it moves fast); a fading trail in the hitter's colour, then the ball itself
+        trail.forEach((t, k) => {
+          if (k === 0) return;
+          ctx.globalAlpha = 0.42 * (1 - k / trail.length);
+          ctx.fillStyle = ball.last >= 0 ? PLAYER[ball.last].color : C.cream;
+          ctx.beginPath(); ctx.arc(t.x, t.y, BR * (1 - k / (trail.length + 2)), 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.globalAlpha = 1;
         speedLines(ctx, ball.x, ball.y, ball.vx, ball.vy, BR, 380);
         if (ball.last >= 0) {
           ctx.fillStyle = PLAYER[ball.last].color; ctx.globalAlpha = ball.smash > 0 ? 0.95 : 0.5;
           ctx.beginPath(); ctx.arc(ball.x, ball.y + 2, BR + (ball.smash > 0 ? 9 : 5), 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
         }
-        token(ctx, ball.x, ball.y, BR, "cream", undefined, 9);
+        token(ctx, ball.x, ball.y, BR + 3, "cream", undefined, 9);
         shards(ctx, sx, sy, smashAt, 9, 6, 55);
         ctx.restore();
       },

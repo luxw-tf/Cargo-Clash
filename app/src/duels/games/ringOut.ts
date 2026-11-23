@@ -120,7 +120,14 @@ export const ringOut: DuelDef = {
         // the mat: a kraft disc inside a braided rope
         ctx.fillStyle = C.shadow; ctx.beginPath(); ctx.arc(CX, CY + 8, R + 16, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = C.cream; ctx.beginPath(); ctx.arc(CX, CY, R + 16, 0, Math.PI * 2); ctx.fill();
-        paint(ctx, "cream", CX - R, CY - R); ctx.beginPath(); ctx.arc(CX, CY, R + 4, 0, Math.PI * 2); ctx.fill();
+        // the mat: packed kraft like a sumo ring's sand, each half leaning toward its player's colour
+        paint(ctx, "kraft", CX - R, CY - R); ctx.beginPath(); ctx.arc(CX, CY, R + 4, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.16; ctx.fillStyle = C.orange; ctx.beginPath(); ctx.arc(CX, CY, R + 4, Math.PI / 2, Math.PI * 1.5); ctx.fill();
+        ctx.fillStyle = C.lime; ctx.globalAlpha = 0.13; ctx.beginPath(); ctx.arc(CX, CY, R + 4, -Math.PI / 2, Math.PI / 2); ctx.fill();
+        // the logo's burst, printed faintly in the middle of the mat
+        ctx.globalAlpha = 0.12; ctx.fillStyle = C.ink; ctx.beginPath();
+        for (let k = 0; k < 24; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 12, r = k % 2 ? 62 : 118; ctx.lineTo(CX + Math.cos(a) * r, CY + Math.sin(a) * r * 0.92); }
+        ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
         // once the mat shrinks, the lost ring is inked over: off the mat is out
         if (rad < R) {
           ctx.fillStyle = "rgba(22,18,15,0.55)"; ctx.beginPath();
@@ -148,6 +155,8 @@ export const ringOut: DuelDef = {
           const o = b[i];
           // no boil on the moving bodies, so fast shoves stay smooth
           ctx.save();
+          // a soft ground shadow keeps each fighter standing on the mat
+          ctx.fillStyle = "rgba(22,18,15,0.32)"; ctx.beginPath(); ctx.ellipse(o.x + 4, o.y + BR * 0.72, BR * 0.95, BR * 0.34, 0, 0, Math.PI * 2); ctx.fill();
           speedLines(ctx, o.x, o.y, o.vx, o.vy, BR, 520);
           // dash-ready ring: a dashed cream cut line
           if (o.cd === 0) {

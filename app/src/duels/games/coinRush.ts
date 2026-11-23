@@ -35,13 +35,14 @@ const drawShards = (ctx: CanvasRenderingContext2D, list: Shard[]) => {
     ctx.restore();
   }
 };
-// one loose coin: a punched kraft disc with an embossed ring and a cream glint
+// one loose coin: a punched cream disc (orange for gold) with an embossed kraft ring and a glint,
+// bright enough to read on the dark court
 const coin = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number, seed: number, gold = false) => {
-  token(ctx, x, y, r, gold ? "orange" : "kraft", undefined, 100 + (seed % 7));
+  token(ctx, x, y, r, gold ? "orange" : "cream", undefined, 100 + (seed % 7));
   ctx.lineWidth = 2.5; ctx.strokeStyle = C.kraftDark; ctx.beginPath(); ctx.arc(x, y, r * 0.6, 0, Math.PI * 2); ctx.stroke();
   ctx.lineWidth = 1.5; ctx.strokeStyle = C.cream; ctx.beginPath(); ctx.arc(x - 1, y - 1.5, r * 0.6, Math.PI * 1.05, Math.PI * 1.6); ctx.stroke();
   const g = 2.5 + Math.max(0, Math.sin(now() * 3 + seed)) * 3, gx = x - r * 0.42, gy = y - r * 0.45;
-  ctx.fillStyle = C.cream; ctx.beginPath();
+  ctx.fillStyle = gold ? C.cream : C.white; ctx.beginPath();
   ctx.moveTo(gx, gy - g); ctx.lineTo(gx + g * 0.3, gy); ctx.lineTo(gx, gy + g); ctx.lineTo(gx - g * 0.3, gy); ctx.closePath(); ctx.fill();
 };
 
