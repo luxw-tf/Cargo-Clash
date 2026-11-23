@@ -1,0 +1,350 @@
+// The Cup: best of five duels, first to three takes the Belt.
+//  intro   the rivalry: Rush and Brick face off, who holds the Belt, one Start button
+//  pick    the landing's slot machine picks the duel (no repeats), then a "Round N" banner, then the duel
+//  sheet   between rounds: the pinned score sheet, tallies, the score, who pulls the lever next
+//  belt    the ceremony: winner on the podium holding the Belt up, confetti, the updated rivalry record
+// Locally the pick is Math.random; online it will come from MagicBlock VRF.
+
+import "./cup.css";
+import { DUELS } from "./registry";
+import { DuelRunner } from "./DuelRunner";
+import { PLAYER } from "./draw";
+import type { DuelDef } from "./types";
+import { addCup, readRecord } from "./record";
+import { slotHtml, spinTo, settle } from "../ui/wheel";
+import { ART, torn, tilt, seeded } from "../ui/paper";
+
+const WIN = 3;
+const ROUNDS = 5;
+type P = 0 | 1;
+interface Round { id: string; w: P }
+
+const KID = ["rush", "brick"] as const;
+const PAPER = ["orange", "lime"] as const;
+const name = (p: P) => PLAYER[p].name;
+const title = (id: string) => DUELS.find((d) => d.id === id)?.title ?? id;
+const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"}`;
+
+const BACK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`;
+
+/** Hand-drawn tally strokes: `n` inked out of `of`, the newest one draws itself in. */
+function tally(n: number, of: number, fresh = false): string {
+  let lines = "";
+  for (let i = 0; i < of; i++) {
+    const x = 8 + i * 14, r = seeded(i * 7 + n)();
+    const cls = i < n ? (fresh && i === n - 1 ? "ink fresh" : "ink") : "ghost";
+    lines += `<path class="${cls}" pathLength="1" d="M${x + 2 + r * 2} 5 Q${x - 1} 24 ${x + r * 3} 43"/>`;
+  }
+  return `<svg class="cx-tally" viewBox="0 0 ${of * 14 + 6} 48" aria-hidden="true">${lines}</svg>`;
+}
+
+export class Cup {
+  readonly root = document.createElement("div");
+  private wins: [number, number] = [0, 0];
+  private rounds: Round[] = [];
+  private busy = false;
+  /** Bumped on start/stop so timers from an abandoned Cup do nothing. */
+  private gen = 0;
+
+  constructor(parent: HTMLElement, private runner: DuelRunner, private onExit: () => void) {
+    this.root.className = "cup cx";
+    this.root.hidden = true;
+    parent.append(this.root);
+  }
+
+  start(): void {
+    this.gen++;
+    this.wins = [0, 0];
+    this.rounds = [];
+    this.busy = false;
+    this.root.hidden = false;
+    this.intro();
+  }
+
+  stop(): void { this.gen++; this.busy = false; this.root.hidden = true; this.runner.stop(); }
+
+  // ---------- shared pieces ----------
+
+  private frame(screen: string, body: string, opts: { score?: boolean } = {}): void {
+    const scraps = [
+      `<i class="cx-scrap s1 p-orange" style="clip-path:${torn(3, 9)}"></i>`,
+      `<i class="cx-scrap s2 p-lime" style="clip-path:${torn(8, 9)}"></i>`,
+      `<i class="cx-scrap s3 p-cream" style="clip-path:${torn(13, 7)}"></i>`,
+    ].join("");
+    this.root.innerHTML = `
+      <div class="cx-ground" aria-hidden="true">${scraps}</div>
+      <header class="cx-top">
+        <button class="pill small cream cx-back" data-a="exit">${BACK}<span>Arcade</span></button>
+        ${opts.score ? this.scoreChip() : ""}
+      </header>
+      <main class="cx-screen cx-${screen}">${body}</main>`;
+    this.bind();
+  }
+
+  private scoreChip(): string {
+    return `<div class="cx-chip" aria-label="Score: ${name(0)} ${this.wins[0]}, ${name(1)} ${this.wins[1]}">
+      <span class="cx-chip-n p-orange" style="clip-path:${torn(31, 2)}">${name(0)}</span>
+      <b class="cx-chip-s" style="clip-path:${torn(33, 2)}">${this.wins[0]}<i>–</i>${this.wins[1]}</b>
+      <span class="cx-chip-n p-lime" style="clip-path:${torn(35, 2)}">${name(1)}</span></div>`;
+  }
+
+  private lbl(text: string, paper: string, seed: number, cls = ""): string {
+    return `<span class="cx-lbl-w ${cls}" style="--r:${tilt(seed, 2.2)}deg"><span class="cx-lbl p-${paper}" style="clip-path:${torn(seed, 4)}">${text}</span></span>`;
+  }
+
+  private bind(): void {
+    this.root.querySelectorAll<HTMLElement>("[data-a]").forEach((b) => b.addEventListener("click", () => {
+      const a = b.dataset.a;
+      if (a === "exit") { this.stop(); this.onExit(); }
+      else if (a === "start" || a === "again") { this.start(); this.pick(); }
+      else if (a === "next") this.pick();
+      else if (a === "pull") this.pull();
+    }));
+    this.root.querySelector<HTMLElement>("[data-focus]")?.focus({ preventScroll: true });
+  }
+
+  /** Who pulls the lever: the loser of the last round, or the challenger to the Belt in round 1. */
+  private puller(): P {
+    const last = this.rounds[this.rounds.length - 1];
+    if (last) return (1 - last.w) as P;
+    const h = readRecord().holder;
+    return h === null ? 0 : ((1 - h) as P);
+  }
+
+  private pullReason(): string {
+    const p = this.puller(), last = this.rounds[this.rounds.length - 1];
+    if (last) return `${name(p)} lost round ${this.rounds.length}, so ${name(p)} pulls the lever.`;
+    const h = readRecord().holder;
+    return h === null ? `${name(p)} pulls first. Duels already played are skipped.` : `${name(p)} is the challenger, so ${name(p)} pulls first.`;
+  }
+
+  // ---------- 1. intro: the rivalry ----------
+
+  private intro(): void {
+    const rec = readRecord();
+    const fighter = (p: P) => {
+      const holds = rec.holder === p;
+      return `<figure class="cx-fighter f${p}${holds ? " holds" : ""}" style="--d:${p * 0.18}s">
+        ${holds ? `<img class="cx-crown" src="${ART("props/crown.webp")}" alt="">` : ""}
+        <img class="cx-kid" src="${ART(`cast/${KID[p]}.webp`)}" alt="${name(p)}">
+        <figcaption>
+          ${this.lbl(name(p), PAPER[p], 40 + p * 3, "cx-name")}
+          <span class="cx-typed-s">${p === 0 ? "P1 · W A S D + Space" : "P2 · Arrows + Enter"}</span>
+          <span class="cx-cups">${tally(Math.min(rec.cups[p], 9), Math.max(3, Math.min(rec.cups[p], 9)))}<b>${rec.cups[p]} ${rec.cups[p] === 1 ? "Cup" : "Cups"}</b></span>
+        </figcaption>
+      </figure>`;
+    };
+    const held = rec.holder === null
+      ? "Up for grabs"
+      : `Held by ${name(rec.holder)}${rec.streak > 1 ? ` · ${rec.streak} in a row` : ""}`;
+    this.frame("intro", `
+      ${fighter(0)}
+      <div class="cx-intro-mid">
+        <h1 class="cx-h">${this.lbl("The Cup", "orange", 51, "cx-huge")}</h1>
+        <p class="cx-typed" style="clip-path:${torn(55, 3)}">Best of five. First to three takes the Belt.</p>
+        <div class="cx-belt-hold">
+          <span class="cx-vs" style="clip-path:${torn(57, 4)}">VS</span>
+          <img class="cx-belt-img" src="${ART("props/belt.webp")}" alt="The Belt">
+          <span class="cx-tag" style="clip-path:${torn(59, 3)}">${held}</span>
+        </div>
+        <button class="pill big orange cx-go" data-a="start" data-focus>Start the Cup</button>
+        <p class="cx-fine">Each round the reels pick a duel at random. No duel comes up twice.</p>
+      </div>
+      ${fighter(1)}`);
+  }
+
+  // ---------- 2. pick: the slot machine ----------
+
+  private pick(): void {
+    const n = this.rounds.length + 1;
+    const played = this.rounds.map((r) => r.id);
+    const left = DUELS.filter((d) => !played.includes(d.id));
+    const start = left[Math.floor(Math.random() * left.length)].id;
+    const side = (p: P) => ({ who: KID[p], name: name(p), line: `${this.wins[p]} ${this.wins[p] === 1 ? "win" : "wins"}` });
+    const point = this.wins.some((w) => w === WIN - 1);
+    this.frame("pick", `
+      <div class="cx-pick-head">
+        ${this.lbl(`Round ${n} of ${ROUNDS}`, "lime", 60 + n, "cx-round")}
+        ${point ? this.lbl(this.wins[0] === this.wins[1] ? "Decider" : "Match point", "orange", 66 + n, "cx-point") : ""}
+      </div>
+      <div class="cx-machine">
+        ${slotHtml({ plaque: `Round ${n}`, left: side(0), right: side(1), played, start })}
+      </div>
+      <div class="cx-under">
+        <p class="cx-typed" style="clip-path:${torn(70 + n, 3)}">${this.pullReason()}</p>
+        <button class="pill big cx-pull" data-a="pull" data-focus>Pull the lever</button>
+      </div>`, { score: true });
+    const slot = this.root.querySelector<HTMLElement>(".cx-slot")!;
+    requestAnimationFrame(() => settle(slot));
+  }
+
+  private pull(): void {
+    if (this.busy) return;
+    const slot = this.root.querySelector<HTMLElement>(".cx-slot");
+    if (!slot) return;
+    this.busy = true;
+    const g = this.gen;
+    this.root.querySelectorAll<HTMLButtonElement>(".cx-pull, .cx-lever").forEach((b) => (b.disabled = true));
+    const played = this.rounds.map((r) => r.id);
+    const left = DUELS.filter((d) => !played.includes(d.id));
+    const pick = left[Math.floor(Math.random() * left.length)];
+    spinTo(slot, pick.id).then(() => { if (g === this.gen) this.banner(pick); });
+  }
+
+  /** "Round N: <duel>" slams down on a strip of paper, then the duel starts. */
+  private banner(d: DuelDef): void {
+    const g = this.gen, n = this.rounds.length + 1;
+    const b = document.createElement("button");
+    b.className = "cx-banner";
+    b.setAttribute("aria-label", `Round ${n}: ${d.title}. Start now`);
+    b.innerHTML = `<span class="cx-banner-in">
+      <span class="cx-banner-paper" style="clip-path:${torn(80 + n, 7)}">
+        <span class="cx-banner-k">Round ${n}</span>
+        <b class="cx-banner-t">${d.title}</b>
+        <span class="cx-banner-g">${d.goal} · First to ${d.firstTo}</span>
+      </span>
+      <i class="cx-tape t1"></i><i class="cx-tape t2"></i></span>`;
+    this.root.querySelector(".cx-pick")!.append(b);
+    const go = () => { if (g === this.gen && b.isConnected) this.play(d); };
+    b.addEventListener("click", go);
+    b.focus({ preventScroll: true });
+    setTimeout(go, 2300);
+  }
+
+  private play(d: DuelDef): void {
+    const g = this.gen;
+    this.busy = false;
+    this.root.hidden = true;
+    this.runner.start(d, {
+      managed: true,
+      onFinish: (w) => {
+        if (g !== this.gen) return;
+        this.runner.stop();
+        this.roundDone(d.id, w);
+      },
+    });
+  }
+
+  private roundDone(id: string, w: P): void {
+    this.rounds.push({ id, w });
+    this.wins[w] += 1;
+    this.root.hidden = false;
+    if (this.wins[w] >= WIN) this.belt(w); else this.sheet();
+  }
+
+  // ---------- 3. sheet: between rounds ----------
+
+  private sheet(): void {
+    const last = this.rounds[this.rounds.length - 1];
+    const n = this.rounds.length + 1;
+    const rows = Array.from({ length: ROUNDS }, (_, i) => {
+      const r = this.rounds[i];
+      if (r) {
+        return `<li class="cx-row done${i === this.rounds.length - 1 ? " fresh" : ""}">
+          <span class="cx-row-n">Round ${i + 1}</span><b class="cx-row-game">${title(r.id)}</b>
+          <span class="cx-stamp p-${PAPER[r.w]}" style="clip-path:${torn(i * 9 + 90, 2)};--r:${tilt(i * 9, 4)}deg">${name(r.w)}</span></li>`;
+      }
+      const next = i === this.rounds.length;
+      return `<li class="cx-row${next ? " next" : " later"}"><span class="cx-row-n">Round ${i + 1}</span>
+        <b class="cx-row-game">${next ? "Spin next" : "—"}</b>${next ? `<span class="cx-row-arrow" aria-hidden="true"></span>` : ""}</li>`;
+    }).join("");
+    const tallyRow = (p: P) => `<div class="cx-trow">
+      ${this.lbl(name(p), PAPER[p], 100 + p, "cx-tname")}
+      ${tally(this.wins[p], WIN, last.w === p)}</div>`;
+    const lead = this.wins[0] === this.wins[1] ? null : this.wins[0] > this.wins[1] ? 0 : 1;
+    const point = this.wins.some((x) => x === WIN - 1);
+    const status = lead === null
+      ? point ? "Two all. The next duel takes the Belt." : "All square."
+      : point ? `${name(lead as P)} is one duel from the Belt.` : `${name(lead as P)} leads.`;
+    this.frame("sheet", `
+      <img class="cx-peek win" src="${ART(`poses/${KID[last.w]}-win.webp`)}" alt="">
+      <img class="cx-peek lose" src="${ART(`poses/${KID[1 - last.w]}-lose.webp`)}" alt="">
+      <div class="cx-sheetbox">
+        <div class="cx-paper" style="clip-path:${torn(97, 6)}">
+          <div class="cx-paper-head">
+            <span class="cx-typed-k">The Cup · score sheet</span>
+            <span class="cx-typed-k">${title(last.id)} went to ${name(last.w)}</span>
+          </div>
+          <div class="cx-paper-grid">
+            <ol class="cx-rows" aria-label="Rounds">${rows}</ol>
+            <div class="cx-scorebox">
+              <div class="cx-big" aria-label="${name(0)} ${this.wins[0]}, ${name(1)} ${this.wins[1]}">
+                <b class="c0">${this.wins[0]}</b><i>–</i><b class="c1">${this.wins[1]}</b>
+              </div>
+              ${tallyRow(0)}${tallyRow(1)}
+              <p class="cx-status">${status}</p>
+            </div>
+          </div>
+        </div>
+        <i class="cx-pin" aria-hidden="true"></i>
+        <i class="cx-tape t3" aria-hidden="true"></i>
+      </div>
+      <div class="cx-under">
+        <p class="cx-typed" style="clip-path:${torn(120 + n, 3)}">${this.pullReason()}</p>
+        <button class="pill big cx-next" data-a="next" data-focus>Spin for round ${n}</button>
+      </div>`, { score: true });
+  }
+
+  // ---------- 4. belt: the ceremony ----------
+
+  private belt(w: P): void {
+    const l = (1 - w) as P;
+    const score: [number, number] = [this.wins[w], this.wins[l]];
+    const rec = addCup(w, score);
+    const before = rec.before;
+    const kept = before.holder === w;
+    const headline = kept ? "keeps the Belt" : "takes the Belt";
+    const line = before.holder === null ? "The first Belt won on this computer."
+      : kept ? `${ordinal(rec.streak)} Cup in a row. ${name(l)} is still the challenger.`
+        : `Won back from ${name(l)}. Now ${name(l)} is the challenger.`;
+    const rng = seeded(this.rounds.length * 13 + w);
+    const bits = Array.from({ length: 34 }, (_, i) => {
+      const x = (rng() * 100).toFixed(1), del = (-rng() * 4).toFixed(2), dur = (2.6 + rng() * 2.2).toFixed(2);
+      const r = Math.round(rng() * 360), s = (0.6 + rng() * 0.9).toFixed(2);
+      if (i % 6 === 0) return `<img class="cx-bit img" src="${ART("props/confetti.webp")}" alt="" style="--x:${x}%;--d:${del}s;--t:${dur}s;--r:${r}deg;--s:${s}">`;
+      const c = ["orange", "lime", "cream"][i % 3];
+      return `<i class="cx-bit p-${c}" style="--x:${x}%;--d:${del}s;--t:${dur}s;--r:${r}deg;--s:${s};clip-path:${torn(i + 7, 2)}"></i>`;
+    }).join("");
+    const recRow = (p: P) => `<div class="cx-rec-row">
+      ${this.lbl(name(p), PAPER[p], 140 + p, "cx-tname")}
+      ${tally(Math.min(rec.cups[p], 12), Math.max(1, Math.min(rec.cups[p], 12)), p === w)}
+      <b class="cx-rec-n">${rec.cups[p]} ${rec.cups[p] === 1 ? "Cup" : "Cups"}</b></div>`;
+    const rounds = this.rounds.map((r, i) => `<li><span>${i + 1}</span><b>${title(r.id)}</b><i class="cx-dot p-${PAPER[r.w]}" title="${name(r.w)}"></i></li>`).join("");
+    this.frame("belt", `
+      <div class="cx-rays" aria-hidden="true"><i></i></div>
+      <div class="cx-confetti" aria-hidden="true">${bits}</div>
+      <div class="cx-belt-copy">
+        <h1 class="cx-belt-h">
+          ${this.lbl(name(w), PAPER[w], 150, "cx-huge cx-who")}
+          ${this.lbl(headline, "cream", 152, "cx-huge cx-what")}
+        </h1>
+        <p class="cx-typed cx-line" style="clip-path:${torn(154, 3)}">${line}</p>
+        <div class="cx-card cx-result" style="clip-path:${torn(156, 4)}">
+          <span class="cx-typed-k">Cup result</span>
+          <div class="cx-final">
+            <span class="cx-final-n p-${PAPER[w]}">${name(w)}</span><b>${score[0]}</b><i>–</i><b>${score[1]}</b><span class="cx-final-n p-${PAPER[l]}">${name(l)}</span>
+          </div>
+          <ol class="cx-mini">${rounds}</ol>
+        </div>
+      </div>
+      <div class="cx-stage">
+        <div class="cx-champ-w">
+          <img class="cx-champ" src="${ART(`poses/${KID[w]}-win.webp`)}" alt="${name(w)} holds up the Belt">
+          <img class="cx-held" src="${ART("props/belt.webp")}" alt="">
+        </div>
+        <img class="cx-podium" src="${ART("props/podium.webp")}" alt="">
+      </div>
+      <div class="cx-belt-side">
+        <img class="cx-loser" src="${ART(`poses/${KID[l]}-lose.webp`)}" alt="${name(l)}, beaten this time">
+        <div class="cx-card cx-record" style="clip-path:${torn(158, 4)}">
+          <span class="cx-typed-k">Rivalry record</span>
+          ${recRow(0)}${recRow(1)}
+        </div>
+      </div>
+      <div class="cx-actions">
+        <button class="pill big" data-a="again" data-focus>Rematch</button>
+        <button class="pill cream big" data-a="exit">Back to the arcade</button>
+      </div>`);
+    this.root.querySelector(".cx-belt")!.setAttribute("style", `--pc:${PLAYER[w].color}`);
+  }
+}

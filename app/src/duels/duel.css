@@ -1,0 +1,217 @@
+/* ================= Duel runner: cut paper on a charcoal table ================= */
+.duel {
+  --ink: #16120f; --cream: #f3e6cf;
+  --p-orange: var(--orange) url(/art/tex/orange.jpg) center / 220px;
+  --p-lime: var(--lime) url(/art/tex/lime.jpg) center / 220px;
+  --p-cream: #f3e6cf url(/art/tex/cream.jpg) center / 420px;
+  --p-kraft: #c08a55 url(/art/tex/kraft.jpg) center / 360px;
+  --p-night: #16161e url(/art/tex/night.jpg) center / 360px;
+  /* the die-cut cream rim + hard shadow, following whatever torn shape the paper has */
+  --rim: drop-shadow(2.5px 0 0 var(--cream)) drop-shadow(-2.5px 0 0 var(--cream)) drop-shadow(0 2.5px 0 var(--cream)) drop-shadow(0 -2.5px 0 var(--cream)) drop-shadow(0 6px 0 rgb(0 0 0 / .45));
+  position: fixed; inset: 0; z-index: 8; overflow: hidden;
+  display: grid; place-items: center;
+  background: #0f0f15 url(/art/tex/night.jpg) center / 520px;
+}
+.duel[hidden] { display: none; }
+.duel-canvas { width: min(100vw, calc(100vh * 16 / 9)); height: auto; aspect-ratio: 16 / 9; max-height: 100vh; transition: filter 300ms steps(3); }
+.duel.is-how .duel-canvas { filter: brightness(.42) saturate(.7); }
+.duel.is-how .duel-bar, .duel.is-how .duel-title, .duel.is-how .duel-strip { opacity: 0; }
+
+/* paper pieces: the torn sheet sits on ::before (clip-path), the rim is a filter on the piece itself */
+.duel-name, .duel-tally, .duel-title-tag, .duel-say, .big-paper, .how-sheet, .how-side, .how-title span, .duel-sheet, .duel-win-title span, .duel-back {
+  position: relative; isolation: isolate; filter: var(--rim);
+}
+.duel-name::before, .duel-tally::before, .duel-title-tag::before, .duel-say::before, .big-paper::before, .how-sheet::before, .how-side::before, .how-title span::before, .duel-sheet::before, .duel-win-title span::before, .duel-back::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; background: var(--bg, var(--p-cream)); clip-path: var(--clip, none);
+}
+.duel .orange { --bg: var(--p-orange); }
+.duel .lime { --bg: var(--p-lime); }
+.duel .cream { --bg: var(--p-cream); }
+
+/* stop-motion boil, 8 fps, like the landing */
+.duel-plate, .duel-tally, .duel-title-tag, .duel-back, .how-sheet, .duel-sheet, .big-paper { animation: duel-boil .5s steps(1) infinite; }
+.duel-plate.p2, .duel-title-tag { animation-delay: -.25s; }
+@keyframes duel-boil {
+  0% { transform: translate(0, 0) rotate(0); }
+  25% { transform: translate(.6px, -.5px) rotate(.12deg); }
+  50% { transform: translate(-.5px, .4px) rotate(-.1deg); }
+  75% { transform: translate(.3px, .5px) rotate(.06deg); }
+}
+
+/* ---------- top: faces, names, the tally ---------- */
+.duel-bar {
+  position: absolute; top: 14px; left: 50%; translate: -50% 0;
+  display: flex; align-items: center; gap: 14px; pointer-events: none;
+}
+.duel-plate { display: flex; align-items: center; }
+.duel-plate.p2 { flex-direction: row-reverse; }
+.duel-face {
+  --s: 60px; position: relative; z-index: 1; flex: none; width: var(--s); height: var(--s); border-radius: 50%; overflow: hidden;
+  background: var(--bg); box-shadow: inset 0 0 0 3px var(--ink), 0 0 0 4px var(--cream), 0 7px 0 4px rgb(0 0 0 / .45); rotate: -5deg;
+}
+.p2 .duel-face { rotate: 5deg; }
+.duel-face i { position: absolute; inset: 3px; border-radius: 50%; background-repeat: no-repeat; }
+.duel-name { margin-left: -14px; padding: 8px 20px 5px 26px; font-size: 30px; color: var(--ink); rotate: -2deg; }
+.p2 .duel-name { margin: 0 -14px 0 0; padding: 8px 26px 5px 20px; rotate: 1.5deg; }
+.duel-tally {
+  display: flex; align-items: baseline; gap: 10px; padding: 7px 20px 3px; margin: 0 4px;
+  font-size: 44px; color: var(--ink); rotate: -1deg;
+}
+.duel-tally b { font-weight: 800; font-variant-numeric: tabular-nums; display: inline-block; }
+.duel-tally i { font-style: normal; color: var(--orange-deep); }
+.duel-tally b.pop { animation: tally-pop 520ms steps(5); }
+@keyframes tally-pop { 0% { scale: 1.9; rotate: -12deg; color: var(--orange-deep); } 60% { scale: 1.2; rotate: 4deg; } 100% { scale: 1; rotate: 0deg; } }
+
+/* ---------- bottom: the duel's name on a taped kraft tag, the event notes ---------- */
+.duel-title { position: absolute; bottom: 12px; left: 50%; translate: -50% 0; display: grid; justify-items: center; gap: 2px; pointer-events: none; }
+.duel-title-tag { --bg: var(--p-kraft); --clip: polygon(1% 6%, 30% 0, 62% 5%, 99% 1%, 100% 52%, 98% 96%, 61% 100%, 27% 95%, 0 100%, 2% 48%); padding: 9px 34px 5px; font-size: 30px; color: var(--ink); rotate: -1.5deg; }
+.duel-title::before, .duel-title::after {
+  content: ""; position: absolute; z-index: 1; top: -10px; width: 64px; height: 26px; background: url(/art/ui/tape-a.webp) center / 100% 100% no-repeat; opacity: .95;
+}
+.duel-title::before { left: -18px; rotate: -24deg; }
+.duel-title::after { right: -18px; rotate: 20deg; background-image: url(/art/ui/tape-b.webp); }
+.duel-title small { font-family: var(--type); font-size: 13px; color: var(--dim); }
+
+.duel-strip { position: absolute; left: 18px; bottom: 18px; display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 10px; pointer-events: none; }
+.duel-say {
+  padding: 8px 16px 6px; font-family: var(--type); font-size: 15px; color: var(--ink); rotate: -1deg;
+  animation: say-in 320ms steps(4); transition: opacity 600ms steps(4);
+}
+.duel-say:nth-child(2n) { rotate: .8deg; }
+.duel-say.old { opacity: .55; }
+@keyframes say-in { from { translate: -24px 0; opacity: 0; } }
+
+.duel-back {
+  --bg: var(--p-night); position: absolute; top: 16px; left: 16px; z-index: 2;
+  display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px 8px 12px; border: 0; background: none; color: var(--cream);
+  font-family: var(--display); font-weight: 800; font-stretch: 80%; font-size: 16px; text-transform: uppercase; rotate: -2deg; cursor: pointer;
+}
+.duel-back[hidden] { display: none; }
+.duel-back svg { width: 16px; height: 16px; }
+.duel-back:hover { color: var(--lime); }
+
+/* ---------- the big banner: 3 2 1 GO, points, the win ---------- */
+.duel-big {
+  position: absolute; left: 50%; top: 46%; translate: -50% -50%; scale: .6; opacity: 0; pointer-events: none;
+  display: grid; justify-items: center;
+}
+.big-paper {
+  display: block; padding: .1em .32em 0; color: var(--ink); white-space: nowrap;
+  font-family: var(--display); font-weight: 800; font-stretch: 76%; text-transform: uppercase; line-height: .95; font-size: clamp(64px, 10vw, 150px);
+  rotate: -3deg;
+}
+.big-pose { height: min(34vh, 300px); width: auto; margin-bottom: -28px; filter: drop-shadow(0 10px 0 rgb(0 0 0 / .45)); }
+.duel-big.show { animation: big-pop 900ms steps(9) forwards; }
+.duel-big.hold { animation: big-hold 1100ms steps(8) forwards; }
+@keyframes big-pop { 0% { opacity: 0; scale: .5; } 22% { opacity: 1; scale: 1.08; } 34% { scale: 1; } 80% { opacity: 1; } 100% { opacity: 0; scale: 1.04; } }
+@keyframes big-hold { 0% { opacity: 0; scale: .5; } 30% { opacity: 1; scale: 1.06; } 45%, 100% { opacity: 1; scale: 1; } }
+
+/* ---------- how to play ---------- */
+.duel-how { position: absolute; inset: 0; z-index: 3; display: none; place-items: center; padding: 24px 16px; overflow: auto; }
+.how-sheet {
+  --bg: var(--p-cream); width: min(960px, 100%); padding: 34px clamp(18px, 3.4vw, 44px) 24px;
+  display: grid; justify-items: center; gap: 12px; text-align: center; color: var(--ink);
+  rotate: -.5deg; animation: sheet-in 420ms steps(5) both, duel-boil .5s steps(1) 420ms infinite;
+}
+@keyframes sheet-in { from { translate: 0 60px; opacity: 0; rotate: -4deg; } }
+.how-tape { position: absolute; top: -18px; left: 50%; width: 140px; height: 44px; translate: -50% 0; rotate: -3deg; background: url(/art/ui/tape-a.webp) center / 100% 100% no-repeat; }
+.how-kicker { margin: 0; font-family: var(--type); font-size: 15px; opacity: .8; }
+.how-title { margin: 0; line-height: 1; }
+.how-title span { --bg: var(--p-orange); display: inline-block; padding: .1em .3em 0; font-size: clamp(46px, 6.6vw, 84px); line-height: .92; rotate: -1.5deg; }
+.how-goal { margin: 4px 0 0; max-width: 38ch; font-weight: 700; font-size: clamp(18px, 1.9vw, 22px); line-height: 1.35; text-wrap: balance; }
+.how-sides { width: 100%; margin-top: 34px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; gap: 16px; }
+.how-side { display: grid; align-items: end; min-height: 200px; padding: 16px 16px 16px 128px; text-align: left; rotate: -1deg; }
+.how-side.lime { padding: 16px 128px 16px 16px; rotate: 1deg; }
+.how-cast { position: absolute; left: 6px; bottom: 8px; height: 196px; width: auto; filter: drop-shadow(0 6px 0 rgb(0 0 0 / .35)); transition: translate 240ms steps(3); }
+.how-side.lime .how-cast { left: auto; right: 4px; height: 176px; }
+.how-side-body { display: grid; gap: 6px; }
+.how-who { margin: 0; display: flex; align-items: baseline; gap: 10px; }
+.how-who .caps { font-size: 40px; }
+.how-who small { font-family: var(--type); font-size: 13px; }
+.how-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.how-list li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.how-keys { display: inline-flex; gap: 4px; }
+.how-does { font-weight: 700; font-size: 17px; }
+.duel kbd {
+  display: inline-grid; place-items: center; min-width: 32px; height: 32px; padding: 0 7px;
+  font-family: var(--display); font-weight: 800; font-stretch: 85%; font-size: 16px; line-height: 1; color: var(--ink);
+  background: var(--p-cream); box-shadow: inset 0 0 0 2px var(--ink), 0 3px 0 var(--ink); border-radius: 3px;
+}
+.duel kbd.wide { font-family: var(--type); font-weight: 400; font-size: 14px; padding: 0 9px; }
+.how-ready { position: relative; margin: 8px 0 0; min-height: 44px; display: flex; align-items: center; }
+.how-wait { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-weight: 700; font-size: 16px; transition: opacity 200ms steps(2); }
+.how-stamp {
+  position: absolute; right: -4px; top: 50%; translate: 0 -50%; display: none;
+  padding: 6px 14px 2px; font-size: 34px; color: var(--ink); background: var(--p-cream);
+  box-shadow: inset 0 0 0 4px var(--ink), 0 5px 0 rgb(0 0 0 / .4); rotate: -8deg;
+}
+.how-stamp::before { content: "✓ "; }
+.how-side.is-ready .how-stamp { display: block; animation: stamp 300ms steps(3); }
+.how-side.is-ready .how-wait { opacity: .35; text-decoration: line-through 3px; }
+.how-side.is-ready .how-cast { translate: 0 -10px; }
+@keyframes stamp { 0% { scale: 2.2; opacity: 0; } 60% { scale: .92; opacity: 1; } 100% { scale: 1; } }
+.how-vs {
+  align-self: center; display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%;
+  background: var(--ink); color: var(--cream); font-size: 30px; rotate: -8deg; box-shadow: 0 0 0 4px var(--cream), 0 6px 0 4px rgb(0 0 0 / .4);
+}
+.how-foot { width: 100%; margin-top: 6px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.how-note { margin: 0; font-family: var(--type); font-size: 15px; }
+.how-foot .pill kbd { min-width: 0; height: 22px; font-size: 12px; padding: 0 6px; box-shadow: inset 0 0 0 2px var(--ink); }
+
+/* ---------- the final card ---------- */
+.duel-card { position: absolute; inset: 0; z-index: 3; display: none; place-items: center; padding: 140px 16px 24px; overflow: auto; background: rgb(8 8 12 / .72); }
+.duel-sheet {
+  --bg: var(--p-cream); width: min(600px, 100%); padding: 20px 30px 28px;
+  display: grid; justify-items: center; gap: 12px; text-align: center; color: var(--ink);
+  rotate: .6deg; animation: sheet-in 420ms steps(5) both, duel-boil .5s steps(1) 420ms infinite;
+}
+.duel-win-poses { display: flex; align-items: flex-end; justify-content: center; margin-top: -150px; pointer-events: none; }
+.duel-win-pose { width: auto; filter: drop-shadow(0 8px 0 rgb(0 0 0 / .4)); }
+.duel-win-pose.win { height: 230px; position: relative; z-index: 1; }
+.duel-win-pose.lose { height: 140px; margin-left: -26px; }
+.duel-win-title { margin: 0; }
+.duel-win-title span { display: inline-block; padding: .1em .3em 0; font-size: clamp(44px, 6vw, 72px); line-height: .92; rotate: -2deg; }
+.duel-win-line { margin: 0; font-family: var(--type); font-size: 18px; }
+.duel-win-line b { font-family: var(--display); font-weight: 800; font-size: 22px; }
+.duel-actions { display: flex; gap: 12px; margin-top: 6px; flex-wrap: wrap; justify-content: center; }
+
+@media (max-width: 760px) {
+  .duel-face { --s: 44px; }
+  .duel-name { font-size: 22px; padding: 6px 14px 4px 20px; }
+  .p2 .duel-name { padding: 6px 20px 4px 14px; }
+  .duel-tally { font-size: 32px; padding: 5px 14px 2px; }
+  .duel-title-tag { font-size: 22px; }
+  .how-sides { grid-template-columns: 1fr; }
+  .how-vs { justify-self: center; width: 48px; height: 48px; font-size: 24px; }
+  .how-side, .how-side.lime { padding: 14px 14px 14px 112px; min-height: 160px; }
+  .how-side.lime .how-cast, .how-cast { left: 4px; right: auto; height: 150px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .duel-plate, .duel-tally, .duel-title-tag, .duel-back, .how-sheet, .duel-sheet, .big-paper { animation: none; }
+}
+
+/* ================= The Cup ================= */
+.cup { position: fixed; inset: 0; z-index: 7; overflow: auto; background: var(--night) url(/art/tex/night.jpg) center / 900px; display: flex; flex-direction: column; }
+.cup[hidden] { display: none; }
+.cup-top { padding: 14px; }
+.cup-back { position: static; }
+.cup-stage { flex: 1; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 20px; padding: 0 clamp(16px, 4vw, 60px) 30px; }
+.cup-side { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.cup-side .caps { font-size: clamp(36px, 5vw, 72px); color: var(--pc); }
+.cup-pips { display: flex; gap: 10px; }
+.cup-pips i { width: 30px; height: 30px; border-radius: 50%; border: 4px solid var(--pc); }
+.cup-pips i.on { background: var(--pc); }
+.cup-center { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.cup-title { margin: 0; color: var(--night); transform: rotate(-1.5deg); }
+.cup-sub { margin: 0; padding: 10px 18px; font-size: 18px; font-weight: 700; color: var(--night); }
+.cup-sub b { color: var(--orange-deep); }
+.cup-wheel { width: min(400px, 70vw, 52vh); height: auto; filter: drop-shadow(0 14px 12px rgb(0 0 0 / .5)); }
+.cup-spin { transform-box: fill-box; transform-origin: center; }
+.cup-note { margin: 0; font-size: 13px; color: var(--dim); }
+.cup-belt { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; padding: 40px 20px; }
+.cup-belt .cup-title { color: var(--night); }
+.cup-belt .cup-sub { background: var(--white) url(/art/tex/cream.jpg) center / 500px; }
+.belt-pose { height: min(34vh, 300px); width: auto; filter: drop-shadow(0 10px 8px rgb(0 0 0 / .5)); animation: belt-in 900ms cubic-bezier(.16,1,.3,1) 200ms both; }
+.belt-art { width: min(300px, 70vw); filter: drop-shadow(0 12px 10px rgb(0 0 0 / .5)); animation: belt-in 900ms cubic-bezier(.16,1,.3,1); }
+@keyframes belt-in { from { transform: translateY(40px) rotate(-8deg) scale(.6); opacity: 0; } }
+@media (max-width: 760px) { .cup-stage { grid-template-columns: 1fr 1fr; } .cup-center { grid-column: 1 / -1; order: -1; } }

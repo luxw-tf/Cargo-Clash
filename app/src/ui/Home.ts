@@ -1,0 +1,397 @@
+// Duelyard landing, in the cut-paper house style: charcoal paper ground, kraft card, torn
+// orange/lime/cream paper, the cast as stickers. A normal scrolling page.
+//  hero    the whole hero is the slot machine: P1 reel, live duel reel, P2 reel (Reels.ts)
+//  duels   all eight duels as cut-paper cards
+//  cup     best of five as a pinned score sheet, then the Belt and the rivalry record
+//  close   the line and the main action
+// Everything you read is live type; the drawn art is the cast, the cards and the Belt.
+
+import { GAMES } from "../shop/games";
+import type { GameBox } from "../shop/games";
+import { readRecord } from "../duels/record";
+import { PLAYER } from "../duels/draw";
+import { ART, torn, tilt } from "./paper";
+import { duelById } from "../duels/registry";
+import { Reels } from "./Reels";
+import { DuelPreviews } from "./DuelPreview";
+
+const REPO = "https://github.com/luxw-tf/Cargo-Clash";
+const ARROW = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
+
+/** Wordmark: the name cut out as paper letter tiles, each on its own scrap. */
+export function wordmark(cls = ""): string {
+  // the big banner is orange paper and the nav is charcoal, so each gets tiles that stand out on it
+  const papers = cls === "big"
+    ? ["cream", "night", "lime", "cream", "night", "cream", "lime", "night"]
+    : ["cream", "orange", "lime", "cream", "orange", "cream", "lime", "orange"];
+  const tiles = "DUELYARD".split("").map((ch, i) =>
+    `<span class="tile t-${papers[i]}" style="--r:${tilt(i * 7 + 3, 6)}deg;clip-path:${torn(i * 13 + 5, 2.5)}">${ch}</span>`).join("");
+  return `<span class="mark ${cls}" aria-hidden="true">${tiles}</span>`;
+}
+
+function tally(n: number): string {
+  const groups: string[] = [];
+  for (let g = 0; g < Math.ceil(n / 5); g++) {
+    const k = Math.min(5, n - g * 5);
+    let lines = "";
+    for (let i = 0; i < Math.min(4, k); i++) lines += `<line x1="${6 + i * 10}" y1="4" x2="${4 + i * 10}" y2="40"/>`;
+    if (k === 5) lines += `<line x1="0" y1="34" x2="42" y2="10"/>`;
+    groups.push(`<svg viewBox="-2 0 48 44" class="tally-g" aria-hidden="true">${lines}</svg>`);
+  }
+  return groups.join("");
+}
+
+const hrefFor = (g: GameBox) => (g.id === "cargo-clash" ? "#/cargo-clash" : `#/duel/${g.id}`);
+// one line each, for the duel cards
+const VERB: Record<string, string> = {
+  "cargo-clash": "Steal the crate, ram the carrier, bank it before the clock runs out.",
+  "puck-rush": "Smack the puck into their goal. First to five.",
+  "ring-out": "Shove your rival off the mat. Dash to hit harder.",
+  "tail-spin": "Leave a trail and box them in. First to crash loses.",
+  "rally-paddle": "Keep the rally alive while it speeds up every hit.",
+  "three-up": "Three in a row, but your oldest piece keeps vanishing.",
+  "tug-line": "Pull on the beat. Off-beat pulls slip.",
+  "quick-draw": "Wait for the signal. Too early and you lose the point.",
+};
+
+export class Home {
+  readonly el = document.createElement("div");
+  private previews = new DuelPreviews();
+
+  constructor(parent: HTMLElement) {
+    this.el.className = "home";
+    this.el.innerHTML = this.markup();
+    parent.append(this.el);
+    this.setupSpinner();
+    this.el.querySelectorAll<HTMLAnchorElement>(".scrap").forEach((a) => {
+      const c = a.querySelector<HTMLCanvasElement>("canvas[data-duel]");
+      if (!c) return;
+      const d = duelById(c.dataset.duel!);
+      if (!d) return;
+      this.previews.add(c, d, true);
+      const on = () => this.previews.wake(c, true), off = () => this.previews.wake(c, false);
+      a.addEventListener("pointerenter", on); a.addEventListener("pointerleave", off);
+      a.addEventListener("focus", on); a.addEventListener("blur", off);
+    });
+    this.previews.start();
+  }
+
+  /** Cargo Clash is 3D: its reel face shows a render of the real arena. */
+  setCover(id: string, src: string): void {
+    this.el.querySelectorAll<HTMLImageElement>(`img[data-cover="${id}"]`).forEach((img) => { img.src = src; });
+  }
+
+  private setupSpinner(): void {
+    const sec = this.el.querySelector<HTMLElement>(".spin")!;
+    const slot = sec.querySelector<HTMLElement>(".slot")!;
+    const reels = new Reels(slot, this.previews);
+    if (import.meta.env.DEV) Object.assign(window as object, { __reels: reels });
+    const btn = sec.querySelector<HTMLButtonElement>(".sp-spin")!;
+    const play = sec.querySelector<HTMLAnchorElement>(".sp-play")!;
+    const cup = sec.querySelector<HTMLAnchorElement>(".sp-cup")!;
+    const lever = sec.querySelector<HTMLButtonElement>(".lever")!;
+
+    // the lever: drag it down (or click it) and it swings down from its hub, then springs back
+    const setPull = (p: number) => lever.style.setProperty("--pull", p.toFixed(3));
+    const yank = () => {
+      if (reels.spinning) return;
+      lever.classList.add("yank");
+      setTimeout(() => lever.classList.remove("yank"), 700);
+      reels.spin();
+    };
+    let dragY: number | null = null, pulled = 0, moved = false;
+    lever.addEventListener("pointerdown", (e) => {
+      if (reels.spinning) return;
+      dragY = e.clientY; pulled = 0; moved = false;
+      lever.setPointerCapture(e.pointerId); lever.classList.add("held");
+    });
+    lever.addEventListener("pointermove", (e) => {
+      if (dragY === null) return;
+      const d = e.clientY - dragY;
+      if (Math.abs(d) > 4) moved = true;
+      pulled = Math.max(0, Math.min(1, d / (slot.clientHeight * 0.32)));
+      setPull(pulled);
+    });
+    const release = () => {
+      if (dragY === null) return;
+      dragY = null; lever.classList.remove("held"); setPull(0);
+      if (!moved || pulled > 0.45) yank();
+    };
+    lever.addEventListener("pointerup", release);
+    lever.addEventListener("pointercancel", () => { dragY = null; lever.classList.remove("held"); setPull(0); });
+    lever.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); yank(); } });
+    lever.addEventListener("click", (e) => e.preventDefault());
+
+    // the payout: a ticket slips out of the tray, then lifts into a big invitation while the page dims
+    const slip = sec.querySelector<HTMLButtonElement>(".ticket")!;
+    const payout = sec.querySelector<HTMLElement>(".payout")!;
+    const ptPlay = payout.querySelector<HTMLAnchorElement>(".pt-play")!;
+    let lastFocus: HTMLElement | null = null;
+    const openPayout = () => {
+      lastFocus = document.activeElement as HTMLElement | null;
+      payout.hidden = false; void payout.offsetWidth; payout.classList.add("open");
+      document.documentElement.classList.add("payout-open");
+      setTimeout(() => ptPlay.focus({ preventScroll: true }), 450);
+    };
+    const closePayout = () => {
+      if (payout.hidden) return;
+      payout.classList.remove("open"); document.documentElement.classList.remove("payout-open");
+      setTimeout(() => { payout.hidden = true; }, 260);
+      (lastFocus ?? btn).focus({ preventScroll: true });
+    };
+    slip.addEventListener("click", openPayout);
+
+    // pick your character on the ticket: arrows cycle the cast, the two players never share one
+    const CAST = [["rush", "Rush"], ["dot", "Dot"], ["brick", "Brick"], ["vex", "Vex"]] as const;
+    let picks: [number, number] = [0, 2];
+    try { const saved = JSON.parse(localStorage.getItem("duelyard.cast.v1") ?? "null"); if (Array.isArray(saved) && saved.length === 2) picks = saved as [number, number]; } catch { /* first visit */ }
+    const showPick = (p: 0 | 1) => {
+      const box = payout.querySelector<HTMLElement>(`.pt-p[data-p="${p}"]`)!;
+      const [id, name] = CAST[picks[p]];
+      box.querySelector<HTMLImageElement>(".pt-face")!.src = ART(`cast/${id}.webp`);
+      box.querySelector(".pt-name")!.textContent = name;
+      box.classList.remove("swap"); void box.offsetWidth; box.classList.add("swap");
+    };
+    payout.querySelectorAll<HTMLElement>(".pt-p").forEach((box) => {
+      const p = Number(box.dataset.p) as 0 | 1;
+      box.querySelectorAll<HTMLButtonElement>(".pt-arrow").forEach((b) => b.addEventListener("click", () => {
+        const step = Number(b.dataset.step);
+        let n = picks[p];
+        do { n = (n + step + CAST.length) % CAST.length; } while (n === picks[1 - p]);
+        picks[p] = n;
+        try { localStorage.setItem("duelyard.cast.v1", JSON.stringify(picks)); } catch { /* private mode */ }
+        showPick(p);
+      }));
+    });
+    showPick(0); showPick(1);
+    payout.querySelector(".pt-dim")!.addEventListener("click", closePayout);
+    payout.querySelector(".pt-close")!.addEventListener("click", closePayout);
+    payout.querySelector(".pt-again")!.addEventListener("click", () => { closePayout(); setTimeout(yank, 280); });
+    ptPlay.addEventListener("click", (e) => {
+      // go straight to the duel (hash route), and leave the landing as it was
+      e.preventDefault();
+      const to = ptPlay.getAttribute("href")!;
+      payout.classList.remove("open"); payout.hidden = true; document.documentElement.classList.remove("payout-open");
+      location.hash = to.slice(1);
+    });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePayout(); });
+
+    // the cast around the machine: they follow the mouse in depth, lean in while it spins, cheer when it lands
+    const kids = [...sec.querySelectorAll<HTMLElement>(".kid")];
+    sec.addEventListener("pointermove", (e) => {
+      sec.style.setProperty("--mx", ((e.clientX / innerWidth) * 2 - 1).toFixed(3));
+      sec.style.setProperty("--my", ((e.clientY / innerHeight) * 2 - 1).toFixed(3));
+    });
+    let cheerT = 0;
+    const cheer = () => {
+      clearTimeout(cheerT);
+      kids.forEach((k) => { k.querySelector("img")!.src = ART(`poses/${k.dataset.id}-win.webp`); k.classList.add("cheer"); });
+      cheerT = window.setTimeout(() => kids.forEach((k) => { k.querySelector("img")!.src = ART(`cast/${k.dataset.id}.webp`); k.classList.remove("cheer"); }), 2600);
+    };
+
+    reels.onStart = () => { btn.disabled = true; play.hidden = true; slip.classList.remove("out"); slip.hidden = true; sec.classList.add("is-spinning"); };
+    reels.onLanded = (duel) => {
+      const g = GAMES.find((x) => x.id === duel)!;
+      sec.classList.remove("is-spinning"); cheer();
+      slip.querySelector(".tk-game")!.textContent = g.title;
+      payout.querySelector(".pt-game")!.textContent = g.title;
+      payout.querySelector(".pt-how")!.textContent = VERB[g.id] ?? g.blurb;
+      ptPlay.href = hrefFor(g); ptPlay.textContent = `Play ${g.title}`;
+      setTimeout(() => { slip.hidden = false; void slip.offsetWidth; slip.classList.add("out"); }, 150);
+      setTimeout(openPayout, 2100);
+      play.href = hrefFor(g); play.textContent = `Play ${g.title}`; play.hidden = false;
+      btn.disabled = false; btn.textContent = "Spin again";
+      btn.classList.add("cream"); btn.classList.remove("big");
+      cup.hidden = true;
+    };
+    btn.addEventListener("click", yank);
+    sec.querySelector(".slot-window")!.addEventListener("click", yank);
+  }
+
+  private markup(): string {
+    // an example Cup, to show how best of five plays out
+    const cup: [string, 0 | 1][] = [["quick-draw", 0], ["ring-out", 1], ["puck-rush", 1], ["tug-line", 0], ["tail-spin", 1]];
+    return `
+      <a class="skip" href="#main">Skip to content</a>
+      <header class="topnav">
+        <a class="nav-home" href="#top" aria-label="Duelyard, back to the top">${wordmark()}</a>
+        <nav class="nav-links" aria-label="Sections">
+          <a href="#duels">The duels</a>
+          <a href="#the-cup">The Cup</a>
+          <a href="#belt">The Belt</a>
+        </nav>
+        <a class="pill small nav-cta" href="#/cup">Start a Cup</a>
+      </header>
+
+      <main id="main">
+        <section class="spin" id="top">
+          <div class="slot">
+            <div class="slot-window" aria-label="The reels: you, the duel, your rival">
+              <div class="reel reel-p1" style="left:25.5%;top:38.94%;width:12.8%;height:29.02%"><div class="strip" aria-hidden="true"></div></div>
+              <div class="reel reel-duel" style="left:39.35%;top:38.85%;width:21.2%;height:29.12%"><div class="strip" aria-hidden="true"></div></div>
+              <div class="reel reel-p2" style="left:61.55%;top:38.85%;width:13%;height:29.12%"><div class="strip" aria-hidden="true"></div></div>
+            </div>
+            <img class="slot-body" src="${ART("slot/machine.webp")}" alt="" draggable="false">
+            <h1 class="slot-name"><span class="sr-only">Duelyard: a two-player duel arcade</span>${wordmark("big")}</h1>
+            <button class="ticket" type="button" hidden aria-label="Open your ticket">
+              <span class="tk-paper" style="clip-path:${torn(77, 3, "tb")}">
+                <span class="tk-top">Admit two</span>
+                <b class="tk-game"></b>
+              </span>
+            </button>
+            <button class="lever" type="button" aria-label="Pull the lever to spin the reels"><img src="${ART("slot/lever.webp")}" alt="" draggable="false"></button>
+          </div>
+          <div class="slot-under">
+            <ol class="steps" aria-label="How it works">
+              <li style="clip-path:${torn(57, 3)}"><b>1</b> Pull the lever</li>
+              <li style="clip-path:${torn(58, 3)}"><b>2</b> Duel for a minute on one keyboard</li>
+              <li style="clip-path:${torn(59, 3)}"><b>3</b> First to three takes the Belt</li>
+            </ol>
+            <div class="sp-actions" aria-live="polite">
+              <a class="pill orange big sp-play" href="#" hidden>Play</a>
+              <button class="pill big sp-spin" type="button">Spin the reels</button>
+              <a class="pill cream sp-cup" href="#/cup">Start a Cup</a>
+            </div>
+          </div>
+          <div class="payout" hidden>
+            <div class="pt-dim"></div>
+            <div class="pt-ticket" role="dialog" aria-modal="true" aria-labelledby="pt-game">
+              <div class="pt-paper" style="clip-path:${torn(91, 5, "tb")}">
+                <span class="pt-top">Admit two &middot; one keyboard</span>
+                <b class="pt-game" id="pt-game"></b>
+                <p class="pt-how"></p>
+                <div class="pt-vs">
+                  <span class="pt-p p1" data-p="0">
+                    <span class="pt-pick">
+                      <button class="pt-arrow" type="button" data-step="-1" aria-label="Previous character for player 1">&lsaquo;</button>
+                      <img class="pt-face" src="${ART("cast/rush.webp")}" alt="">
+                      <button class="pt-arrow" type="button" data-step="1" aria-label="Next character for player 1">&rsaquo;</button>
+                    </span>
+                    <b class="who p1">P1</b><span class="pt-name" aria-live="polite">Rush</span><small>W A S D + Space</small>
+                  </span>
+                  <span class="pt-x">vs</span>
+                  <span class="pt-p p2" data-p="1">
+                    <span class="pt-pick">
+                      <button class="pt-arrow" type="button" data-step="-1" aria-label="Previous character for player 2">&lsaquo;</button>
+                      <img class="pt-face" src="${ART("cast/brick.webp")}" alt="">
+                      <button class="pt-arrow" type="button" data-step="1" aria-label="Next character for player 2">&rsaquo;</button>
+                    </span>
+                    <b class="who p2">P2</b><span class="pt-name" aria-live="polite">Brick</span><small>Arrows + Enter</small>
+                  </span>
+                </div>
+                <div class="pt-actions">
+                  <a class="pill orange big pt-play" href="#">Play</a>
+                  <button class="pill cream pt-again" type="button">Spin again</button>
+                </div>
+              </div>
+              <span class="pt-stub" style="clip-path:${torn(92, 4, "tb")}">Admit two</span>
+              <button class="pt-close" type="button" aria-label="Close the ticket">&times;</button>
+            </div>
+          </div>
+          <span class="kid k-rush" data-id="rush"><img src="${ART("cast/rush.webp")}" alt=""></span>
+          <span class="kid k-vex" data-id="vex"><img src="${ART("cast/vex.webp")}" alt=""></span>
+        </section>
+
+        <section class="sec duels" id="duels">
+          <div class="wrap">
+            <h2 class="sec-h"><span class="h-label" style="clip-path:${torn(71, 4)}">All eight duels</span></h2>
+            <p class="sec-sub">Hover a duel to watch it play. Click to play it yourself: <span class="key-set"><b class="who p1">P1</b><kbd>W A S D</kbd><kbd>Space</kbd></span> <span class="key-set"><b class="who p2">P2</b><kbd>Arrows</kbd><kbd>Enter</kbd></span></p>
+            <div class="duel-grid">
+              ${GAMES.map((g, i) => `
+                <a class="scrap" href="${hrefFor(g)}" style="--r:${tilt(i * 11 + 2, 2.2)}deg">
+                  <span class="scrap-shot"><span class="scrap-cut" style="clip-path:${torn(i * 17 + 9, 6)}">${g.id === "cargo-clash"
+                    ? `<img data-cover="cargo-clash" alt="">`
+                    : `<canvas data-duel="${g.id}"></canvas>`}</span></span>
+                  <span class="scrap-tape" aria-hidden="true"></span>
+                  <b class="scrap-name ${i % 2 ? "orange" : ""}" style="clip-path:${torn(i * 5 + 31, 3)}">${g.title}</b>
+                  <small>${VERB[g.id] ?? g.blurb}</small>
+                </a>`).join("")}
+            </div>
+          </div>
+        </section>
+
+        <section class="sec cup-sec" id="the-cup">
+          <div class="wrap">
+            <h2 class="sec-h"><span class="h-label orange" style="clip-path:${torn(83, 4)}">Best of five takes the Belt</span></h2>
+            <p class="sec-sub">A Cup is five pulls of the lever. Win three duels and the Belt is yours. Lose it and the rematch is one click away.</p>
+            <div class="lp-stage">
+              <div class="cup-sheet" style="clip-path:${torn(97, 5)}">
+                <span class="pin" aria-hidden="true"></span>
+                <p class="sheet-title">Friday night Cup</p>
+                <table class="score">
+                  <thead><tr><th scope="col"><span class="sr-only">Round</span></th><th scope="col"><span class="rec-name p-orange">Rush</span></th><th scope="col"><span class="rec-name p-lime">Brick</span></th></tr></thead>
+                  <tbody>
+                    ${cup.map(([id, w], i) => {
+                      const g = GAMES.find((x) => x.id === id)!;
+                      const mark = (p: 0 | 1) => w === p ? `<span class="won">&#10003;<span class="sr-only"> won</span></span>` : `<span class="lost">&ndash;<span class="sr-only"> lost</span></span>`;
+                      return `<tr><th scope="row"><span class="cup-n">${i + 1}</span> ${g.title}</th><td>${mark(0)}</td><td>${mark(1)}</td></tr>`;
+                    }).join("")}
+                  </tbody>
+                  <tfoot><tr><th scope="row">Cup</th><td><b>2</b></td><td><b class="ring">3</b></td></tr></tfoot>
+                </table>
+              </div>
+              <div class="podium-scene" id="belt" role="img" aria-label="Brick won the example Cup and holds the Belt">
+                <img class="ps-confetti c1" src="${ART("props/confetti.webp")}" alt="">
+                <img class="ps-confetti c2" src="${ART("props/confetti.webp")}" alt="">
+                <img class="ps-loser" src="${ART("poses/rush-lose.webp")}" alt="">
+                <img class="ps-podium" src="${ART("props/podium.webp")}" alt="">
+                <img class="ps-winner" src="${ART("poses/brick-win.webp")}" alt="">
+                <img class="ps-belt" src="${ART("props/belt.webp")}" alt="">
+                <span class="ps-label" style="clip-path:${torn(99, 3)}">Brick holds the Belt</span>
+              </div>
+            </div>
+            <div class="belt-copy">
+              <h3 class="belt-h">Your rivalry, on this computer</h3>
+              ${this.recordHtml()}
+              <p class="belt-note">Next: the Belt and this record kept onchain on Solana, and every pick drawn with MagicBlock VRF so nobody can rig the reels.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="sec close">
+          <img class="close-kid ck-dot" src="${ART("cast/dot.webp")}" alt="">
+          <img class="close-kid ck-brick" src="${ART("cast/brick.webp")}" alt="">
+          <div class="wrap">
+            <p class="close-line"><span style="clip-path:${torn(113, 6)}">Settle it.</span></p>
+            <div class="close-actions">
+              <a class="pill big" href="#/cup">Start a Cup</a>
+              <a class="pill cream" href="#duels">Pick a duel</a>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="foot">
+        <div class="wrap foot-row">
+          ${wordmark("small")}
+          <div class="foot-links">
+            <a href="${REPO}" target="_blank" rel="noopener">Source on GitHub ${ARROW}</a>
+            <span>Built for Solana Blitz v10</span>
+          </div>
+        </div>
+      </footer>`;
+  }
+
+  private recordHtml(): string {
+    const rec = readRecord();
+    const holder = rec.holder === null ? null : PLAYER[rec.holder].name;
+    return `
+      <div class="record">
+        ${[0, 1].map((p) => `
+          <div class="rec-row">
+            <span class="rec-name p-${p ? "lime" : "orange"}">${PLAYER[p].name}</span>
+            <span class="rec-tally">${rec.cups[p] ? tally(rec.cups[p]) : ""}</span>
+            <b class="rec-n">${rec.cups[p]} ${rec.cups[p] === 1 ? "Cup" : "Cups"}</b>
+          </div>`).join("")}
+        <p class="rec-foot">${holder ? `${holder} holds the Belt.` : "No Cups played on this computer yet. The Belt is up for grabs."}</p>
+      </div>`;
+  }
+
+  show(): void {
+    this.el.hidden = false;
+    const box = document.createElement("div");
+    box.innerHTML = this.recordHtml();
+    this.el.querySelector(".record")?.replaceWith(box.firstElementChild!);
+  }
+  hide(): void { this.el.hidden = true; }
+}

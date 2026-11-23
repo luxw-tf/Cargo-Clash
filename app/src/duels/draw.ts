@@ -1,0 +1,325 @@
+// Cut-paper drawing kit for the duels: a charcoal table, torn sheets with an ink outline and a
+// die-cut cream rim, punched tokens with the cast's faces, tape, and live-type paper labels.
+// Shapes are seeded so they hold still; a shared 8 fps "boil" gives the stop-motion wobble.
+// Everything here is self-contained so the landing's small live previews can call draw() too.
+
+export const C = {
+  night: "#08091a", night2: "#12142a", night3: "#1d2040",
+  orange: "#ff5a1f", lime: "#c6ff2e", white: "#fff6ea", kraft: "#c8a27a", kraftDark: "#9c7a55",
+  dim: "#b9b5c9",
+  ink: "#16120f", cream: "#f3e6cf", table: "#0f0f15", shadow: "rgba(0,0,0,0.45)",
+};
+
+/** Paper stocks backed by a real texture in /art/tex. A plain CSS colour also works as a fill. */
+export type Paper = "night" | "kraft" | "cream" | "orange" | "lime" | "corrugated" | "road";
+export type Fill = Paper | string;
+const STOCK: Record<Paper, string> = {
+  night: "#16161e", kraft: "#c08a55", cream: "#f3e6cf", orange: "#ff5a1f", lime: "#c6ff2e", corrugated: "#b9844e", road: "#2a2a31",
+};
+const isPaper = (f: Fill): f is Paper => f in STOCK;
+
+/** Player colours follow the locked cast: P1 Rush (orange), P2 Brick (lime). */
+export const PLAYER = [
+  { name: "Rush", color: C.orange, dark: "#c2400f", paper: "orange" as Paper },
+  { name: "Brick", color: C.lime, dark: "#8fbf10", paper: "lime" as Paper },
+] as const;
+
+export const DISPLAY = "'Bricolage Grotesque Variable', sans-serif";
+export const TYPE = "'Special Elite', 'Courier New', monospace";
+/** Heavy condensed caps, like the landing's titles. */
+export const capsFont = (size: number) => `800 condensed ${Math.round(size)}px ${DISPLAY}`;
+export const typeFont = (size: number) => `400 ${Math.round(size)}px ${TYPE}`;
+if (typeof document !== "undefined" && document.fonts) {
+  document.fonts.load(capsFont(40)).catch(() => {});
+  document.fonts.load(typeFont(20)).catch(() => {});
+}
+
+/** Deterministic pseudo-random so torn edges don't shimmer between frames. */
+export function rng(seed: number): () => number {
+  let s = seed >>> 0 || 1;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+}
+
+export function clamp(v: number, a: number, b: number): number { return Math.max(a, Math.min(b, v)); }
+
+// ---------- art ----------
+
+const BASE = import.meta.env.BASE_URL;
+const imgs = new Map<string, HTMLImageElement>();
+const waiting = new Set<() => void>();
+let pending = 0;
+
+/** A picture from /art, or null until it has loaded (callers draw a plain fallback meanwhile). */
+export function art(path: string): HTMLImageElement | null {
+  let im = imgs.get(path);
+  if (!im) {
+    im = new Image();
+    pending++;
+    im.onload = im.onerror = () => { if (--pending === 0) { waiting.forEach((f) => f()); waiting.clear(); } };
+    im.src = `${BASE}art/${path}`;
+    imgs.set(path, im);
+  }
+  return im.complete && im.naturalWidth ? im : null;
+}
+
+/** Runs once every picture asked for so far has loaded; a still frame can repaint then. */
+export function onArtReady(cb: () => void): void { if (pending === 0) cb(); else waiting.add(cb); }
+
+// start the shared paper loading as soon as any duel module is imported
+for (const p of ["night", "kraft", "cream", "orange", "lime", "corrugated", "road"]) art(`tex/${p}.jpg`);
+for (const p of ["cast/rush.webp", "cast/brick.webp", "ui/tape-a.webp", "ui/tape-b.webp"]) art(p);
+
+const pats = new WeakMap<object, Map<string, CanvasPattern>>();
+function pattern(ctx: CanvasRenderingContext2D, p: Paper): CanvasPattern | null {
+  let m = pats.get(ctx);
+  if (!m) pats.set(ctx, (m = new Map()));
+  let pat = m.get(p);
+  if (!pat) {
+    const im = art(`tex/${p}.jpg`);
+    if (!im) return null;
+    pat = ctx.createPattern(im, "repeat")!;
+    m.set(p, pat);
+  }
+  return pat;
+}
+
+/** Sets fillStyle to a paper stock anchored at (ox, oy), so the grain travels with the piece. */
+export function paint(ctx: CanvasRenderingContext2D, f: Fill, ox = 0, oy = 0, scale = 0.5): void {
+  if (!isPaper(f)) { ctx.fillStyle = f; return; }
+  const pat = pattern(ctx, f);
+  if (!pat) { ctx.fillStyle = STOCK[f]; return; }
+  pat.setTransform(new DOMMatrix([scale, 0, 0, scale, ox, oy]));
+  ctx.fillStyle = pat;
+}
+
+// ---------- stop-motion ----------
+
+/** Current frame of the 8 fps boil. */
+export const tick = () => Math.floor(performance.now() / 125);
+
+/** Nudges the context a hair around (cx, cy), new pose 8 times a second. Wrap in save/restore. */
+export function boil(ctx: CanvasRenderingContext2D, seed: number, cx: number, cy: number, amp = 1): void {
+  const r = rng((seed * 7349 + tick() * 104729) >>> 0);
+  r();
+  ctx.translate(cx + (r() - 0.5) * 1.6 * amp, cy + (r() - 0.5) * 1.6 * amp);
+  ctx.rotate((r() - 0.5) * 0.006 * amp);
+  ctx.translate(-cx, -cy);
+}
+
+// ---------- shapes ----------
+
+function tornPath(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, seed: number, jag: number): void {
+  const r = rng(seed);
+  const step = clamp(Math.min(w, h) / 3, 8, 26);
+  const nx = Math.max(2, Math.round(w / step)), ny = Math.max(2, Math.round(h / step));
+  const j = () => (r() - 0.5) * jag;
+  ctx.beginPath();
+  ctx.moveTo(x + j() * 0.5, y + j() * 0.5);
+  for (let i = 1; i <= nx; i++) ctx.lineTo(x + (w * i) / nx, y + j());
+  for (let i = 1; i <= ny; i++) ctx.lineTo(x + w + j(), y + (h * i) / ny);
+  for (let i = nx - 1; i >= 0; i--) ctx.lineTo(x + (w * i) / nx, y + h + j());
+  for (let i = ny - 1; i >= 1; i--) ctx.lineTo(x + j(), y + (h * i) / ny);
+  ctx.closePath();
+}
+
+function blobPath(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, seed: number, rough = 0.025): void {
+  const rr = rng(seed);
+  const n = clamp(Math.round(r / 2), 14, 36);
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2, k = r * (1 + (rr() - 0.5) * rough * 2);
+    if (i) ctx.lineTo(x + Math.cos(a) * k, y + Math.sin(a) * k); else ctx.moveTo(x + Math.cos(a) * k, y + Math.sin(a) * k);
+  }
+  ctx.closePath();
+}
+
+export interface PaperOpts {
+  /** Width of the cream die-cut rim (0 = none). */
+  rim?: number;
+  /** Ink outline width (0 = none). */
+  ink?: number;
+  /** How ragged the torn edge is, in px. */
+  jag?: number;
+  /** Drop of the hard shadow under the sheet. */
+  lift?: number;
+  /** Multiply a paper grain over a flat colour fill (0..1). */
+  grain?: number;
+  /** Scale of the paper texture (default 0.5). */
+  texScale?: number;
+}
+
+/** A sheet of paper: torn edge, ink outline, cream die-cut rim, hard shadow, real paper grain. */
+export function paperRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, fill: Fill, seed = 1, shadow = true, o: PaperOpts = {}): void {
+  const jag = o.jag ?? clamp(Math.min(w, h) / 14, 2, 6);
+  const rim = o.rim ?? (shadow ? 5 : 0);
+  const ink = o.ink ?? (shadow ? 3 : 0);
+  const lift = shadow ? o.lift ?? 8 : 0;
+  ctx.save();
+  ctx.lineJoin = "round";
+  if (lift) {
+    tornPath(ctx, x, y + lift, w, h, seed, jag);
+    ctx.fillStyle = C.shadow; ctx.fill();
+    if (rim) { ctx.strokeStyle = C.shadow; ctx.lineWidth = rim * 2; ctx.stroke(); }
+  }
+  tornPath(ctx, x, y, w, h, seed, jag);
+  if (rim) { ctx.strokeStyle = C.cream; ctx.lineWidth = rim * 2; ctx.stroke(); }
+  paint(ctx, fill, x, y, o.texScale); ctx.fill();
+  if (o.grain) grain(ctx, x, y, o.grain);
+  if (ink) { ctx.strokeStyle = C.ink; ctx.lineWidth = ink; ctx.stroke(); }
+  ctx.restore();
+}
+
+/** Multiplies cream paper fibres over the current path (for flat-colour sheets like felt). */
+function grain(ctx: CanvasRenderingContext2D, ox: number, oy: number, a: number): void {
+  const pat = pattern(ctx, "cream");
+  if (!pat) return;
+  ctx.save();
+  ctx.globalCompositeOperation = "multiply"; ctx.globalAlpha = a;
+  pat.setTransform(new DOMMatrix([0.5, 0, 0, 0.5, ox, oy]));
+  ctx.fillStyle = pat; ctx.fill();
+  ctx.restore();
+}
+
+/** A hand-punched paper disc: hard shadow, cream rim, ink ring, paper fill. */
+export function token(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, fill: Fill, label?: string, seed = 5): void {
+  const rim = Math.max(2.5, r * 0.14), lift = Math.max(3, r * 0.16);
+  ctx.save();
+  blobPath(ctx, x, y + lift, r + rim, seed); ctx.fillStyle = C.shadow; ctx.fill();
+  blobPath(ctx, x, y, r + rim, seed); ctx.fillStyle = C.cream; ctx.fill();
+  blobPath(ctx, x, y, r, seed + 1); paint(ctx, fill, x - r, y - r); ctx.fill();
+  ctx.strokeStyle = C.ink; ctx.lineWidth = Math.max(2, r * 0.09); ctx.stroke();
+  if (label) {
+    ctx.fillStyle = C.ink; ctx.font = capsFont(r * 1.05);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(label, x, y + r * 0.06);
+  }
+  ctx.restore();
+}
+
+/** Head crops (source px) of the cast stickers, for tokens and HUD faces. */
+export const FACE = [
+  { src: "cast/rush.webp", sx: 96, sy: 14, s: 236 },
+  { src: "cast/brick.webp", sx: 88, sy: 34, s: 236 },
+] as const;
+
+/** A player's punched token with their face cut into it. */
+export function playerToken(ctx: CanvasRenderingContext2D, p: 0 | 1, x: number, y: number, r: number, seed = 11): void {
+  token(ctx, x, y, r, PLAYER[p].paper, undefined, seed + p * 13);
+  const f = FACE[p], im = art(f.src);
+  ctx.save();
+  if (im) {
+    blobPath(ctx, x, y, r * 0.86, seed + 1); ctx.clip();
+    const d = r * 1.95;
+    ctx.drawImage(im, f.sx, f.sy, f.s, f.s, x - d / 2, y - d * 0.5, d, d);
+  } else {
+    ctx.fillStyle = C.ink; ctx.font = capsFont(r * 1.05);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(PLAYER[p].name[0], x, y + r * 0.06);
+  }
+  ctx.restore();
+}
+
+/** A full cast sticker (already die-cut), standing with its feet at (x, y). */
+export function sticker(ctx: CanvasRenderingContext2D, src: string, x: number, y: number, h: number, rot = 0, flip = false): void {
+  const im = art(src);
+  if (!im) return;
+  const w = (h * im.naturalWidth) / im.naturalHeight;
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(rot); if (flip) ctx.scale(-1, 1);
+  ctx.globalAlpha *= 0.45; ctx.filter = "brightness(0)";
+  ctx.drawImage(im, -w / 2, -h + h * 0.025, w, h);
+  ctx.filter = "none"; ctx.globalAlpha /= 0.45;
+  ctx.drawImage(im, -w / 2, -h, w, h);
+  ctx.restore();
+}
+
+/** A strip of masking tape. */
+export function tape(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, rot = 0, kind: "a" | "b" | "lime" | "orange" = "a"): void {
+  const im = art(`ui/tape-${kind}.webp`);
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(rot);
+  if (im) {
+    const h = (w * im.naturalHeight) / im.naturalWidth;
+    ctx.globalAlpha *= 0.95;
+    ctx.drawImage(im, -w / 2, -h / 2, w, h);
+  } else {
+    ctx.fillStyle = "rgba(226,206,160,0.8)"; ctx.fillRect(-w / 2, -w * 0.13, w, w * 0.26);
+  }
+  ctx.restore();
+}
+
+export interface LabelOpts { rot?: number; seed?: number; font?: "caps" | "type"; padX?: number; padY?: number; rim?: number; ink?: number }
+
+/** Live type on a torn paper label, centred on (x, y). Returns its size. */
+export function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, fill: Fill = "cream", color: string = C.ink, o: LabelOpts = {}): { w: number; h: number } {
+  const caps = (o.font ?? "caps") === "caps";
+  const t = caps ? text.toUpperCase() : text;
+  ctx.save();
+  ctx.font = caps ? capsFont(size) : typeFont(size);
+  const tw = ctx.measureText(t).width;
+  const w = tw + (o.padX ?? size * 0.45) * 2, h = size * (caps ? 0.95 : 1.1) + (o.padY ?? size * 0.22) * 2;
+  ctx.translate(x, y); ctx.rotate(o.rot ?? 0);
+  paperRect(ctx, -w / 2, -h / 2, w, h, fill, o.seed ?? 3, true, { rim: o.rim ?? Math.max(2.5, size * 0.07), ink: o.ink ?? Math.max(2, size * 0.05), lift: Math.max(3, size * 0.12), jag: Math.max(2, size * 0.09) });
+  ctx.fillStyle = color; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(t, 0, size * (caps ? 0.05 : 0.04));
+  ctx.restore();
+  return { w, h };
+}
+
+/** Plain condensed caps (no paper). */
+export function caps(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, color: string, align: CanvasTextAlign = "center"): void {
+  ctx.fillStyle = color;
+  ctx.font = capsFont(size);
+  ctx.textAlign = align; ctx.textBaseline = "middle";
+  ctx.fillText(text.toUpperCase(), x, y);
+}
+
+/** Strokes the current path as a braided paper rope with ink edges. */
+export function ropeStroke(ctx: CanvasRenderingContext2D, lw: number): void {
+  ctx.save();
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.strokeStyle = C.cream; ctx.lineWidth = lw + 8; ctx.stroke();
+  ctx.strokeStyle = C.ink; ctx.lineWidth = lw + 3; ctx.stroke();
+  ctx.strokeStyle = "#dcae6c"; ctx.lineWidth = lw; ctx.stroke();
+  // the braid: short dark twists along the rope
+  ctx.strokeStyle = "#7a5530"; ctx.lineWidth = lw * 0.62; ctx.lineCap = "butt"; ctx.setLineDash([lw * 0.22, lw * 0.4]); ctx.stroke();
+  ctx.strokeStyle = "rgba(255,246,234,0.45)"; ctx.lineWidth = lw * 0.18; ctx.setLineDash([lw * 0.3, lw * 0.32]); ctx.lineDashOffset = lw * 0.15; ctx.stroke();
+  ctx.restore();
+}
+
+/** A few short ink dashes trailing a fast piece (cartoon speed lines). */
+export function speedLines(ctx: CanvasRenderingContext2D, x: number, y: number, vx: number, vy: number, r: number, min = 260): void {
+  const v = Math.hypot(vx, vy);
+  if (v < min) return;
+  const ux = -vx / v, uy = -vy / v, nx = -uy, ny = ux, len = Math.min(3, v / 300) * r;
+  ctx.save();
+  ctx.strokeStyle = C.cream; ctx.lineCap = "round"; ctx.lineWidth = Math.max(2, r * 0.18);
+  ctx.globalAlpha *= 0.8;
+  for (const k of [-0.6, 0, 0.6]) {
+    const sx = x + ux * (r * 1.4) + nx * k * r, sy = y + uy * (r * 1.4) + ny * k * r;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + ux * len * (k ? 0.7 : 1), sy + uy * len * (k ? 0.7 : 1)); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** The charcoal paper table every duel sits on, with a few torn scraps around the edges. */
+export function table(ctx: CanvasRenderingContext2D, seed = 1): void {
+  ctx.save();
+  ctx.fillStyle = C.table; ctx.fillRect(0, 0, 1280, 720);
+  paint(ctx, "night", 0, 0, 0.62); ctx.fillRect(0, 0, 1280, 720);
+  const g = ctx.createRadialGradient(640, 380, 260, 640, 380, 860);
+  g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,0.5)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 1280, 720);
+  // scraps half off the table edge
+  const r = rng(seed * 31 + 7);
+  const spots: [number, number, Fill][] = [[-30, 560, "orange"], [1230, 40, "lime"], [1210, 600, "kraft"], [-40, 20, "kraft"], [1180, 690, "orange"], [60, 690, "lime"]];
+  for (const [sx, sy, f] of spots) {
+    if (r() < 0.25) continue;
+    const w = 70 + r() * 70, h = 26 + r() * 30;
+    ctx.save();
+    ctx.translate(sx + w / 2, sy + h / 2); ctx.rotate((r() - 0.5) * 0.9);
+    paperRect(ctx, -w / 2, -h / 2, w, h, f, (seed * 7 + sx) | 0, true, { rim: 3, ink: 2, lift: 5 });
+    ctx.restore();
+  }
+  ctx.restore();
+}
