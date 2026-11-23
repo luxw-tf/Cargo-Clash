@@ -45,6 +45,13 @@ html.on-home { scroll-behavior: smooth; scroll-padding-top: 76px; background: #0
   padding: 0 var(--edge); background: #0f0f0f var(--tex-night) center / 400px; box-shadow: 0 3px 0 var(--ink), 0 8px 20px rgb(0 0 0 / .4);
 }
 .nav-home { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+
+/* logo: a die-cut sticker; in the nav it is slapped across the bar and hangs a little below it */
+.logo { display: block; width: auto; height: auto; flex-shrink: 0; }
+.logo.in-nav { height: 66px; margin: 0 0 -4px -6px; filter: drop-shadow(0 4px 6px rgb(0 0 0 / .35)); }
+.logo.in-foot { height: 64px; }
+.nav-home:hover .logo.in-nav { rotate: -2deg; }
+@media (prefers-reduced-motion: no-preference) { .logo.in-nav { transition: rotate .12s steps(2); } }
 .nav-links { display: flex; gap: 4px; }
 .nav-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; font-family: var(--display); font-weight: 800; font-stretch: 82%; font-size: 16px; text-transform: uppercase; color: var(--dim); text-decoration: none; }
 .nav-links a:hover { color: var(--lime); }
@@ -137,6 +144,7 @@ html.on-home { scroll-behavior: smooth; scroll-padding-top: 76px; background: #0
 @media (max-width: 760px) {
   .nav-links { display: none; }
   .mark { font-size: 18px; }
+  .logo.in-nav { height: 58px; margin-bottom: -2px; }
   .cup-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cup-round { border-left: 0; border-top: 2px dashed rgb(8 9 26 / .3); }
   .cup-final { grid-column: 1 / -1; }

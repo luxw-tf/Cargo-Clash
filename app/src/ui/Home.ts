@@ -34,6 +34,11 @@ export function wordmark(cls = ""): string {
   return `<span class="mark ${cls}" aria-hidden="true">${tiles}</span>`;
 }
 
+/** The Duelyard logo (Clash: DUEL and YARD slabs colliding). Source: docs/logo/build_kit.py. */
+export function logo(cls = ""): string {
+  return `<img class="logo ${cls}" src="/brand/duelyard-logo.svg" alt="" width="739" height="330" decoding="async">`;
+}
+
 function tally(n: number): string {
   const groups: string[] = [];
   for (let g = 0; g < Math.ceil(n / 5); g++) {
@@ -438,7 +443,7 @@ export class Home {
     return `
       <a class="skip" href="#main">Skip to content</a>
       <header class="topnav">
-        <a class="nav-home" href="#top" aria-label="Duelyard, back to the top">${wordmark()}</a>
+        <a class="nav-home" href="#top" aria-label="Duelyard, back to the top">${logo("in-nav")}</a>
         <nav class="nav-links" aria-label="Sections">
           <a href="#duels">The duels</a>
           <a href="#the-cup">The Cup</a>
@@ -680,7 +685,7 @@ export class Home {
 
       <footer class="foot">
         <div class="wrap foot-row">
-          ${wordmark("small")}
+          ${logo("in-foot")}
           <div class="foot-links">
             <a href="${REPO}" target="_blank" rel="noopener">Source on GitHub ${ARROW}</a>
             <span>Built for Solana Blitz v10</span>
