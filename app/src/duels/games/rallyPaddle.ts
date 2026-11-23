@@ -1,11 +1,14 @@
 import { DuelDef, PadState } from "../types";
-const pad = (o: Partial<PadState> = {}): PadState => ({ up: false, down: false, left: false, right: false, action: false, actionHit: false, anyHit: false, ...o });
+import { C, PLAYER, boil, clamp, frameStrips, label, paperRect, speedLines, table, tape, token } from "../draw";
+import { clock, pad, popScale, shake, shards } from "./kit";
+import { sfx } from "../../ui/sound";
 
-import { C, PLAYER, boil, clamp, frameStrips, paperRect, speedLines, table, tape, token } from "../draw";
-
-// Paddle rally. Every hit speeds the ball up; where it hits the paddle sets the angle.
+// Paddle rally. Every hit speeds the ball up; where it hits the paddle sets the angle, and moving the paddle
+// as you hit adds a little spin. Space / Enter snaps the paddle forward: catch the ball mid-snap for a smash.
 const F = { x: 110, y: 110, w: 1060, h: 570 };
 const PH = 130, PW = 20, BR = 13, PSPEED = 560;
+const SERVE = 440, RAMP = 1.07, VMAX = 1250, SMASH = 1.22, SMASH_MAX = 1450;
+const SNAP = 0.16, SNAP_D = 30, SNAP_CD = 0.8;
 
 export const rallyPaddle: DuelDef = {
   id: "rally-paddle",
@@ -13,32 +16,52 @@ export const rallyPaddle: DuelDef = {
   genre: "Sport",
   line: "Keep the rally alive while it speeds up every hit.",
   firstTo: 5,
-  goal: "Return the ball until your rival misses.",
-  keys: [[{ keys: ["W", "S"], does: "paddle up and down" }], [{ keys: ["↑", "↓"], does: "paddle up and down" }]],
+  goal: "Return the ball until your rival misses. Snap as it lands for a smash.",
+  keys: [
+    [{ keys: ["W", "S"], does: "paddle up and down" }, { keys: ["Space"], does: "snap to smash" }],
+    [{ keys: ["↑", "↓"], does: "paddle up and down" }, { keys: ["Enter"], does: "snap to smash" }],
+  ],
   create(api) {
-    const py = [0, 0];
-    const ball = { x: 0, y: 0, vx: 0, vy: 0, speed: 420 };
+    const py = [0, 0], pv = [0, 0], snap = [0, 0], cd = [0, 0], hitAt = [-9, -9];
+    const ball = { x: 0, y: 0, vx: 0, vy: 0, speed: SERVE, last: -1 as -1 | 0 | 1, smash: 0 };
     let serve: 1 | -1 = Math.random() < 0.5 ? 1 : -1;
-    let hits = 0;
+    let hits = 0, hitsAt = -9, smashAt = -9, sx = 0, sy = 0, outAt = -9, outY = 0, outSide: 0 | 1 = 0, wallAt = -9;
     const px = [F.x + 30, F.x + F.w - 30 - PW];
+    const fx = (i: 0 | 1) => px[i] + (i === 0 ? 1 : -1) * SNAP_D * Math.sin(Math.PI * clamp(1 - snap[i] / SNAP, 0, 1)) * (snap[i] > 0 ? 1 : 0);
 
-    // computer player: follow the ball when it is coming at you, drift home when it is not
+    /** Where the ball will cross x, bouncing off the long walls (or null if it is going the other way). */
+    const landY = (x: number): number | null => {
+      if (Math.abs(ball.vx) < 1 || (x - ball.x) * ball.vx < 0) return null;
+      const t = (x - ball.x) / ball.vx, lo = F.y + BR, span = F.h - 2 * BR;
+      let y = ball.y + ball.vy * t - lo;
+      y = ((y % (2 * span)) + 2 * span) % (2 * span);
+      return lo + (y > span ? 2 * span - y : y);
+    };
+
+    // computer player: reads where the ball will land and goes there, a little less exactly the faster it
+    // gets; drifts home when the ball is going away; snaps sometimes just before contact
     const aim = [0, 0], re = [0, 0];
     const cpu = (i: 0 | 1, dt: number): PadState => {
       re[i] -= dt;
+      const edge = i === 0 ? px[0] + PW : px[1];
+      const toward = i === 0 ? ball.vx < 0 : ball.vx > 0;
       if (re[i] <= 0) {
-        re[i] = 0.1 + Math.random() * 0.12;
-        const toward = i === 0 ? ball.vx < 0 : ball.vx > 0;
-        aim[i] = (toward ? ball.y : F.y + F.h / 2) + (Math.random() - 0.5) * PH * 0.7;
+        re[i] = 0.12 + Math.random() * 0.12;
+        const ly = toward ? landY(edge) : null;
+        const slop = PH * (0.6 + ball.speed / 600);
+        aim[i] = ly === null ? F.y + F.h / 2 : ly + (Math.random() - 0.5) * slop;
       }
       const e = aim[i] - (py[i] + PH / 2);
-      return pad({ down: e > 12, up: e < -12 });
+      const eta = toward ? Math.abs((edge - ball.x) / (ball.vx || 1)) : 9;
+      const swing = toward && eta < 0.09 && cd[i] <= 0 && Math.random() < 0.25;
+      return pad({ down: e > 12, up: e < -12, action: swing, actionHit: swing });
     };
     return {
       cpu,
       resetRound() {
         py[0] = py[1] = F.y + F.h / 2 - PH / 2;
-        Object.assign(ball, { x: F.x + F.w / 2, y: F.y + F.h / 2, speed: 420 });
+        snap[0] = snap[1] = cd[0] = cd[1] = 0;
+        Object.assign(ball, { x: F.x + F.w / 2, y: F.y + F.h / 2, speed: SERVE, last: -1, smash: 0 });
         const a = (Math.random() - 0.5) * 0.7;
         ball.vx = Math.cos(a) * ball.speed * serve; ball.vy = Math.sin(a) * ball.speed;
         hits = 0;
@@ -46,33 +69,58 @@ export const rallyPaddle: DuelDef = {
       update(dt, pads) {
         for (const i of [0, 1] as const) {
           const dir = (pads[i].down ? 1 : 0) - (pads[i].up ? 1 : 0);
+          const y0 = py[i];
           py[i] = clamp(py[i] + dir * PSPEED * dt, F.y, F.y + F.h - PH);
+          pv[i] = (py[i] - y0) / dt;
+          snap[i] = Math.max(0, snap[i] - dt); cd[i] = Math.max(0, cd[i] - dt);
+          if (pads[i].actionHit && cd[i] <= 0) { snap[i] = SNAP; cd[i] = SNAP_CD; sfx.whoosh(); }
         }
+        const ox = ball.x;
         ball.x += ball.vx * dt; ball.y += ball.vy * dt;
-        if (ball.y < F.y + BR) { ball.y = F.y + BR; ball.vy = Math.abs(ball.vy); }
-        if (ball.y > F.y + F.h - BR) { ball.y = F.y + F.h - BR; ball.vy = -Math.abs(ball.vy); }
+        ball.smash = Math.max(0, ball.smash - dt);
+        if (ball.y < F.y + BR || ball.y > F.y + F.h - BR) {
+          ball.y = clamp(ball.y, F.y + BR, F.y + F.h - BR);
+          ball.vy = ball.y < F.y + F.h / 2 ? Math.abs(ball.vy) : -Math.abs(ball.vy);
+          if (clock() - wallAt > 0.05) { wallAt = clock(); sfx.bounce(); }
+        }
 
         for (const i of [0, 1] as const) {
           const towards = i === 0 ? ball.vx < 0 : ball.vx > 0;
-          const edge = i === 0 ? px[0] + PW : px[1];
-          const crossing = i === 0 ? ball.x - BR <= edge && ball.x > px[0] : ball.x + BR >= edge && ball.x < px[1] + PW;
+          const x0 = fx(i), edge = i === 0 ? x0 + PW : x0;
+          // swept: the ball reached the paddle face, and was not already behind the paddle last frame
+          // (so a fast ball on a slow frame can't skip through it)
+          const crossing = i === 0 ? ball.x - BR <= edge && ox > x0 - BR : ball.x + BR >= edge && ox < x0 + PW + BR;
           if (towards && crossing && ball.y > py[i] - BR && ball.y < py[i] + PH + BR) {
             const off = clamp((ball.y - (py[i] + PH / 2)) / (PH / 2), -1, 1);
-            ball.speed = Math.min(1200, ball.speed * 1.07);
-            const a = off * 1.0;
+            const smash = snap[i] > 0;
+            ball.speed = smash ? Math.min(SMASH_MAX, ball.speed * RAMP * SMASH) : Math.min(VMAX, Math.max(SERVE, ball.speed) * RAMP);
+            // angle from where it hit, plus a little spin from the paddle's movement
+            const a = clamp(off * (smash ? 1.1 : 1.0) + (pv[i] / PSPEED) * 0.22, -1.15, 1.15);
             ball.vx = Math.cos(a) * ball.speed * (i === 0 ? 1 : -1);
             ball.vy = Math.sin(a) * ball.speed;
             ball.x = i === 0 ? edge + BR : edge - BR;
-            hits++;
+            ball.last = i;
+            hits++; hitsAt = hitAt[i] = clock();
+            if (smash) {
+              ball.smash = 0.5; smashAt = clock(); sx = ball.x; sy = ball.y; snap[i] = 0;
+              sfx.hit(1.1); api.say(`${PLAYER[i].name} smashes`);
+            } else sfx.hit(0.35 + ball.speed / 2000);
             if (hits % 6 === 0) api.say(`Rally ${hits}!`);
           }
         }
-        if (ball.x < F.x - 30) { serve = -1; api.point(1, `${PLAYER[1].name} takes the point`); }
-        else if (ball.x > F.x + F.w + 30) { serve = 1; api.point(0, `${PLAYER[0].name} takes the point`); }
+        const out = ball.x < F.x - 30 ? 1 : ball.x > F.x + F.w + 30 ? 0 : -1;
+        if (out >= 0) {
+          outAt = clock(); outY = ball.y; outSide = (1 - out) as 0 | 1;
+          sfx.hit(0.6); // the runner plays the score chime
+          serve = out === 1 ? -1 : 1;
+          api.point(out as 0 | 1, hits >= 8 ? `${PLAYER[out].name} wins a ${hits}-hit rally` : `${PLAYER[out].name} takes the point`);
+        }
       },
       draw(ctx) {
         table(ctx, 8);
         const mx = F.x + F.w / 2;
+        const [ax, ay] = shake(outAt, 10, 0.3), [bx, by] = shake(smashAt, 6, 0.16);
+        ctx.save(); ctx.translate(ax + bx, ay + by);
         ctx.save(); boil(ctx, 11, 640, 400, 0.6);
         paperRect(ctx, F.x - 24, F.y - 24, F.w + 48, F.h + 48, "night", 11, true, { rim: 0, ink: 3, lift: 12 });
         frameStrips(ctx, F.x - 24, F.y - 24, F.w + 48, F.h + 48, 11);
@@ -85,17 +133,36 @@ export const rallyPaddle: DuelDef = {
         ctx.strokeStyle = "rgba(22,18,15,0.45)"; ctx.lineWidth = 1.5; ctx.beginPath();
         for (let y = F.y - 14; y < F.y + F.h + 16; y += 9) { ctx.moveTo(mx - 6, y); ctx.lineTo(mx + 6, y + 6); }
         ctx.stroke();
-        tape(ctx, mx, F.y - 16, 70, 0.1, "a");
         tape(ctx, mx, F.y + F.h + 16, 70, -0.1, "b");
         ctx.restore();
-        for (const i of [0, 1] as const) {
-          ctx.save(); boil(ctx, 22 + i, px[i] + PW / 2, py[i] + PH / 2);
-          paperRect(ctx, px[i], py[i], PW, PH, PLAYER[i].paper, 20 + i, true, { rim: 4, ink: 3, lift: 6, jag: 2 });
+        // the rally count on a tag at the top of the net: it pops every hit, so you can feel it speeding up
+        if (hits > 0) {
+          const k = popScale(hitsAt, 0.3);
+          ctx.save(); ctx.translate(mx, F.y - 22); ctx.scale(k, k);
+          label(ctx, `${hits}`, 0, 0, 26, hits >= 10 ? "orange" : "cream", C.ink, { rot: -0.04, seed: 70 + Math.min(hits, 9) });
           ctx.restore();
+        } else tape(ctx, mx, F.y - 16, 70, 0.1, "a");
+        // a miss: the scorer's shards burst where the ball left the table
+        if (outAt > 0) shards(ctx, outSide === 0 ? F.x : F.x + F.w, clamp(outY, F.y, F.y + F.h), outAt, 12 + outSide, 11, 110);
+        // paddles: snap toward the net, pop on contact, a charge tick under each while the snap recharges
+        for (const i of [0, 1] as const) {
+          const x = fx(i), k = popScale(hitAt[i], 0.22);
+          ctx.save(); boil(ctx, 22 + i, x + PW / 2, py[i] + PH / 2, 0.6);
+          ctx.translate(x + PW / 2, py[i] + PH / 2); ctx.scale(k, 2 - k);
+          paperRect(ctx, -PW / 2, -PH / 2, PW, PH, PLAYER[i].paper, 20 + i, true, { rim: 4, ink: 3, lift: 6, jag: 2 });
+          ctx.restore();
+          const ready = cd[i] <= 0, cx = px[i] + PW / 2 + (i === 0 ? -24 : 24);
+          ctx.fillStyle = ready ? PLAYER[i].color : "rgba(243,230,207,0.3)";
+          ctx.fillRect(cx - 3, py[i] + PH / 2 - 22, 6, ready ? 44 : 44 * (1 - cd[i] / SNAP_CD));
         }
-        ctx.save(); boil(ctx, 30, ball.x, ball.y);
+        // the ball: no boil (it moves fast); it carries the hitter's colour, bright after a smash
         speedLines(ctx, ball.x, ball.y, ball.vx, ball.vy, BR, 380);
+        if (ball.last >= 0) {
+          ctx.fillStyle = PLAYER[ball.last].color; ctx.globalAlpha = ball.smash > 0 ? 0.95 : 0.5;
+          ctx.beginPath(); ctx.arc(ball.x, ball.y + 2, BR + (ball.smash > 0 ? 9 : 5), 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+        }
         token(ctx, ball.x, ball.y, BR, "cream", undefined, 9);
+        shards(ctx, sx, sy, smashAt, 9, 6, 55);
         ctx.restore();
       },
     };
