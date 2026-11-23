@@ -1,5 +1,5 @@
-// Opt-in sound, synthesised with Web Audio (no audio files). Everything is made of paper and cardboard:
-// thumps, flicks, crumples, a little bell. Off until the player turns it on; the choice is remembered.
+// Sound, synthesised with Web Audio (no audio files). Everything is made of paper and cardboard:
+// thumps, flicks, crumples, a little bell. On by default; turning it off is remembered on this computer.
 //
 // One shared mix: every sound goes through a gentle low-pass, a short "small room" reverb send and a
 // compressor, so layered sounds sit together and loud moments don't clip. Each play is nudged a few
@@ -7,8 +7,14 @@
 
 const KEY = "duelyard.sound.v1";
 let ctx: AudioContext | null = null;
-let on = false;
-try { on = localStorage.getItem(KEY) === "1"; } catch { /* storage blocked */ }
+// On by default; off only if the player turned it off on this computer.
+let on = true;
+try { on = localStorage.getItem(KEY) !== "0"; } catch { /* storage blocked */ }
+// Browsers keep audio locked until the first click or key press, so wake the sound up on that first gesture.
+if (typeof window !== "undefined") {
+  const wake = () => { if (on) audio(); window.removeEventListener("pointerdown", wake); window.removeEventListener("keydown", wake); };
+  window.addEventListener("pointerdown", wake); window.addEventListener("keydown", wake);
+}
 
 const listeners = new Set<(on: boolean) => void>();
 export const soundOn = () => on;
