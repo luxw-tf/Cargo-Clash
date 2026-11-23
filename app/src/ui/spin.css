@@ -3,7 +3,7 @@
    the lever is its own piece and swings down from its hub. Paper pieces wobble at 8 fps, stop-motion style. */
 .spin {
   /* the machine section: as big as the screen allows, with the steps and buttons under it */
-  --mw: min(1240px, calc(100vw - 2 * var(--edge)), calc((100svh - 64px - 150px) * 1586 / 1022));
+  --mw: min(1240px, calc(100vw - 2 * var(--edge)), calc((100svh - 64px - 178px) * 1586 / 1022));
   position: relative; display: grid; justify-items: center; align-content: center; gap: clamp(10px, 2vh, 22px);
   min-height: calc(100svh - 64px); padding: clamp(14px, 2.4vh, 28px) var(--edge) clamp(18px, 3vh, 32px); overflow: hidden;
 }
@@ -266,14 +266,14 @@ html.payout-open, html.payout-open body { overflow: hidden; }
 @keyframes frame-warp { 0% { transform: none; } 50% { transform: skew(.25deg, -.15deg) scale(1.003); } }
 /* the rivals: hard cut-paper shadow on the panel behind, and a soft floor shadow under their feet */
 .cast .kid img { filter: drop-shadow(12px 12px 0 rgb(0 0 0 / .5)) drop-shadow(0 22px 26px rgb(0 0 0 / .55)); }
-/* torn paper scraps behind each rival, in the OTHER rival's colour so each one pops: orange behind Vex,
-   lime and a checkerboard scrap behind Rush. They wobble with the stop-motion like the rest of the paper. */
-.cast .kid .scrap { position: absolute; z-index: 0; width: auto; display: block; pointer-events: none;
-  filter: drop-shadow(9px 11px 0 rgb(0 0 0 / .5)); animation: jitter .5s steps(1) infinite; animation-delay: -.2s; }
-.cast .k-vex .scrap { height: 74%; left: -14%; top: 12%; rotate: -7deg; }
-.cast .k-rush .scrap { height: 70%; right: -12%; top: 18%; rotate: 8deg; }
-.cast .k-rush .scrap-check { height: 17%; right: -18%; top: auto; bottom: 6%; rotate: -14deg; }
-.cast .kid.cheer .scrap { display: block; }
+/* each rival stands on a torn sheet cut around his own silhouette (scripts/torn_backing.py), in the OTHER
+   rival's colour so he pops: orange behind Vex, lime behind Rush. The sheet image is padded 70px around
+   the cast art, so it is placed in % of the rival's own box. */
+.cast .kid .backing { position: absolute; z-index: 0; width: auto; display: block; pointer-events: none; max-width: none;
+  filter: drop-shadow(10px 12px 0 rgb(0 0 0 / .5)); animation: jitter .5s steps(1) infinite; animation-delay: -.2s; }
+.cast .k-vex .backing { left: -15.59%; top: -11.71%; height: 123.41%; }
+.cast .k-rush .backing { left: -18.72%; top: -11.63%; height: 123.26%; }
+.cast .kid.cheer .backing { display: none; }
 /* Vex steps out over both border strips: a deeper cast shadow makes that read as a deliberate break-out */
 .cast .k-vex img.body { filter: drop-shadow(16px 16px 0 rgb(0 0 0 / .6)) drop-shadow(0 26px 30px rgb(0 0 0 / .6)); }
 .cast .kid .part { filter: drop-shadow(8px 9px 0 rgb(0 0 0 / .4)); }
@@ -301,11 +301,11 @@ html.payout-open, html.payout-open body { overflow: hidden; }
 .mark.hero { font-size: min(5.2vw, 9.6cqh, 88px); gap: .07em; }
 .intro-line { margin: 0 4% 0 0; justify-self: end; max-width: 27ch; text-align: right; color: var(--cream); font-family: var(--type); font-size: clamp(15px, 1.25vw, 19px); line-height: 1.3; text-shadow: 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink); }
 .intro-cue {
-  position: absolute; z-index: 4; left: 50%; bottom: 11vh; translate: -50% 0; padding: 9px 18px 8px; color: var(--ink); text-decoration: none;
+  position: relative; z-index: 4; justify-self: center; padding: 9px 18px 8px; color: var(--ink); text-decoration: none; white-space: nowrap;
   font-family: var(--display); font-weight: 800; font-stretch: 80%; text-transform: uppercase; font-size: 17px;
-  background: var(--cream) var(--tex-cream) center / 160px; rotate: -2deg; filter: drop-shadow(6px 7px 0 rgb(0 0 0 / .55)); animation: nudge 1.2s steps(2) infinite;
+  background: var(--cream) var(--tex-cream) center / 160px; filter: drop-shadow(6px 7px 0 rgb(0 0 0 / .55)); animation: nudge 1.2s steps(2) infinite;
 }
-@keyframes nudge { 50% { translate: -50% 5px; } }
+@keyframes nudge { 50% { translate: 0 5px; } }
 .intro-skip {
   position: absolute; z-index: 5; bottom: 10px; right: 18px; min-height: 36px; padding: 6px 12px; border: 0; color: var(--dim);
   font-family: var(--type); font-size: 13px; background: none; text-decoration: underline;
@@ -339,7 +339,7 @@ html.payout-open, html.payout-open body { overflow: hidden; }
 @keyframes word { 0% { opacity: 0; scale: 1.6; } 1% { opacity: 1; scale: 1.6; } 100% { opacity: 1; scale: 1; } }
 @keyframes slam { 0% { opacity: 0; scale: 2.6; translate: 0 -40px; } 1% { opacity: 1; scale: 2.6; translate: 0 -40px; } 70% { opacity: 1; scale: .9; translate: 0 4px; } 100% { opacity: 1; scale: 1; translate: 0 0; } }
 @keyframes in-d { 0% { opacity: 0; translate: 0 -20px; } 1% { opacity: 1; translate: 0 -20px; } 100% { opacity: 1; translate: 0 0; } }
-@keyframes in-cue { 0% { opacity: 0; translate: -50% -20px; } 1% { opacity: 1; translate: -50% -20px; } 100% { opacity: 1; translate: -50% 0; } }
+@keyframes in-cue { 0% { opacity: 0; translate: 0 -20px; } 1% { opacity: 1; translate: 0 -20px; } 100% { opacity: 1; translate: 0 0; } }
 @keyframes shake { 33% { translate: calc(-50% - 9px) calc(-50% + 6px); } 66% { translate: calc(-50% + 8px) calc(-50% - 5px); } }
 @keyframes talk { 50% { translate: 0 -14px; scale: 1.025; } }
 @keyframes jab { 50% { rotate: -16deg; } }
@@ -351,7 +351,7 @@ html.payout-open, html.payout-open body { overflow: hidden; }
 .cast {
   --kh0: calc((100svh - 64px) * .86); --kh1: calc((100svh - 64px) * .8);
   --kh: calc(var(--kh0) + (var(--kh1) - var(--kh0)) * var(--p, 0));
-  --mw: min(1240px, calc(100vw - 2 * var(--edge)), calc((100svh - 64px - 150px) * 1586 / 1022));
+  --mw: min(1240px, calc(100vw - 2 * var(--edge)), calc((100svh - 64px - 178px) * 1586 / 1022));
   position: fixed; z-index: 3; left: 0; right: 0; top: 64px; height: calc(100svh - 64px); pointer-events: none;
   transform: translateY(var(--lift, 0px));
 }
@@ -368,6 +368,7 @@ html.payout-open, html.payout-open body { overflow: hidden; }
 .spin .slot { scale: calc(.84 + .16 * var(--p, 1)); }
 /* the machine's steps and buttons sit above the rivals, so feet never cover them */
 .slot-under { position: relative; z-index: 5; }
+.spin-lede { margin: 0; font-family: var(--type); font-size: clamp(14px, 1.15vw, 17px); color: var(--cream); text-shadow: 0 2px 0 var(--ink); }
 
 /* narrow screens: the rivals are hidden (see .kid), so the frames go and the name stands alone */
 /* smaller screens: the same diagonal face-off, scaled down. The rivals stop riding the scroll and sit
@@ -385,7 +386,6 @@ html.payout-open, html.payout-open body { overflow: hidden; }
   .line { font-size: clamp(20px, 3.6vw, 34px); }
   .line-rush { left: 5%; right: auto; top: 6%; transform: rotate(-3deg); text-align: left; }
   .line-vex { left: auto; right: 5%; top: auto; bottom: 18%; transform: rotate(-3deg); text-align: right; white-space: normal; }
-  .intro-cue { white-space: nowrap; bottom: 4%; }
   @keyframes shake { 33% { translate: calc(-50% - 8px) calc(-50% + 5px); } 66% { translate: calc(-50% + 7px) calc(-50% - 4px); } }
 }
 @media (max-width: 760px) {

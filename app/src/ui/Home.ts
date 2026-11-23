@@ -327,15 +327,14 @@ export class Home {
           <p class="line line-vex"><span class="sr-only">Vex: </span>${say("You said that | last Cup.", 2.7, .22)}</p>
           <div class="vs-title">
             <h1 class="intro-title"><span class="sr-only">Duelyard: a two-player duel arcade</span>${wordmark("hero")}</h1>
-            <p class="intro-line">A two-player duel arcade. Best of five takes the Belt.</p>
+            <a class="intro-cue" href="#machine">Scroll to pull the lever <span aria-hidden="true">&darr;</span></a>
           </div>
-          <a class="intro-cue" href="#machine">Scroll to pull the lever <span aria-hidden="true">&darr;</span></a>
           <button class="intro-skip" type="button">Skip</button>
         </section>
 
         <div class="cast" aria-hidden="true">
-          <span class="kid k-vex" data-id="vex"><img class="scrap" src="${ART("comic/scrap-orange-1.webp")}" alt=""><img class="body" src="${ART("rig/vex-body.webp")}" alt=""><img class="part scarf" src="${ART("rig/vex-scarf.webp")}" alt=""></span>
-          <span class="kid k-rush" data-id="rush"><img class="scrap" src="${ART("comic/scrap-lime-2.webp")}" alt=""><img class="scrap scrap-check" src="${ART("comic/scrap-check.webp")}" alt=""><img class="body" src="${ART("rig/rush-body.webp")}" alt=""><img class="part arm" src="${ART("rig/rush-arm.webp")}" alt=""></span>
+          <span class="kid k-vex" data-id="vex"><img class="backing" src="${ART("comic/back-vex.webp")}" alt=""><img class="body" src="${ART("rig/vex-body.webp")}" alt=""><img class="part scarf" src="${ART("rig/vex-scarf.webp")}" alt=""></span>
+          <span class="kid k-rush" data-id="rush"><img class="backing" src="${ART("comic/back-rush.webp")}" alt=""><img class="body" src="${ART("rig/rush-body.webp")}" alt=""><img class="part arm" src="${ART("rig/rush-arm.webp")}" alt=""></span>
         </div>
 
         <section class="spin" id="machine">
@@ -356,6 +355,7 @@ export class Home {
             <button class="lever" type="button" aria-label="Pull the lever to spin the reels"><img src="${ART("slot/lever.webp")}" alt="" draggable="false"></button>
           </div>
           <div class="slot-under">
+            <p class="spin-lede">A two-player duel arcade. Best of five takes the Belt.</p>
             <ol class="steps" aria-label="How it works">
               <li style="clip-path:${torn(57, 3)}"><b>1</b> Pull the lever</li>
               <li style="clip-path:${torn(58, 3)}"><b>2</b> Duel for a minute</li>
