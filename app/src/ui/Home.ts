@@ -349,7 +349,7 @@ export class Home {
       btn.classList.toggle("on", !!a);
       lbl.textContent = a ? short(a.address) : "Connect wallet";
       if (a && w) card.innerHTML = `
-        <p class="wal-k">Your wallet Â· ${esc(w.name)}</p>
+        <p class="wal-k">Your wallet · ${esc(w.name)}</p>
         <p class="wal-addr">${short(a.address)}</p>
         <p class="wal-note">Connected on Solana ${CLUSTER}.</p>
         <div class="wal-acts"><button class="wal-act" type="button" data-a="copy">Copy address</button><button class="wal-act" type="button" data-a="off">Disconnect</button></div>`;
@@ -418,7 +418,7 @@ export class Home {
         root.querySelector(`.qd-side[data-p="${p}"]`)!.classList.add("armed");
         state = "armed";
         if (armed[0] && armed[1]) {
-          state = "steady"; say("Steadyâ€¦", "steady");
+          state = "steady"; say("Steady…", "steady");
           timer = window.setTimeout(() => { state = "draw"; say("Draw!", "draw"); sfx.bang(); }, 1200 + Math.random() * 2400);
         } else say(`${NAME[p]} is ready`);
         return;
@@ -478,7 +478,7 @@ export class Home {
           </div>
           <div class="tally" aria-live="polite" aria-label="Score">
             <span class="tally-p p1"><img class="tally-face" src="${ART("cast/rush.webp")}" alt=""><span class="tally-name">Rush</span><b class="tally-n tally-s0">0</b></span>
-            <i class="tally-dash" aria-hidden="true">â€“</i>
+            <i class="tally-dash" aria-hidden="true">–</i>
             <span class="tally-p p2"><b class="tally-n tally-s1">0</b><span class="tally-name">Vex</span><img class="tally-face" src="${ART("cast/vex.webp")}" alt=""></span>
           </div>
           <button class="scroll-cue" type="button" aria-label="Scroll down to the machine"><i aria-hidden="true"></i></button>
@@ -568,7 +568,7 @@ export class Home {
                 <span class="qd-key"><kbd>Space</kbd></span>
               </button>
               <div class="qd-card" style="clip-path:${torn(97, 6)}">
-                <p class="qd-score" aria-live="polite"><b class="qd-s0">0</b><i>â€“</i><b class="qd-s1">0</b></p>
+                <p class="qd-score" aria-live="polite"><b class="qd-s0">0</b><i>–</i><b class="qd-s1">0</b></p>
                 <p class="qd-call" aria-live="assertive">Both fire to start</p>
                 <p class="qd-keys"><span>Rush</span> <kbd>Space</kbd> <span class="qd-or">or tap him</span> &nbsp; <span>Vex</span> <kbd>Enter</kbd> <span class="qd-or">or tap him</span></p>
               </div>
