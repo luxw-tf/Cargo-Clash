@@ -281,12 +281,14 @@ html.on-home { scroll-behavior: smooth; scroll-padding-top: 76px; background: #0
   .qd-side { width: 70%; }
 }
 
-/* phone nav: the sound switch shrinks to its state so the Start a Cup button keeps its room */
+/* phone nav: logo, wallet and Start a Cup only. The duels are played on a keyboard, so the sound switch
+   isn't needed on a phone and its room goes to the Start a Cup button */
 @media (max-width: 560px) {
-  .snd { padding: 6px 6px; font-size: 12px; white-space: nowrap; }
-  .snd b::before { content: "¶A  "; }
-  .snd { font-size: 0; } .snd b { font-size: 13px; }
-  .snd + .nav-cta { margin-left: 8px; }
+  .topnav { gap: 8px; padding: 0 14px; }
+  .snd { display: none; }
+  .wal { margin-left: auto; }
+  .logo.in-nav { height: 46px; margin: 0 0 -2px -4px; }
+  .nav-cta.pill.small { font-size: 14px; padding: 8px 14px 7px; white-space: nowrap; }
 }
 
 

@@ -583,7 +583,7 @@ export class Home {
         <section class="sec guide-sec" id="duels" aria-labelledby="guide-h">
           <div class="wrap">
             <h2 class="sec-h" id="guide-h"><span class="h-label" style="clip-path:${torn(71, 4)}">What's on</span></h2>
-            <p class="sec-sub">${GAMES.length} duels for two players on one keyboard. Point at a listing to tune the set, click to play it. <span class="key-set"><b class="who p1">P1</b><kbd>W A S D</kbd><kbd>Space</kbd></span> <span class="key-set"><b class="who p2">P2</b><kbd>Arrows</kbd><kbd>Enter</kbd></span></p>
+            <p class="sec-sub">${GAMES.length} quick duels for two players. Point at a listing to tune the set, click to play it. <span class="key-set"><b class="who p1">P1</b><kbd>W A S D</kbd><kbd>Space</kbd></span> <span class="key-set"><b class="who p2">P2</b><kbd>Arrows</kbd><kbd>Enter</kbd></span></p>
             <div class="guide">
               <div class="gd-paper-w"><div class="gd-paper" style="clip-path:${torn(61, 7, "tb")}">
                 <header class="gd-mast">
