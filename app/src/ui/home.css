@@ -51,7 +51,31 @@ html.on-home { scroll-behavior: smooth; scroll-padding-top: 76px; background: #0
 .nav-cta { margin-left: auto; }
 
 /* sections */
-.sec { padding: clamp(80px, 10vw, 128px) 0; }
+.sec { position: relative; overflow-x: clip; padding: clamp(80px, 10vw, 128px) 0; }
+/* sections join like the hero's comic frames: a torn strip across the top, slightly tilted, and each section
+   is lit from one side in a rival's colour so it reads as a lit panel, not a flat page */
+.sec::before { content: ""; position: absolute; z-index: 1; left: -2%; right: -2%; top: 0; height: 20px; rotate: -1.2deg;
+  background: url(/art/comic/strip-orange-1.webp) 0 50% / 720px 100% repeat-x; filter: drop-shadow(0 6px 0 rgb(0 0 0 / .5)); pointer-events: none; }
+.sec::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 45% 60% at 85% 30%, rgb(255 110 40 / .1), transparent 70%); }
+.sec.cup-sec::before { background-image: url(/art/comic/strip-lime-1.webp); rotate: 1deg; }
+.sec.cup-sec::after { background: radial-gradient(ellipse 45% 60% at 15% 40%, rgb(198 255 46 / .08), transparent 70%); }
+.sec.close::before { rotate: -.8deg; }
+.sec .wrap { position: relative; }
+/* story beats: a rival on his torn sheet beside the heading, with a line lettered like the hero's */
+.beat { position: absolute; z-index: 2; right: var(--edge); top: -78px; height: clamp(200px, 19vw, 270px); display: flex; align-items: flex-start; pointer-events: none; }
+.beat-kid, .beat-back { position: absolute; top: 0; height: 100%; width: auto; animation: jitter .5s steps(1) infinite; }
+.beat-kid { right: 0; filter: drop-shadow(10px 12px 0 rgb(0 0 0 / .5)); }
+.beat-back { height: 123.4%; top: -11.7%; filter: drop-shadow(10px 12px 0 rgb(0 0 0 / .45)); animation-delay: -.2s; }
+.beat-vex .beat-back { right: -15.6%; } .beat-rush .beat-back { right: -18.7%; }
+.beat-vex .beat-kid { aspect-ratio: 449 / 598; } .beat-rush .beat-kid { aspect-ratio: 374 / 602; }
+.beat-line { position: absolute; right: calc(100% + 14px); top: 14%; width: max-content; max-width: 15ch; margin: 0; text-align: right;
+  font-family: var(--display); font-weight: 800; font-stretch: 76%; text-transform: uppercase; font-size: clamp(24px, 2.6vw, 40px); line-height: .94;
+  color: var(--cream); -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; filter: drop-shadow(5px 6px 0 rgb(0 0 0 / .55)); rotate: -4deg; }
+.beat-rush .beat-line { rotate: 4deg; top: 26%; max-width: 9ch; }
+.beat-vex .hl { color: var(--lime); } .beat-rush .hl { color: var(--orange); }
+.beat { width: calc(clamp(200px, 19vw, 270px) * .75); }
+@media (max-width: 900px) { .beat { position: relative; right: auto; top: auto; margin: 26px 0 0 auto; height: 200px; } }
 .sec-h { margin: 0; }
 .h-label {
   display: inline-block; padding: .14em .4em .08em; rotate: -1.5deg;

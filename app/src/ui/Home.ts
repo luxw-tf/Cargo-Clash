@@ -410,6 +410,11 @@ export class Home {
         <section class="sec duels" id="duels">
           <div class="wrap">
             <h2 class="sec-h"><span class="h-label" style="clip-path:${torn(71, 4)}">All eight duels</span></h2>
+            <div class="beat beat-vex" aria-hidden="true">
+              <img class="beat-back" src="${ART("comic/back-vex.webp")}" alt="">
+              <img class="beat-kid" src="${ART("cast/vex.webp")}" alt="">
+              <p class="beat-line">Pick your <span class="hl">poison.</span></p>
+            </div>
             <p class="sec-sub">Hover a duel to watch it play. Click to play it yourself: <span class="key-set"><b class="who p1">P1</b><kbd>W A S D</kbd><kbd>Space</kbd></span> <span class="key-set"><b class="who p2">P2</b><kbd>Arrows</kbd><kbd>Enter</kbd></span></p>
             <div class="duel-grid">
               ${GAMES.map((g, i) => `
@@ -428,6 +433,11 @@ export class Home {
         <section class="sec cup-sec" id="the-cup">
           <div class="wrap">
             <h2 class="sec-h"><span class="h-label orange" style="clip-path:${torn(83, 4)}">Best of five takes the Belt</span></h2>
+            <div class="beat beat-rush" aria-hidden="true">
+              <img class="beat-back" src="${ART("comic/back-rush.webp")}" alt="">
+              <img class="beat-kid" src="${ART("cast/rush.webp")}" alt="">
+              <p class="beat-line">Best of five. No <span class="hl">take&#8209;backs.</span></p>
+            </div>
             <p class="sec-sub">A Cup is five pulls of the lever. Win three duels and the Belt is yours. Lose it and the rematch is one click away.</p>
             <div class="lp-stage">
               <div class="cup-sheet" style="clip-path:${torn(97, 5)}">
