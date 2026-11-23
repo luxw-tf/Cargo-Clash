@@ -216,7 +216,7 @@ export class Home {
   }
 
   /** The comic plays panel by panel (once per visit); one scroll tears the page and the machine rises in. */
-  /** The hero is a TV cycling through five duels played by the computer, with the score tally under it.
+  /** The hero is a TV cycling through five duels played by the computer, with the score either side of it (by each character on wide screens, under it on narrow ones).
    *  Rush and Vex stand either side of it, and walk to either side of the machine as you scroll down. */
   private setupIntro(): void {
     const intro = this.el.querySelector<HTMLElement>(".intro")!;
@@ -346,9 +346,9 @@ export class Home {
             </div>
           </div>
           <div class="tally" aria-live="polite" aria-label="Score">
-            <span class="tally-p p2"><img class="tally-face" src="${ART("cast/vex.webp")}" alt=""><span class="tally-name">Vex</span></span>
-            <span class="tally-score"><b class="tally-s1">0</b><i aria-hidden="true">–</i><b class="tally-s0">0</b></span>
-            <span class="tally-p p1"><span class="tally-name">Rush</span><img class="tally-face" src="${ART("cast/rush.webp")}" alt=""></span>
+            <span class="tally-p p2"><img class="tally-face" src="${ART("cast/vex.webp")}" alt=""><span class="tally-name">Vex</span><b class="tally-n tally-s1">0</b></span>
+            <i class="tally-dash" aria-hidden="true">–</i>
+            <span class="tally-p p1"><b class="tally-n tally-s0">0</b><span class="tally-name">Rush</span><img class="tally-face" src="${ART("cast/rush.webp")}" alt=""></span>
           </div>
         </section>
 

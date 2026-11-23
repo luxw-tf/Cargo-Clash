@@ -295,13 +295,13 @@ html.payout-open, html.payout-open body { overflow: hidden; }
   clip-path: polygon(0 4%, 7% 0, 21% 5%, 38% 0, 57% 4%, 76% 0, 100% 3%, 99.2% 50%, 100% 96%, 80% 100%, 59% 95%, 40% 100%, 20% 96%, 0 100%, .8% 50%);
   filter: drop-shadow(0 8px 0 rgb(0 0 0 / .5)); }
 .tally-p { display: flex; align-items: center; gap: 14px; }
-.tally-p.p2 { justify-content: flex-end; }
 .tally-face { width: clamp(52px, 5vw, 68px); aspect-ratio: 1; object-fit: cover; object-position: 50% 6%; border-radius: 50%; box-shadow: 0 0 0 3px var(--ink), 0 5px 0 3px rgb(0 0 0 / .35); }
 .p1 .tally-face { background: var(--orange) var(--tex-orange) center / 100px; }
 .p2 .tally-face { background: var(--lime) var(--tex-lime) center / 100px; }
 .tally-name { font-family: var(--display); font-weight: 800; font-stretch: 78%; font-size: clamp(24px, 2.6vw, 36px); line-height: 1; }
-.tally-score { display: flex; align-items: baseline; gap: 12px; font-family: var(--display); font-weight: 800; font-stretch: 76%; font-size: clamp(48px, 5vw, 72px); line-height: .9; font-variant-numeric: tabular-nums; }
-.tally-score i { font-style: normal; color: #8a7a68; }
+.tally-n, .tally-dash { font-family: var(--display); font-weight: 800; font-stretch: 76%; font-size: clamp(48px, 5vw, 72px); line-height: .9; font-variant-numeric: tabular-nums; }
+.tally-dash { font-style: normal; color: #8a7a68; }
+.tally-p.p2 .tally-n { margin-left: auto; } .tally-p.p1 .tally-n { margin-right: auto; }
 .tally-s0 { color: #c2400f; } .tally-s1 { color: #5e8a00; }
 .tally.pop[data-scored="0"] .tally-s0, .tally.pop[data-scored="1"] .tally-s1 { animation: tally-pop .45s steps(3); }
 @keyframes tally-pop { 0% { scale: 1.6; } 100% { scale: 1; } }
@@ -361,3 +361,20 @@ html.payout-open, html.payout-open body { overflow: hidden; }
 @keyframes bulb-chase { 0% { opacity: 1; } 9.1% { opacity: .3; } 18.2%, 100% { opacity: 0; } }
 .is-spinning .bulb::after { animation-duration: .55s; animation-delay: calc(var(--i) * .05s); }
 @media (prefers-reduced-motion: reduce) { .bulb { background: none; } .bulb::after { animation: none; opacity: .5; } }
+
+/* wide screens: the score leaves the space under the TV and splits into two cards, Vex's above Vex on the
+   left and Rush's above Rush on the right, so the TV can take the full height of the first screen */
+@media (min-width: 1181px) {
+  .tv { --tv-w: min(1000px, 100%, calc((100svh - 64px - 44px) * 1.058)); }
+  .intro { padding-bottom: clamp(24px, 4vh, 48px); }
+  .tally { position: absolute; inset: 0; z-index: 4; display: block; width: auto; padding: 0; background: none; clip-path: none; filter: none; pointer-events: none; }
+  .tally-dash { display: none; }
+  .tally-p { position: absolute; top: clamp(8px, 1.6vh, 20px); padding: 10px 18px 8px; gap: 12px; background: var(--cream) var(--tex-cream) center / 240px;
+    filter: drop-shadow(0 6px 0 rgb(0 0 0 / .5)); }
+  .tally-p.p2 { left: clamp(16px, 3vw, 56px); rotate: -2deg; clip-path: polygon(0 6%, 22% 0, 55% 5%, 100% 0, 98.5% 50%, 100% 94%, 70% 100%, 35% 95%, 0 100%, 1.5% 52%); }
+  .tally-p.p1 { right: clamp(16px, 3vw, 56px); rotate: 2deg; clip-path: polygon(0 0, 40% 5%, 78% 0, 100% 6%, 98.5% 50%, 100% 100%, 62% 95%, 28% 100%, 0 94%, 1.5% 48%); }
+  .tally-p .tally-n { margin: 0; }
+  .tally-face { width: 52px; }
+  .tally-name { font-size: 28px; }
+  .tally-n { font-size: 58px; }
+}
