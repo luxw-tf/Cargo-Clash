@@ -34,13 +34,12 @@ export function wordmark(cls = ""): string {
   return `<span class="mark ${cls}" aria-hidden="true">${tiles}</span>`;
 }
 
-/** A section title as a fighting-game splash: big slanted cream letters with a thick ink outline, an orange
- *  and lime misprint behind them, halftone dots and speed lines, a small kicker above. No paper. All live type;
- *  the two misprint copies are hidden from screen readers. */
-function title(o: { id?: string; kick: string; text: string; tone?: "orange" | "lime"; big?: boolean }): string {
-  const t = o.text, copy = (cls: string, hide: boolean) => `<b class="fx-t ${cls}"${hide ? ' aria-hidden="true"' : ""}>${t}</b>`;
-  return `<h2 class="fx ${o.tone ?? "orange"}${o.big ? " big" : ""}"${o.id ? ` id="${o.id}"` : ""}>
-    <small class="fx-kick">${o.kick}</small>${copy("l1", true)}${copy("l2", true)}${copy("l3", false)}
+/** A section title: die-cut lettering drawn like the logo (Bricolage 800 as paths, colour letters, ink outline,
+ *  one cream die-cut edge and a hard shadow, the two lines colliding). Built by docs/logo/build_titles.py,
+ *  concept A. The words stay in the heading as text for screen readers and search. */
+function title(o: { id?: string; art: string; text: string; big?: boolean }): string {
+  return `<h2 class="lt${o.big ? " big" : ""}"${o.id ? ` id="${o.id}"` : ""}>
+    <img class="lt-art" src="${ART(`titles/${o.art}.svg`)}" alt="" decoding="async"><span class="sr-only">${o.text}</span>
   </h2>`;
 }
 
@@ -577,7 +576,7 @@ export class Home {
 
         <section class="sec qd" id="quick-draw" aria-labelledby="qd-h">
           <div class="wrap">
-            ${title({ id: "qd-h", kick: "Live on this page · no loading", text: "Settle it<br>right here" })}
+            ${title({ id: "qd-h", art: "settle-here", text: "Settle it right here" })}
             <p class="sec-sub">A round of Quick Draw, no loading. Wait for DRAW, then hit your key first. Fire early and the point goes to your rival. First to three.</p>
             <div class="qd-stage">
               <button class="qd-side qd-p1" type="button" data-p="0" aria-label="Rush: fire (Space)">
@@ -599,7 +598,7 @@ export class Home {
 
         <section class="sec guide-sec" id="duels" aria-labelledby="guide-h">
           <div class="wrap">
-            ${title({ id: "guide-h", kick: `Tonight · ${GAMES.length} channels`, text: "What's on", tone: "lime" })}
+            ${title({ id: "guide-h", art: "whats-on", text: "What's on" })}
             <p class="sec-sub">${GAMES.length} quick duels for two players on one keyboard; every 2D duel can also be practised against the computer. <span class="on-hover">Point at a listing to tune the set, click to play it.</span><span class="on-touch">Tap a listing to play it. Duels need a keyboard, so they play best on a laptop.</span> <span class="key-set"><b class="who p1">P1</b><kbd>W A S D</kbd><kbd>Space</kbd></span> <span class="key-set"><b class="who p2">P2</b><kbd>Arrows</kbd><kbd>Enter</kbd></span></p>
             <div class="guide">
               <div class="gd-paper-w"><div class="gd-paper" style="clip-path:${torn(61, 7, "tb")}">
@@ -651,7 +650,7 @@ export class Home {
 
         <section class="sec cup-sec" id="the-cup">
           <div class="wrap">
-            ${title({ kick: "The Cup", text: "Best of five<br>takes the Belt" })}
+            ${title({ art: "cup", text: "Best of five takes the Belt" })}
             <p class="sec-sub">A Cup is five pulls of the lever. Win three duels and the Belt is yours. Lose it and the rematch is one click away.</p>
             <div class="lp-stage">
               <div class="cup-sheet" style="clip-path:${torn(97, 5)}">
@@ -704,7 +703,7 @@ export class Home {
           <div class="wrap">
             <div class="close-stage">
               <p class="close-bubble cb-rush" aria-hidden="true"><span style="clip-path:${torn(121, 3)}">Best of five. Right now.</span></p>
-              ${title({ kick: "Rush vs Vex · tonight", text: "Settle it.", big: true })}
+              ${title({ art: "closing", text: "Settle it.", big: true })}
               <p class="close-bubble cb-vex" aria-hidden="true"><span style="clip-path:${torn(127, 3)}">Your pick. I'll wait.</span></p>
             </div>
             <div class="close-actions">
