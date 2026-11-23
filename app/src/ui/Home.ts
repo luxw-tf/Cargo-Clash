@@ -342,7 +342,7 @@ export class Home {
                 <span class="tv-play">Play this duel</span>
               </button>
               <img class="tv-art" src="${ART("comic/tv.webp")}" alt="">
-              <div class="tv-buttons" role="tablist" aria-label="Channels">${CHANNELS.map((d, i) => `<button class="tv-btn" type="button" role="tab" data-ch="${i}" aria-selected="${i === 0}" aria-label="Channel ${i + 1}: ${d.title}" style="top:${[13.85, 24.72, 35.69, 46.77, 57.95][i]}%"><span aria-hidden="true">${i + 1}</span><em class="tv-btn-name" aria-hidden="true">${d.title}</em></button>`).join("")}</div>
+              <div class="tv-buttons" role="tablist" aria-label="Channels">${CHANNELS.map((d, i) => `<button class="tv-btn" type="button" role="tab" data-ch="${i}" aria-selected="${i === 0}" aria-label="Channel ${i + 1}: ${d.title}" style="top:${[13.75, 21.45, 28.71, 36.19, 43.23][i]}%"><span aria-hidden="true">${i + 1}</span><em class="tv-btn-name" aria-hidden="true">${d.title}</em></button>`).join("")}</div>
             </div>
           </div>
           <div class="tally" aria-live="polite" aria-label="Score">
@@ -366,6 +366,7 @@ export class Home {
             </div>
             <img class="slot-body" src="${ART("slot/machine.webp")}" alt="" draggable="false">
             <p class="slot-name" aria-hidden="true">${wordmark("big")}</p>
+            <div class="bulbs" aria-hidden="true">${([[23.68,24.8,"l"],[27.11,16.59,"c"],[32.28,12.38,"l"],[37.99,9.25,"c"],[43.88,8.12,"l"],[50.03,7.53,"c"],[56.12,8.12,"l"],[62.01,9.34,"c"],[67.72,12.38,"l"],[72.76,16.78,"c"],[75.91,24.8,"l"]] as [number, number, string][]).map(([x, y, c], i) => `<i class="bulb ${c}" style="left:${x}%;top:${y}%;--i:${i}"></i>`).join("")}</div>
             <button class="ticket" type="button" hidden aria-label="Open your ticket">
               <span class="tk-paper" style="clip-path:${torn(77, 3, "tb")}">
                 <span class="tk-top">Admit two</span>
