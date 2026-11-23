@@ -24,7 +24,8 @@ interface Round { id: string; w: P }
 const KID = (p: number) => fighter(p as P).id;
 const PAPER = ["orange", "lime"] as const;
 const name = (p: P) => PLAYER[p].name;
-const title = (id: string) => DUELS.find((d) => d.id === id)?.title ?? id;
+const duel = (id: string) => DUELS.find((d) => d.id === id);
+const title = (id: string) => duel(id)?.title ?? id;
 const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"}`;
 
 const BACK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`;
@@ -105,6 +106,26 @@ export class Cup {
     this.root.querySelector<HTMLElement>("[data-focus]")?.focus({ preventScroll: true });
   }
 
+  /** "Match point" or "Decider" when the next duel can end the Cup. */
+  private stakes(): string {
+    if (!this.wins.some((w) => w === WIN - 1)) return "";
+    return this.wins[0] === this.wins[1] ? "Decider" : "Match point";
+  }
+
+  /** Five round chips: played ones in the winner's paper, this one marked, the rest still blank. */
+  private steps(): string {
+    const now = this.rounds.length;
+    const chips = Array.from({ length: ROUNDS }, (_, i) => {
+      const r = this.rounds[i];
+      const cut = `clip-path:${torn(200 + i * 3, 2)};--r:${tilt(200 + i, 2.5)}deg`;
+      if (r) return `<li class="cx-step done p-${PAPER[r.w]}" style="${cut}" title="${title(r.id)}"><b>${i + 1}</b><span>${name(r.w)}</span></li>`;
+      if (i === now) return `<li class="cx-step now p-cream" style="${cut}" aria-current="step"><b>${i + 1}</b><span>Now</span></li>`;
+      return `<li class="cx-step later"><b>${i + 1}</b></li>`;
+    }).join("");
+    const done = this.rounds.map((r, i) => `round ${i + 1} to ${name(r.w)}`).join(", ");
+    return `<ol class="cx-steps" aria-label="Round ${now + 1} of ${ROUNDS}${done ? `. So far: ${done}` : ""}">${chips}</ol>`;
+  }
+
   /** Who pulls the lever: the loser of the last round, or the challenger to the Belt in round 1. */
   private puller(): P {
     const last = this.rounds[this.rounds.length - 1];
@@ -138,7 +159,7 @@ export class Cup {
     };
     const held = rec.holder === null
       ? "Up for grabs"
-      : `Held by ${name(rec.holder)}${rec.streak > 1 ? ` · ${rec.streak} in a row` : ""}`;
+      : `Held by ${name(rec.holder)}${rec.streak > 1 ? ` · ${rec.streak} in a row` : ""}${rec.last ? ` · won ${rec.last[0]}–${rec.last[1]}` : ""}`;
     this.frame("intro", `
       ${fighter(0)}
       <div class="cx-intro-mid">
@@ -162,12 +183,15 @@ export class Cup {
     const played = this.rounds.map((r) => r.id);
     const left = DUELS.filter((d) => !played.includes(d.id));
     const start = left[Math.floor(Math.random() * left.length)].id;
-    const side = (p: P) => ({ who: KID(p), name: name(p), line: `${this.wins[p]} ${this.wins[p] === 1 ? "win" : "wins"}` });
-    const point = this.wins.some((w) => w === WIN - 1);
+    const side = (p: P) => ({
+      who: KID(p), name: name(p), line: `${this.wins[p]} ${this.wins[p] === 1 ? "win" : "wins"}`,
+      flip: looksAway(`cast/${KID(p)}.webp`, p ? 1280 : 0),
+    });
+    const stakes = this.stakes();
     this.frame("pick", `
       <div class="cx-pick-head">
-        ${this.lbl(`Round ${n} of ${ROUNDS}`, "lime", 60 + n, "cx-round")}
-        ${point ? this.lbl(this.wins[0] === this.wins[1] ? "Decider" : "Match point", "orange", 66 + n, "cx-point") : ""}
+        ${this.steps()}
+        ${stakes ? this.lbl(stakes, "orange", 66 + n, "cx-point") : ""}
       </div>
       <div class="cx-machine">
         ${slotHtml({ plaque: `Round ${n}`, left: side(0), right: side(1), played, start })}
@@ -198,12 +222,22 @@ export class Cup {
     const g = this.gen, n = this.rounds.length + 1;
     const b = document.createElement("button");
     b.className = "cx-banner";
-    b.setAttribute("aria-label", `Round ${n}: ${d.title}. Start now`);
+    const stakes = this.stakes();
+    b.setAttribute("aria-label", `Round ${n}: ${d.title}, ${d.genre}. ${d.line} Start now`);
     b.innerHTML = `<span class="cx-banner-in">
       <span class="cx-banner-paper" style="clip-path:${torn(80 + n, 7)}">
-        <span class="cx-banner-k">Round ${n}</span>
+        <span class="cx-banner-kick">
+          <b class="cx-banner-k" style="clip-path:${torn(84 + n, 2)}">Round ${n}</b>
+          <span class="cx-banner-g">${d.genre}</span>
+          ${stakes ? `<b class="cx-banner-stakes p-orange" style="clip-path:${torn(86 + n, 2)}">${stakes}</b>` : ""}
+        </span>
         <b class="cx-banner-t">${d.title}</b>
-        <span class="cx-banner-g">${d.goal} · First to ${d.firstTo}</span>
+        <span class="cx-banner-line">${d.line}</span>
+        <span class="cx-banner-foot">
+          <span class="cx-banner-vs"><i class="p-orange">${name(0)}</i> vs <i class="p-lime">${name(1)}</i> · first to ${d.firstTo}</span>
+          <span class="cx-fuse" aria-hidden="true"><i></i></span>
+          <span class="cx-banner-go">Click to start now</span>
+        </span>
       </span>
       <i class="cx-tape t1"></i><i class="cx-tape t2"></i></span>`;
     this.root.querySelector(".cx-pick")!.append(b);
@@ -241,14 +275,18 @@ export class Cup {
     const n = this.rounds.length + 1;
     const rows = Array.from({ length: ROUNDS }, (_, i) => {
       const r = this.rounds[i];
+      const no = `<span class="cx-row-n">${i + 1}</span>`;
       if (r) {
-        return `<li class="cx-row done${i === this.rounds.length - 1 ? " fresh" : ""}">
-          <span class="cx-row-n">Round ${i + 1}</span><b class="cx-row-game">${title(r.id)}</b>
+        const d = duel(r.id);
+        return `<li class="cx-row done${i === this.rounds.length - 1 ? ` fresh w${r.w}` : ""}">${no}
+          <span class="cx-row-body"><b class="cx-row-game">${title(r.id)}</b>${d ? `<span class="cx-row-g">${d.genre}</span>` : ""}</span>
+          <i class="cx-row-dots" aria-hidden="true"></i>
           <span class="cx-stamp p-${PAPER[r.w]}" style="clip-path:${torn(i * 9 + 90, 2)};--r:${tilt(i * 9, 4)}deg">${name(r.w)}</span></li>`;
       }
       const next = i === this.rounds.length;
-      return `<li class="cx-row${next ? " next" : " later"}"><span class="cx-row-n">Round ${i + 1}</span>
-        <b class="cx-row-game">${next ? "Spin next" : "—"}</b>${next ? `<span class="cx-row-arrow" aria-hidden="true"></span>` : ""}</li>`;
+      return `<li class="cx-row${next ? " next" : " later"}">${no}
+        <span class="cx-row-body"><b class="cx-row-game">${next ? "Spin next" : "Not played"}</b></span>
+        ${next ? `<i class="cx-row-dots" aria-hidden="true"></i><span class="cx-row-arrow" aria-hidden="true"></span>` : ""}</li>`;
     }).join("");
     const tallyRow = (p: P) => `<div class="cx-trow">
       ${this.lbl(name(p), PAPER[p], 100 + p, "cx-tname")}
@@ -263,18 +301,19 @@ export class Cup {
       <img class="cx-peek lose" src="${ART(`poses/${KID(1 - last.w)}-lose.webp`)}" alt="">
       <div class="cx-sheetbox">
         <div class="cx-paper" style="clip-path:${torn(97, 6)}">
-          <div class="cx-paper-head">
-            <span class="cx-typed-k">The Cup · score sheet</span>
-            <span class="cx-typed-k">${title(last.id)} went to ${name(last.w)}</span>
-          </div>
+          <header class="cx-mast">
+            <span class="cx-kick">The Cup · score sheet</span>
+            <b class="cx-mast-t">After round ${this.rounds.length}</b>
+            <span class="cx-issue"><span>${name(0)} vs ${name(1)}</span><span>Best of five</span><span>First to three</span></span>
+          </header>
           <div class="cx-paper-grid">
             <ol class="cx-rows" aria-label="Rounds">${rows}</ol>
             <div class="cx-scorebox">
               <div class="cx-big" aria-label="${name(0)} ${this.wins[0]}, ${name(1)} ${this.wins[1]}">
                 <b class="c0">${this.wins[0]}</b><i>–</i><b class="c1">${this.wins[1]}</b>
               </div>
-              ${tallyRow(0)}${tallyRow(1)}
-              <p class="cx-status">${status}</p>
+              <div class="cx-tallies">${tallyRow(0)}${tallyRow(1)}</div>
+              <p class="cx-status"><span>${title(last.id)} went to ${name(last.w)}.</span> <b>${status}</b></p>
             </div>
           </div>
         </div>
@@ -311,7 +350,7 @@ export class Cup {
       ${this.lbl(name(p), PAPER[p], 140 + p, "cx-tname")}
       ${tally(Math.min(rec.cups[p], 12), Math.max(1, Math.min(rec.cups[p], 12)), p === w)}
       <b class="cx-rec-n">${rec.cups[p]} ${rec.cups[p] === 1 ? "Cup" : "Cups"}</b></div>`;
-    const rounds = this.rounds.map((r, i) => `<li><span>${i + 1}</span><b>${title(r.id)}</b><i class="cx-dot p-${PAPER[r.w]}" title="${name(r.w)}"></i></li>`).join("");
+    const rounds = this.rounds.map((r, i) => `<li><span class="cx-mini-n">${i + 1}</span><b>${title(r.id)}</b><i class="cx-mini-w p-${PAPER[r.w]}">${name(r.w)}</i></li>`).join("");
     this.frame("belt", `
       <div class="cx-rays" aria-hidden="true"><i></i></div>
       <div class="cx-confetti" aria-hidden="true">${bits}</div>
@@ -322,7 +361,7 @@ export class Cup {
         </h1>
         <p class="cx-typed cx-line" style="clip-path:${torn(154, 3)}">${line}</p>
         <div class="cx-card cx-result" style="clip-path:${torn(156, 4)}">
-          <span class="cx-typed-k">Cup result</span>
+          <span class="cx-typed-k">Cup No. ${rec.cups[0] + rec.cups[1]} · result</span>
           <div class="cx-final">
             <span class="cx-final-n p-${PAPER[w]}">${name(w)}</span><b>${score[0]}</b><i>–</i><b>${score[1]}</b><span class="cx-final-n p-${PAPER[l]}">${name(l)}</span>
           </div>
@@ -347,6 +386,8 @@ export class Cup {
         <button class="pill big" data-a="again" data-focus>Rematch</button>
         <button class="pill cream big" data-a="exit">Back to the arcade</button>
       </div>`);
-    this.root.querySelector(".cx-belt")!.setAttribute("style", `--pc:${PLAYER[w].color}`);
+    const stage = this.root.querySelector<HTMLElement>(".cx-belt")!;
+    stage.classList.add(`w${w}`);
+    stage.style.setProperty("--pc", PLAYER[w].color);
   }
 }

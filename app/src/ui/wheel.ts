@@ -13,29 +13,38 @@ export const DUEL_PROP: Record<string, string> = {
   "rally-paddle": "paddle", "three-up": "x", "tug-line": "rope", "quick-draw": "stopwatch",
 };
 
-const COPIES = 6;
+/** About how many faces fly past on a pull, whatever the number of duels. */
+const SPIN_FACES = 34;
+/** Copies of the duel list on the strip: enough for one spin plus the copy it lands in. */
+const copies = (n: number) => Math.max(2, Math.ceil(SPIN_FACES / n) + 1);
 
-export interface SlotSide { who: string; name: string; line: string }
+export interface SlotSide { who: string; name: string; line: string; /** mirror the sticker so it faces the middle */ flip?: boolean }
 
 /** The machine markup. Reels and lever positions match the landing's art (slot/machine.webp). */
 export function slotHtml(o: { plaque: string; left: SlotSide; right: SlotSide; played: string[]; start: string }): string {
   const side = (s: SlotSide, cls: string, pos: string) => `
     <div class="cx-reel ${cls}" style="${pos}"><div class="cx-strip"><div class="cx-rf">
-      <img class="cx-rf-kid" src="${ART(`cast/${s.who}.webp`)}" alt="" draggable="false">
+      <img class="cx-rf-kid" src="${ART(`cast/${s.who}.webp`)}" alt="" draggable="false"${s.flip ? ' style="scale:-1 1"' : ""}>
       <b class="cx-rf-name">${s.name}</b><small>${s.line}</small></div></div></div>`;
+  // Every face is a little listing card, like the TV guide: genre kicker, the prop (or the duel's line
+  // in type when it has no prop picture), and the title.
   const face = (id: string, k: number) => {
     const d = DUELS.find((x) => x.id === id)!;
     const used = o.played.includes(id);
-    return `<div class="cx-rf cx-rf-duel${used ? " used" : ""}">
-      ${DUEL_PROP[id]
-        ? `<img class="cx-rf-prop" src="${ART(`props/${DUEL_PROP[id]}.webp`)}" alt="" draggable="false">`
-        : `<span class="cx-rf-genre" style="clip-path:${torn(k + 70, 2)}">${d.genre}</span>`}
-      <b class="cx-rf-title">${d.title}</b>${used ? `<i class="cx-rf-stamp" style="clip-path:${torn(k + 40, 2)}">played</i>` : ""}</div>`;
+    const prop = DUEL_PROP[id];
+    return `<div class="cx-rf cx-rf-duel${prop ? "" : " bare"}${used ? " used" : ""}">
+      <span class="cx-rf-genre">${d.genre}</span>
+      ${prop
+        ? `<img class="cx-rf-prop" src="${ART(`props/${prop}.webp`)}" alt="" draggable="false">`
+        : ""}
+      <b class="cx-rf-title">${d.title}</b>
+      ${prop ? "" : `<span class="cx-rf-line">${d.line}</span>`}
+      ${used ? `<i class="cx-rf-stamp" style="clip-path:${torn(k + 40, 2)}">played</i>` : ""}</div>`;
   };
   const ids = DUELS.map((d) => d.id);
   // the strip starts on `start` so the first frame shows a real face
   const order = [...ids.slice(ids.indexOf(o.start)), ...ids.slice(0, ids.indexOf(o.start))];
-  const strip = Array.from({ length: COPIES }, (_, c) => order.map((id, i) => face(id, c * 10 + i)).join("")).join("");
+  const strip = Array.from({ length: copies(order.length) }, (_, c) => order.map((id, i) => face(id, c * 31 + i)).join("")).join("");
   return `
     <div class="cx-slot">
       ${side(o.left, "cx-reel-p1", "left:25.5%;top:38.94%;width:12.8%;height:29.02%")}
@@ -52,7 +61,9 @@ export function spinTo(slot: HTMLElement, id: string): Promise<void> {
   const reel = slot.querySelector<HTMLElement>(".cx-reel-duel")!;
   const strip = reel.querySelector<HTMLElement>(".cx-strip")!;
   const order = strip.dataset.order!.split(",");
-  const n = order.length, h = reel.clientHeight, fh = strip.firstElementChild!.clientHeight;
+  // Real box heights, borders included and unrounded: faces are 15cqw tall with a 3px rule, and any
+  // rounding here adds up face after face down a long strip.
+  const n = order.length, h = reel.getBoundingClientRect().height, fh = strip.firstElementChild!.getBoundingClientRect().height;
   const y = (k: number) => h / 2 - fh / 2 - k * fh;
   const target = order.indexOf(id);
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -60,7 +71,10 @@ export function spinTo(slot: HTMLElement, id: string): Promise<void> {
   lever.classList.remove("yank"); void lever.offsetWidth; lever.classList.add("yank");
   slot.classList.add("spinning");
   strip.classList.add("moving");
-  const from = y(target + (COPIES - 1) * n), to = y(target);
+  // Start on the last copy of the face that is showing (the same face as index 0, so there is no jump),
+  // and run down the strip to the target in the first copy: the same number of faces for 8 duels or 22.
+  const last = (copies(n) - 1) * n;
+  const from = y(last), to = y(target);
   const anim = strip.animate(
     [{ transform: `translateY(${from}px)` }, { transform: `translateY(${to}px)` }],
     { duration: reduce ? 300 : 2300, easing: "cubic-bezier(.18,.72,.26,1.06)", fill: "forwards" },
@@ -81,7 +95,7 @@ export function settle(slot: HTMLElement): void {
   const strip = reel?.querySelector<HTMLElement>(".cx-strip");
   const face = strip?.firstElementChild as HTMLElement | null;
   if (!reel || !strip || !face) return;
-  strip.style.transform = `translateY(${reel.clientHeight / 2 - face.clientHeight / 2}px)`;
+  strip.style.transform = `translateY(${reel.getBoundingClientRect().height / 2 - face.getBoundingClientRect().height / 2}px)`;
 }
 
 const FILLS = ["orange", "cream", "lime", "kraft"];
@@ -105,7 +119,7 @@ export function wheelSvg(opts: { labels?: boolean; played?: string[]; cls?: stri
       : "";
     return `<g class="wheel-slice${used ? " used" : ""}">
       <path d="M0 0 L${Math.cos(a0) * r} ${Math.sin(a0) * r} A${r} ${r} 0 0 1 ${Math.cos(a1) * r} ${Math.sin(a1) * r} Z" fill="url(#${uid}-${fill})" stroke="#08091a" stroke-width="3"/>
-      <image href="${ART(`props/${DUEL_PROP[d.id]}.webp`)}" x="${ix - 30}" y="${iy - 30}" width="60" height="60" transform="rotate(${deg} ${ix} ${iy})"/>
+      ${DUEL_PROP[d.id] ? `<image href="${ART(`props/${DUEL_PROP[d.id]}.webp`)}" x="${ix - 30}" y="${iy - 30}" width="60" height="60" transform="rotate(${deg} ${ix} ${iy})"/>` : ""}
       ${label}</g>`;
   }).join("");
   return `<svg viewBox="-222 -232 444 454" class="wheel ${opts.cls ?? ""}" aria-hidden="true">
