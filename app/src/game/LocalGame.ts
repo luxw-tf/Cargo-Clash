@@ -7,7 +7,9 @@ import { MatchEvent, MatchState, applyStep, finish, fulfilCrate, newMatch, topSp
 import { World3D } from "../render/World3D";
 import { Hud } from "../ui/hud";
 
-type Phase = "title" | "playing" | "results";
+type Phase = "title" | "countdown" | "playing" | "results";
+
+const COUNTDOWN_S = 1.8; // 3 2 1 before the round; the round clock only starts at Go
 
 const KEYMAP: Record<string, [number, keyof DriveKeys]> = {
   KeyW: [0, "up"], KeyS: [0, "down"], KeyA: [0, "left"], KeyD: [0, "right"],
@@ -46,6 +48,8 @@ export class LocalGame {
     this.active = true;
     this.attractSeeded = false;
     this.hud.show();
+    this.hud.clearFeed();
+    this.shiftYard(0);
     this.state = newMatch(performance.now());
     this.karts = SPAWNS.map((s) => newKart(s.x, s.y, s.angle));
     this.phase = "title";
@@ -67,7 +71,7 @@ export class LocalGame {
     if (m) { this.keys[m[0]][m[1]] = down; e.preventDefault(); }
     if (!down) return;
     if (e.code === "Space" && this.phase === "title") { e.preventDefault(); this.start(); }
-    if (e.code === "KeyR" && this.phase === "results") this.start();
+    if (e.code === "KeyR" && this.phase === "results") { e.preventDefault(); this.start(); }
   }
 
   private input(i: number): DriveInput {
@@ -76,9 +80,7 @@ export class LocalGame {
   }
 
   private showTitle(): void {
-    this.hud.showPanel("Cargo Clash", [
-      "Grab the crate, ram whoever's carrying it, and bank it at the dock before the clock runs out.",
-    ], { label: "Start round", onClick: () => this.start() }, true);
+    this.hud.showHowTo(() => this.start());
   }
 
   /** Rearrange the yard: the old stacks sink, a new layout drops in. Returns its name. */
@@ -88,15 +90,27 @@ export class LocalGame {
     return LAYOUTS[to].name;
   }
 
+  /** Rematch / start: reset the yard and karts, count 3 2 1, then the round (and its clock) begins. */
   start(): void {
-    const now = performance.now();
     this.shiftYard(0);
-    this.state = newMatch(now);
+    this.state = newMatch(performance.now());
     this.karts = SPAWNS.map((s) => newKart(s.x, s.y, s.angle));
-    this.phase = "playing";
+    this.keys.forEach((k) => { k.up = k.down = k.left = k.right = false; });
+    this.phase = "countdown";
+    this.countT = 0;
+    this.countShown = 0;
     this.hud.hidePanel();
     this.hud.clearFeed();
-    this.hud.pushFeed("Round started. Rolling the first crate…", "#c6ff2e");
+  }
+
+  private countT = 0;
+  private countShown = 0;
+
+  private go(): void {
+    this.state = newMatch(performance.now());
+    this.phase = "playing";
+    this.hud.big("Go!", "lime");
+    this.hud.pushFeed("Round on. Rolling the first crate…", "#c6ff2e");
   }
 
   /** Home-page attract mode: two simple bots play a real round under the same rules. */
@@ -128,7 +142,12 @@ export class LocalGame {
       return;
     }
 
-    if (this.phase === "playing") {
+    if (this.phase === "countdown") {
+      this.countT += dt;
+      const n = 3 - Math.floor(this.countT / (COUNTDOWN_S / 3));
+      if (n <= 0) this.go();
+      else if (n !== this.countShown) { this.countShown = n; this.hud.big(String(n), "cream"); }
+    } else if (this.phase === "playing") {
       for (let i = 0; i < 2; i++) driveKart(this.karts[i], this.input(i), topSpeed(this.state, i), dt);
       separateKarts(this.karts[0], this.karts[1]);
       const events: MatchEvent[] = [];
@@ -143,7 +162,8 @@ export class LocalGame {
 
     const speeds = [topSpeed(this.state, 0), topSpeed(this.state, 1)];
     this.world.render(this.state, this.karts, speeds, now, dt, null);
-    this.hud.update(this.state, this.phase === "playing" ? now : this.state.startedAt, this.phase === "playing");
+    const clock = this.phase === "playing" ? now : this.phase === "results" ? this.state.deadline : this.state.startedAt;
+    this.hud.update(this.state, clock, this.phase === "playing");
     requestAnimationFrame((tt) => this.frame(tt));
   }
 
@@ -166,8 +186,8 @@ export class LocalGame {
         const a = this.karts[e.by], v = this.karts[e.from];
         const d = Math.hypot(v.x - a.x, v.y - a.y) || 1;
         knockKart(v, (v.x - a.x) / d, (v.y - a.y) / d, 260, MAX_SPEED);
-        this.world.onRam(e.from);
-      } else if (e.type === "bank") { this.world.onBank(e.rarity); this.shiftYard(); }
+        this.world.onRam(e.from, e.by);
+      } else if (e.type === "bank") { this.world.onBank(e.rarity, e.seat); this.shiftYard(); }
       else if (e.type === "spawn") this.world.onSpawn();
     }
     const speeds = [topSpeed(this.state, 0), topSpeed(this.state, 1)];
@@ -179,23 +199,25 @@ export class LocalGame {
     switch (e.type) {
       case "spawn":
         this.world.onSpawn();
-        this.hud.pushFeed(`${rn(e.rarity)} crate dropped at the centre`, RARITIES[e.rarity].css);
+        this.hud.pushFeed(`${rn(e.rarity)} crate dropped in the middle.`, RARITIES[e.rarity].css);
         break;
       case "pickup":
-        this.hud.pushFeed(`${PLAYER_NAMES[e.seat]} grabbed the ${rn(e.rarity)} crate`, PLAYER_CSS[e.seat]);
+        this.world.onPickup(e.seat, e.rarity);
+        this.hud.pushFeed(`${PLAYER_NAMES[e.seat]} grabbed the ${rn(e.rarity)} crate.`, PLAYER_CSS[e.seat]);
         break;
       case "steal": {
         const a = this.karts[e.by], v = this.karts[e.from];
         const d = Math.hypot(v.x - a.x, v.y - a.y) || 1;
         knockKart(v, (v.x - a.x) / d, (v.y - a.y) / d, 260, MAX_SPEED);
-        this.world.onRam(e.from);
-        this.hud.pushFeed(`${PLAYER_NAMES[e.by]} rammed ${PLAYER_NAMES[e.from]}. Crate knocked loose!`, PLAYER_CSS[e.by]);
+        this.world.onRam(e.from, e.by);
+        this.hud.pushFeed(`${PLAYER_NAMES[e.by]} rammed ${PLAYER_NAMES[e.from]}. Crate loose!`, PLAYER_CSS[e.by]);
         break;
       }
       case "bank":
-        this.world.onBank(e.rarity);
-        this.hud.pushFeed(`${PLAYER_NAMES[e.seat]} banked a ${rn(e.rarity)} crate (+${e.points})`, PLAYER_CSS[e.seat]);
-        this.hud.pushFeed(`The yard shifts: ${this.shiftYard()}`, "#fff6ea");
+        this.world.onBank(e.rarity, e.seat);
+        this.hud.big(`${PLAYER_NAMES[e.seat]} +${e.points}`, e.seat ? "lime" : "orange", `${rn(e.rarity)} banked`);
+        this.hud.pushFeed(`${PLAYER_NAMES[e.seat]} banked a ${rn(e.rarity)} crate, +${e.points}.`, PLAYER_CSS[e.seat]);
+        this.hud.pushFeed(`The yard shifts: ${this.shiftYard()}.`, "#f3e6cf");
         break;
       case "end":
         this.showResults(e.winner);
@@ -205,13 +227,12 @@ export class LocalGame {
 
   private showResults(winner: number | null): void {
     this.phase = "results";
-    const [a, b] = this.state.seats;
-    const haul = (h: number[]) =>
-      RARITIES.map((r, i) => (h[i] ? `${h[i]} ${r.name}` : "")).filter(Boolean).join(", ") || "nothing";
-    this.hud.showPanel(winner === null ? "Draw" : `${PLAYER_NAMES[winner]} wins`, [
-      `${PLAYER_NAMES[0]} ${a.score} pts   ·   ${PLAYER_NAMES[1]} ${b.score} pts`,
-      `${PLAYER_NAMES[0]}'s haul: ${haul(a.haul)}`,
-      `${PLAYER_NAMES[1]}'s haul: ${haul(b.haul)}`,
-    ], { label: "Rematch", onClick: () => this.start() });
+    this.keys.forEach((k) => { k.up = k.down = k.left = k.right = false; });
+    this.hud.big("Time!", "cream");
+    const state = this.state;
+    window.setTimeout(() => {
+      if (this.phase !== "results" || this.state !== state || !this.active) return;
+      this.hud.showResults(winner, state, () => this.start());
+    }, 1100);
   }
 }

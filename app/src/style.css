@@ -70,119 +70,264 @@ canvas { display: block; }
 .pill.small { font-size: 15px; padding: 9px 20px 8px; }
 .pill svg { width: 16px; height: 16px; flex: none; }
 
-/* ================= In-game HUD ================= */
-.hud { position: absolute; inset: 0; pointer-events: none; }
+/* ================= Cargo Clash HUD: cut paper over the yard =================
+   Same pieces as the 2D duels (duel.css): faces in name plates, a torn tally, typed notes,
+   taped cards. Everything is scoped to .hud so nothing leaks to the landing or the duels. */
+.hud {
+  --ink: #16120f; --cream: #f3e6cf;
+  --p-orange: var(--orange) url(/art/tex/orange.jpg) center / 220px;
+  --p-lime: var(--lime) url(/art/tex/lime.jpg) center / 220px;
+  --p-cream: #f3e6cf url(/art/tex/cream.jpg) center / 420px;
+  --p-kraft: #c08a55 url(/art/tex/kraft.jpg) center / 360px;
+  --rim: drop-shadow(2.5px 0 0 var(--cream)) drop-shadow(-2.5px 0 0 var(--cream)) drop-shadow(0 2.5px 0 var(--cream)) drop-shadow(0 -2.5px 0 var(--cream)) drop-shadow(0 6px 0 rgb(0 0 0 / .45));
+  position: absolute; inset: 0; pointer-events: none; color: var(--ink);
+}
 .hud[hidden] { display: none; }
 
-.topbar {
-  position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
-  display: flex; align-items: stretch; gap: 10px;
+/* a paper piece: the torn sheet on ::before, the die-cut rim + hard shadow as a filter on the piece */
+.hud .cc-name, .hud .cc-tally, .hud .timer, .hud .carry-tag, .hud .cc-say, .hud .back, .hud .cc-big-paper, .hud .cc-big-sub,
+.hud .how-sheet, .hud .how-side, .hud .how-title span, .hud .cc-sheet, .hud .cc-win-title span, .hud .cc-who {
+  position: relative; isolation: isolate; filter: var(--rim);
 }
-.chip {
-  display: flex; align-items: center; gap: 10px; min-width: 176px; padding: 6px 16px 6px 6px;
-  background: var(--night); border-radius: 999px; box-shadow: var(--shadow);
+.hud .cc-name::before, .hud .cc-tally::before, .hud .timer::before, .hud .carry-tag::before, .hud .cc-say::before, .hud .back::before, .hud .cc-big-paper::before, .hud .cc-big-sub::before,
+.hud .how-sheet::before, .hud .how-side::before, .hud .how-title span::before, .hud .cc-sheet::before, .hud .cc-win-title span::before, .hud .cc-who::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; background: var(--bg, var(--p-cream)); clip-path: var(--clip, none);
 }
-.chip-1 { flex-direction: row-reverse; padding: 6px 6px 6px 16px; }
-.chip-dot { width: 34px; height: 34px; border-radius: 50%; background: var(--pc); flex: none; }
-.chip-name { font-weight: 700; font-size: 14px; color: var(--dim); }
-.chip-score { font-family: var(--display); font-weight: 900; font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; margin-left: auto; }
-.chip-1 .chip-score { margin-left: 0; margin-right: auto; }
-.chip-haul { display: flex; gap: 3px; }
-.chip-haul i {
-  font-style: normal; font-size: 11px; font-weight: 700; min-width: 18px; height: 18px; line-height: 18px;
-  text-align: center; border-radius: 6px; color: var(--night); background: var(--rc);
-}
-.score-pop { animation: score-pop 460ms cubic-bezier(.16,1,.3,1); }
-@keyframes score-pop { 0% { transform: scale(1.7); color: var(--lime); } 100% { transform: scale(1); } }
+.hud .orange { --bg: var(--p-orange); }
+.hud .lime { --bg: var(--p-lime); }
+.hud .cream { --bg: var(--p-cream); }
 
-.timer {
-  display: flex; align-items: center; padding: 0 20px; border-radius: 999px;
-  background: var(--orange); color: var(--night); box-shadow: var(--shadow);
-  font-family: var(--display); font-weight: 900; font-size: 30px; font-variant-numeric: tabular-nums;
-}
-.timer.urgent { background: var(--lime); animation: urgent 0.5s steps(2) infinite; }
-@keyframes urgent { 50% { transform: scale(1.06); } }
-
-.carry-tag {
-  position: absolute; top: 80px; left: 50%; transform: translateX(-50%); display: none;
-  padding: 8px 16px; border-radius: 999px; background: var(--night);
-  font-size: 14px; box-shadow: var(--shadow); white-space: nowrap;
-}
-.carry-tag b { font-weight: 700; }
-
-.feed { position: absolute; left: 16px; bottom: 16px; display: flex; flex-direction: column-reverse; gap: 8px; }
-.feed-line {
-  display: flex; align-items: center; gap: 10px; max-width: 460px;
-  padding: 8px 14px 8px 8px; border-radius: 999px; background: var(--night);
-  font-size: 14px; box-shadow: var(--shadow);
-  animation: feed-in 300ms cubic-bezier(.16,1,.3,1); transition: opacity 600ms;
-}
-.feed-line::before { content: ""; flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--fc); }
-.feed-line.old { opacity: 0.55; }
-@keyframes feed-in { from { transform: translateX(-20px); opacity: 0; } }
-
-.back {
-  position: absolute; top: 14px; left: 14px; pointer-events: auto;
-  display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px 10px 12px; border: 0;
-  border-radius: 999px; background: var(--night); box-shadow: var(--shadow);
-  font-weight: 700; font-size: 14px;
-}
-.back:hover { background: var(--night-3); }
-.back svg { width: 18px; height: 18px; }
-
-.panel {
-  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  width: min(600px, calc(100vw - 32px)); padding: 30px 30px 32px;
-  display: none; flex-direction: column; align-items: center; text-align: center; gap: 12px;
-  background: var(--night); border-radius: 28px; box-shadow: var(--shadow);
-  pointer-events: auto;
-}
-.panel h1 { margin: 0; font-size: clamp(44px, 7vw, 76px); color: var(--orange); }
-.panel p { margin: 0; font-size: 16px; line-height: 1.5; max-width: 46ch; color: var(--dim); }
-.panel p.big { color: var(--white); font-weight: 700; font-size: 18px; }
-.panel .keys { display: flex; gap: 22px; justify-content: center; margin: 6px 0 2px; flex-wrap: wrap; }
-.panel .keys span { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; }
-.panel kbd {
-  font-family: var(--display); font-weight: 700; font-size: 12px; min-width: 26px; padding: 4px 7px;
-  border-radius: 8px; background: var(--night-3); color: var(--white); box-shadow: 0 3px 0 #000;
-}
-.panel .pill { margin-top: 10px; font-size: 20px; padding: 16px 30px; }
-
-@media (max-width: 720px) {
-  .chip { min-width: 0; padding: 4px 10px 4px 4px; }
-  .chip-name, .chip-haul { display: none; }
-  .timer { font-size: 22px; padding: 0 12px; }
-  .feed-line { font-size: 12px; }
+/* 8 fps stop-motion boil */
+.hud .cc-plate, .hud .cc-tally, .hud .timer, .hud .back, .hud .carry-tag, .hud .how-sheet, .hud .cc-sheet { animation: cc-boil .5s steps(1) infinite; }
+.hud .cc-plate.p2, .hud .timer { animation-delay: -.25s; }
+@keyframes cc-boil {
+  0% { transform: translate(0, 0) rotate(0); }
+  25% { transform: translate(.6px, -.5px) rotate(.12deg); }
+  50% { transform: translate(-.5px, .4px) rotate(-.1deg); }
+  75% { transform: translate(.3px, .5px) rotate(.06deg); }
 }
 
-/* ================= Cargo Clash HUD in the cut-paper house style =================
-   Scoped to the game's HUD: torn cream / orange paper, ink type, hard paper shadows, the 8 fps wobble. */
-.hud { --paper-cream: #f3e6cf url(/art/tex/cream.jpg) center / 320px; --hard: drop-shadow(5px 6px 0 rgb(0 0 0 / .55)); }
-.hud .chip, .hud .timer, .hud .carry-tag, .hud .feed-line, .hud .back, .hud .panel {
-  border-radius: 0; box-shadow: none; filter: var(--hard); animation: hud-boil .5s steps(1) infinite;
-  clip-path: polygon(0 4%, 6% 0, 30% 3%, 55% 0, 80% 4%, 100% 1%, 99% 52%, 100% 96%, 74% 100%, 46% 97%, 20% 100%, 0 97%, 1% 50%);
+/* ---------- top: faces, names, the tally, the clock tag ---------- */
+.hud .cc-bar {
+  position: absolute; top: 14px; left: 50%; translate: -50% 0;
+  display: flex; align-items: flex-start; gap: 14px; transition: opacity 200ms steps(2);
 }
-@keyframes hud-boil { 50% { translate: .5px -.5px; } }
-.hud .chip, .hud .carry-tag, .hud .feed-line, .hud .back { background: var(--paper-cream); color: var(--ink, #16120f); }
-.hud .chip-name { color: #16120f; font-family: var(--display); font-weight: 800; text-transform: uppercase; }
-.hud .chip-score { color: #16120f; }
-.hud .chip-dot { border-radius: 50%; box-shadow: inset 0 0 0 3px #16120f; }
-.hud .timer { background: var(--orange) url(/art/tex/orange.jpg) center / 200px; color: #16120f; }
-.hud .timer.urgent { background: var(--lime) url(/art/tex/lime.jpg) center / 200px; }
-.hud .back { font-family: var(--display); font-weight: 800; text-transform: uppercase; }
-.hud .back:hover { background: var(--lime) url(/art/tex/lime.jpg) center / 200px; }
-.hud .panel { background: var(--paper-cream); color: #16120f; padding: 36px 34px 38px; animation: none; }
-.hud .panel h1 { color: #16120f; background: var(--orange) url(/art/tex/orange.jpg) center / 220px; padding: .08em .3em 0; rotate: -1.5deg; }
-.hud .panel p { color: #3a332c; }
-.hud .panel p.big { color: #16120f; }
-.hud .panel kbd { background: #16120f; color: var(--cream, #f3e6cf); border-radius: 3px; box-shadow: 0 3px 0 rgb(0 0 0 / .5); }
-.hud .panel .keys span { font-family: var(--display); font-weight: 800; text-transform: uppercase; font-size: 16px; -webkit-text-stroke: 4px #16120f; paint-order: stroke fill; }
-.hud .panel .keys kbd { -webkit-text-stroke: 0; }
+.hud .cc-plate { position: relative; display: flex; align-items: center; margin-top: 4px; }
+.hud .cc-plate.p2 { flex-direction: row-reverse; }
+.hud .cc-face {
+  --s: 58px; position: relative; z-index: 1; flex: none; width: var(--s); height: var(--s); border-radius: 50%; overflow: hidden;
+  background: var(--bg); box-shadow: inset 0 0 0 3px var(--ink), 0 0 0 4px var(--cream), 0 7px 0 4px rgb(0 0 0 / .45); rotate: -5deg;
+}
+.hud .p2 .cc-face { rotate: 5deg; }
+.hud .cc-face i { position: absolute; inset: 3px; border-radius: 50%; background-repeat: no-repeat; }
+.hud .cc-name { margin-left: -14px; padding: 8px 20px 5px 26px; font-size: 30px; rotate: -2deg; }
+.hud .p2 .cc-name { margin: 0 -14px 0 0; padding: 8px 26px 5px 20px; rotate: 1.5deg; }
+.hud .cc-sub { position: absolute; top: calc(100% + 8px); left: 50px; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.hud .p2 .cc-sub { left: auto; right: 50px; flex-direction: row-reverse; }
+.hud .cc-keys { display: flex; gap: 3px; }
+.hud .cc-keys kbd {
+  padding: 1px 5px; background: var(--cream); color: var(--ink); border-radius: 2px;
+  font-family: var(--display); font-weight: 800; font-size: 11px; box-shadow: 0 2px 0 rgb(0 0 0 / .45);
+}
+.hud .cc-haul { display: flex; gap: 4px; }
+.hud .cc-haul i {
+  display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 1px 5px 0;
+  font: normal 800 13px/1 var(--display); color: var(--ink); background: var(--rc);
+  box-shadow: inset 0 0 0 2px var(--ink), 0 2px 0 rgb(0 0 0 / .45); rotate: -3deg;
+  animation: chit-in 300ms steps(3);
+}
+.hud .cc-haul i:nth-child(2n) { rotate: 2deg; }
+@keyframes chit-in { from { scale: 1.8; opacity: 0; } }
+
+.hud .cc-mid { display: grid; justify-items: center; gap: 0; }
+.hud .cc-tally { display: flex; align-items: baseline; gap: 10px; padding: 7px 20px 3px; font-size: 44px; rotate: -1deg; }
+.hud .cc-tally b { font-weight: 800; font-variant-numeric: tabular-nums; display: inline-block; }
+.hud .cc-tally i { font-style: normal; color: var(--orange-deep); }
+.hud .cc-tally b.pop { animation: cc-tally-pop 520ms steps(5); }
+@keyframes cc-tally-pop { 0% { scale: 1.9; rotate: -12deg; color: var(--orange-deep); } 60% { scale: 1.2; rotate: 4deg; } 100% { scale: 1; rotate: 0deg; } }
+
+/* the clock: a kraft parcel tag with a punched hole; lime and shaking in the last ten seconds */
+.hud .timer {
+  --bg: var(--p-kraft); margin-top: -2px; padding: 5px 14px 1px 30px; rotate: 2deg;
+  font-size: 26px; font-variant-numeric: tabular-nums; color: var(--ink);
+}
+.hud .timer::after {
+  content: ""; position: absolute; left: 11px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%;
+  background: #0b0b0b; box-shadow: inset 0 0 0 2px rgb(0 0 0 / .35), 0 0 0 2px rgb(255 255 255 / .25);
+}
+.hud .timer.urgent { --bg: var(--p-lime); animation: cc-boil .25s steps(1) infinite; }
+.hud .timer.tick { animation: cc-tick 420ms steps(4), cc-boil .25s steps(1) 420ms infinite; }
+@keyframes cc-tick { 0% { scale: 1.35; rotate: -6deg; } 50% { scale: 1.08; rotate: 4deg; } 100% { scale: 1; rotate: 2deg; } }
+
+/* who has the crate, under the bar */
+.hud .carry-tag {
+  position: absolute; top: 126px; left: 50%; translate: -50% 0; display: none;
+  align-items: center; gap: 8px; padding: 7px 16px 5px; white-space: nowrap; rotate: -.6deg;
+  font-family: var(--type); font-size: 15px; transition: opacity 200ms steps(2);
+}
+.hud .carry-tag.on { display: flex; }
+.hud .cc-who { padding: 3px 9px 0; font-size: 18px; rotate: -3deg; filter: none; }
+.hud .cc-hint { opacity: .85; }
+.hud .cc-rar {
+  display: inline-flex; align-items: center; padding: 3px 8px 1px; background: var(--rc); color: var(--ink);
+  font: 800 13px/1.1 var(--display); text-transform: uppercase; letter-spacing: .02em; white-space: nowrap;
+  box-shadow: inset 0 0 0 2px var(--ink), 0 2px 0 rgb(0 0 0 / .35); rotate: -2deg;
+}
+.hud .cc-rar:nth-child(2n) { rotate: 1.5deg; }
+
+/* ---------- bottom left: typed notes ---------- */
+.hud .cc-strip { position: absolute; left: 18px; bottom: 18px; display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 10px; transition: opacity 200ms steps(2); }
+.hud .cc-say {
+  max-width: min(440px, calc(100vw - 36px)); padding: 7px 16px 5px 28px; rotate: -1deg;
+  font-family: var(--type); font-size: 15px; line-height: 1.25;
+  animation: cc-say-in 320ms steps(4); transition: opacity 600ms steps(4);
+}
+.hud .cc-say:nth-child(2n) { rotate: .8deg; }
+.hud .cc-say::after {
+  content: ""; position: absolute; left: 10px; top: 50%; width: 10px; height: 10px; margin-top: -6px;
+  background: var(--fc); box-shadow: inset 0 0 0 2px var(--ink); rotate: 12deg;
+}
+.hud .cc-say span { display: inline-block; animation: cc-type calc(var(--n) * 18ms + 80ms) steps(var(--n)) both; }
+.hud .cc-say.old { opacity: .55; }
+@keyframes cc-say-in { from { translate: -24px 0; opacity: 0; } }
+@keyframes cc-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+.hud .back {
+  position: absolute; top: 16px; left: 16px; z-index: 4; pointer-events: auto;
+  display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px 8px 12px; border: 0; background: none; color: var(--ink);
+  font-family: var(--display); font-weight: 800; font-stretch: 80%; font-size: 16px; text-transform: uppercase; rotate: -2deg;
+}
+.hud .back svg { width: 16px; height: 16px; }
+.hud .back:hover { --bg: var(--p-lime); }
+
+/* ---------- the big banner: 3 2 1 GO, banks, time ---------- */
+.hud .cc-big {
+  position: absolute; left: 50%; top: 30%; translate: -50% -50%; opacity: 0; pointer-events: none;
+  display: grid; justify-items: center; gap: 6px; z-index: 2;
+}
+.hud .cc-big-paper {
+  display: block; padding: .1em .32em 0; white-space: nowrap; line-height: .95;
+  font-size: clamp(60px, 9vw, 130px); rotate: -3deg;
+}
+.hud .cc-big-sub { padding: 5px 14px 3px; font-family: var(--type); font-size: 18px; rotate: 1.5deg; }
+.hud .cc-big.show { animation: cc-big-pop 1000ms steps(10) forwards; }
+@keyframes cc-big-pop { 0% { opacity: 0; scale: .5; } 20% { opacity: 1; scale: 1.08; } 32% { scale: 1; } 78% { opacity: 1; } 100% { opacity: 0; scale: 1.04; } }
+
+/* ---------- cards: how to play, results ---------- */
+.hud .panel {
+  position: absolute; inset: 0; z-index: 3; display: none; place-items: center; padding: 24px 16px; overflow: auto;
+  background: rgb(8 8 10 / .5); pointer-events: auto; text-align: center;
+}
+.hud .panel.is-card { padding-top: 150px; background: rgb(8 8 12 / .66); }
+.hud.is-panel .cc-bar, .hud.is-panel .cc-strip, .hud.is-panel .carry-tag { opacity: 0; }
+.hud .panel kbd {
+  display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 7px;
+  font-family: var(--display); font-weight: 800; font-stretch: 85%; font-size: 15px; line-height: 1; color: var(--ink);
+  background: var(--p-cream); box-shadow: inset 0 0 0 2px var(--ink), 0 3px 0 var(--ink); border-radius: 3px;
+}
+.hud .pill kbd { min-width: 0; height: 22px; font-size: 12px; padding: 0 6px; box-shadow: inset 0 0 0 2px var(--ink); margin-left: 4px; }
+
+.hud .how-sheet {
+  --bg: var(--p-cream); width: min(920px, 100%); padding: 34px clamp(18px, 3.4vw, 44px) 22px;
+  display: grid; justify-items: center; gap: 10px; rotate: -.5deg;
+  animation: cc-sheet-in 420ms steps(5) both, cc-boil .5s steps(1) 420ms infinite;
+}
+@keyframes cc-sheet-in { from { translate: 0 60px; opacity: 0; rotate: -4deg; } }
+.hud .how-tape { position: absolute; top: -18px; left: 50%; width: 140px; height: 44px; translate: -50% 0; rotate: -3deg; background: url(/art/ui/tape-a.webp) center / 100% 100% no-repeat; }
+.hud .how-kicker { margin: 0; font-family: var(--type); font-size: 15px; opacity: .8; }
+.hud .how-title { margin: 0; line-height: 1; }
+.hud .how-title span { --bg: var(--p-orange); display: inline-block; padding: .1em .3em 0; font-size: clamp(46px, 6.4vw, 82px); line-height: .92; rotate: -1.5deg; }
+.hud .how-goal { margin: 4px 0 0; max-width: 40ch; font-weight: 700; font-size: clamp(17px, 1.8vw, 21px); line-height: 1.35; text-wrap: balance; }
+.hud .how-sides { width: 100%; margin-top: 30px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; gap: 16px; }
+.hud .how-side { display: grid; align-items: end; min-height: 170px; padding: 16px 16px 16px 128px; text-align: left; rotate: -1deg; }
+.hud .how-side.lime { padding: 16px 128px 16px 16px; rotate: 1deg; }
+.hud .how-cast { position: absolute; left: 6px; bottom: 8px; height: 186px; width: auto; max-width: 118px; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 6px 0 rgb(0 0 0 / .35)); }
+.hud .how-side.lime .how-cast { left: auto; right: 4px; height: 172px; }
+.hud .how-cast.flip { scale: -1 1; }
+.hud .how-side-body { display: grid; gap: 6px; }
+.hud .how-who { margin: 0; display: flex; align-items: baseline; gap: 10px; }
+.hud .how-who .caps { font-size: 40px; }
+.hud .how-who small { font-family: var(--type); font-size: 13px; }
+.hud .how-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.hud .how-list li { display: flex; align-items: center; gap: 10px; }
+.hud .how-keys { display: inline-flex; gap: 4px; }
+.hud .how-does { font-weight: 700; font-size: 17px; }
+.hud .how-vs {
+  align-self: center; display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%;
+  background: var(--ink); color: var(--cream); font-size: 30px; rotate: -8deg; box-shadow: 0 0 0 4px var(--cream), 0 6px 0 4px rgb(0 0 0 / .4);
+}
+.hud .how-crates { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 10px; }
+.hud .how-crates-l { font-family: var(--display); font-weight: 800; font-stretch: 80%; font-size: 20px; text-transform: uppercase; }
+.hud .how-crates .cc-rar { font-size: 14px; padding: 5px 10px 3px; }
+.hud .how-crates-n { font-family: var(--type); font-size: 14px; }
+.hud .how-foot { width: 100%; margin-top: 6px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.hud .how-note { margin: 0; font-family: var(--type); font-size: 15px; display: inline-flex; align-items: center; gap: 6px; }
+.hud .how-note kbd { font-size: 13px; height: 26px; }
+
+.hud .cc-sheet {
+  --bg: var(--p-cream); width: min(600px, 100%); padding: 20px 28px 26px;
+  display: grid; justify-items: center; gap: 12px; rotate: .6deg;
+  animation: cc-sheet-in 420ms steps(5) both, cc-boil .5s steps(1) 420ms infinite;
+}
+.hud .cc-poses { display: flex; align-items: flex-end; justify-content: center; margin-top: -150px; pointer-events: none; }
+.hud .cc-pose { width: auto; filter: drop-shadow(0 8px 0 rgb(0 0 0 / .4)); }
+.hud .cc-pose.win { height: 230px; position: relative; z-index: 1; }
+.hud .cc-pose.lose { height: 140px; margin-left: -26px; }
+.hud .cc-pose.lose:first-child { margin-left: 0; }
+.hud .cc-win-title { margin: 0; }
+.hud .cc-win-title span { display: inline-block; padding: .1em .3em 0; font-size: clamp(44px, 6vw, 72px); line-height: .92; rotate: -2deg; }
+.hud .cc-win-line { margin: 0; font-family: var(--type); font-size: 18px; }
+.hud .cc-win-line b { font-family: var(--display); font-weight: 800; font-size: 22px; }
+.hud .cc-hauls { list-style: none; margin: 4px 0 0; padding: 0; width: 100%; display: grid; gap: 6px; }
+.hud .cc-haul-row {
+  display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 12px;
+  padding: 8px 12px 6px 8px; text-align: left; border-top: 2px dashed rgb(22 18 15 / .3);
+}
+.hud .cc-haul-row .cc-face { --s: 40px; box-shadow: inset 0 0 0 3px var(--ink), 0 3px 0 rgb(0 0 0 / .35); }
+.hud .cc-haul-name { font-size: 24px; }
+.hud .cc-haul-chits { display: flex; flex-wrap: wrap; gap: 6px; }
+.hud .cc-haul-none { font-family: var(--type); font-size: 14px; opacity: .7; }
+.hud .cc-haul-pts { font-family: var(--display); font-weight: 800; font-size: 30px; font-variant-numeric: tabular-nums; }
+.hud .cc-haul-pts small { font-size: 14px; font-weight: 700; }
+.hud .cc-actions { display: flex; gap: 12px; margin-top: 6px; flex-wrap: wrap; justify-content: center; }
+
+@media (max-width: 760px) {
+  .hud .back { top: 10px; left: 10px; font-size: 14px; padding: 8px 12px 6px 10px; }
+  .hud .cc-bar { top: 60px; gap: 8px; }
+  .hud .cc-face { --s: 40px; }
+  .hud .cc-name { font-size: 19px; padding: 6px 12px 4px 18px; }
+  .hud .p2 .cc-name { padding: 6px 18px 4px 12px; }
+  .hud .cc-keys { display: none; }
+  .hud .cc-sub { left: 36px; top: calc(100% + 6px); }
+  .hud .p2 .cc-sub { right: 36px; }
+  .hud .cc-tally { font-size: 30px; padding: 5px 12px 2px; gap: 6px; }
+  .hud .timer { font-size: 18px; padding: 4px 10px 1px 24px; }
+  .hud .timer::after { left: 8px; width: 8px; height: 8px; margin-top: -4px; }
+  .hud .carry-tag { top: 150px; font-size: 13px; padding: 6px 12px 4px; }
+  .hud .cc-who { font-size: 15px; }
+  .hud .cc-strip { left: 10px; bottom: 10px; gap: 6px; }
+  .hud .cc-say { font-size: 13px; }
+  .hud .cc-say:nth-child(n + 3) { display: none; }
+  .hud .panel { padding-top: 70px; place-items: start center; }
+  .hud .how-sides { grid-template-columns: 1fr; margin-top: 16px; gap: 10px; }
+  .hud .how-vs { justify-self: center; width: 44px; height: 44px; font-size: 22px; }
+  .hud .how-side, .hud .how-side.lime { padding: 12px 12px 12px 104px; min-height: 120px; }
+  .hud .how-side.lime .how-cast, .hud .how-cast { left: 4px; right: auto; height: 124px; max-width: 96px; }
+  .hud .how-who .caps { font-size: 32px; }
+  .hud .how-list li { flex-wrap: nowrap; }
+  .hud .how-does { font-size: 15px; }
+  .hud .how-foot { justify-content: center; }
+  .hud .panel.is-card { padding-top: 120px; }
+  .hud .cc-poses { margin-top: -120px; }
+  .hud .cc-pose.win { height: 180px; }
+  .hud .cc-pose.lose { height: 110px; }
+  .hud .cc-haul-row { grid-template-columns: auto 1fr auto; }
+  .hud .cc-haul-chits { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud .cc-plate, .hud .cc-tally, .hud .timer, .hud .back, .hud .carry-tag, .hud .how-sheet, .hud .cc-sheet { animation: none; }
+  .hud .cc-say span { animation: none; }
+}
 
 /* review fix: torn paper buttons get a lime ring that follows their shape */
 .pill:focus-visible, .candy:focus-visible { outline: none; filter: drop-shadow(3px 0 0 var(--lime)) drop-shadow(-3px 0 0 var(--lime)) drop-shadow(0 3px 0 var(--lime)) drop-shadow(0 -3px 0 var(--lime)); }
-
-/* review fix: Cargo Clash matches the duels: faces in the score chips, cream keycaps, the black paper page */
-.hud .chip-dot { background: var(--pc) url(/art/cast/rush.webp) 50% 6% / 170% auto no-repeat; box-shadow: inset 0 0 0 3px #16120f; }
-.hud .chip-1 .chip-dot { background-image: url(/art/cast/vex.webp); }
-.hud .panel kbd { background: var(--cream, #f3e6cf); color: #16120f; box-shadow: 0 0 0 2px #16120f, 0 3px 0 rgb(0 0 0 / .5); }
