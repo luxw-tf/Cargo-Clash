@@ -318,16 +318,31 @@ html.payout-open, html.payout-open body { overflow: hidden; }
 .cast .k-rush .backing { left: -18.72%; top: -11.63%; height: 123.26%; }
 .cast .kid.cheer .backing { display: none; }
 
-/* ================= the rivals stand still at the page edges =================
-   Rush and Vex stay planted either side while the TV scrolls away and the machine scrolls up between them;
-   no sliding or resizing. After the machine their layer leaves with the page (--lift). */
+/* ================= two pairs of rivals: one in the hero, one at the machine =================
+   Each pair stands in its own section and scrolls with it. As the machine section comes on screen it rises
+   into place (--p: 0 at the top of the page, 1 at the machine); the pair beside it rises a little further. */
 .cast {
   --kh: calc((100svh - 64px) * .8);
-  position: fixed; z-index: 3; left: 0; right: 0; top: 64px; height: calc(100svh - 64px); pointer-events: none;
-  transform: translateY(var(--lift, 0px));
+  position: absolute; z-index: 3; inset: 0; pointer-events: none;
 }
 .cast .k-vex { left: clamp(10px, 2vw, 40px); }
 .cast .k-rush { right: clamp(10px, 2vw, 40px); }
+.intro > .cast { z-index: 0; }
+.spin .slot, .spin .slot-under { translate: 0 calc((1 - var(--p, 1)) * 16vh); }
+.cast-machine { translate: 0 calc((1 - var(--p, 1)) * 30vh); }
+@media (prefers-reduced-motion: reduce) { .spin .slot, .spin .slot-under, .cast-machine { translate: none; } }
+
+/* the scroll cue: a cream sticker under the TV with an arrow that bobs at 8 fps; it fades as you scroll */
+.scroll-cue { position: absolute; z-index: 4; left: 50%; bottom: clamp(4px, 1vh, 12px); translate: -50% 0; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  background: var(--cream) var(--tex-cream) center / 120px; box-shadow: 0 0 0 3px var(--ink), 0 5px 0 3px rgb(0 0 0 / .45);
+  opacity: clamp(0, calc(1 - var(--p, 0) * 6), 1); }
+.scroll-cue i { position: absolute; left: 50%; top: 42%; width: 12px; height: 12px; margin: -8px 0 0 -6px; border-right: 4px solid var(--ink); border-bottom: 4px solid var(--ink); rotate: 45deg;
+  animation: cue-bob 1.2s steps(4) infinite; }
+@keyframes cue-bob { 50% { translate: 3px 3px; } }
+.scroll-cue:hover { background: var(--lime) var(--tex-lime) center / 120px; }
+.scroll-cue:focus-visible { outline: 3px solid var(--lime); outline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) { .scroll-cue i { animation: none; } }
+
 /* the machine's steps and buttons sit above the rivals, so feet never cover them */
 .slot-under { position: relative; z-index: 5; }
 .spin-lede { margin: 0; font-family: var(--type); font-size: clamp(14px, 1.15vw, 17px); color: var(--cream); text-shadow: 0 2px 0 var(--ink); }
@@ -367,8 +382,8 @@ html.payout-open, html.payout-open body { overflow: hidden; }
 /* wide screens: the score leaves the space under the TV and splits into two cards, Vex's above Vex on the
    left and Rush's above Rush on the right, so the TV can take the full height of the first screen */
 @media (min-width: 1181px) {
-  .tv { --tv-w: min(1000px, 100%, calc((100svh - 64px - 44px) * 1.058)); }
-  .intro { padding-bottom: clamp(24px, 4vh, 48px); }
+  .tv { --tv-w: min(1000px, 100%, calc((100svh - 64px - 88px) * 1.058)); }
+  .intro { padding-bottom: 54px; }
   .tally { position: absolute; inset: 0; z-index: 4; display: block; width: auto; padding: 0; background: none; clip-path: none; filter: none; pointer-events: none; }
   .tally-dash { display: none; }
   .tally-p { position: absolute; top: clamp(8px, 1.6vh, 20px); padding: 10px 18px 8px; gap: 12px; background: var(--cream) var(--tex-cream) center / 240px;

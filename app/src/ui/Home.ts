@@ -183,7 +183,7 @@ export class Home {
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePayout(); });
 
     // the cast around the machine: they lean in while it spins and cheer when it lands (no mouse parallax)
-    const cast = this.el.querySelector<HTMLElement>(".cast")!;
+    const cast = this.el.querySelector<HTMLElement>(".cast-machine")!;
     const kids = [...cast.querySelectorAll<HTMLElement>(".kid")];
     let cheerT = 0;
     const cheer = () => {
@@ -247,15 +247,14 @@ export class Home {
     if (import.meta.env.DEV) Object.assign(window as object, { __tv: tv });
     screen.addEventListener("click", () => { location.hash = `#/duel/${tv.current.id}`; });
 
-    // --p: 0 at the top, 1 at the machine. The rivals walk from beside the TV to beside the machine.
-    const cast = this.el.querySelector<HTMLElement>(".cast")!;
+    // --p: 0 at the top, 1 at the machine. The machine section (and the pair beside it) rises into place with it.
+    intro.querySelector(".scroll-cue")!.addEventListener("click", () => machine.scrollIntoView({ behavior: reduce ? "auto" : "smooth" }));
     const target = () => machine.offsetTop - 64;
     let raf = 0;
     const sync = () => {
       raf = 0;
       const t = Math.max(1, target());
       this.el.style.setProperty("--p", Math.min(1, Math.max(0, scrollY / t)).toFixed(4));
-      cast.style.setProperty("--lift", `${-Math.max(0, scrollY - t)}px`);
     };
     const queue = () => { if (!raf) raf = requestAnimationFrame(sync); };
     addEventListener("scroll", queue, { passive: true });
@@ -360,14 +359,19 @@ export class Home {
             <i class="tally-dash" aria-hidden="true">–</i>
             <span class="tally-p p1"><b class="tally-n tally-s0">0</b><span class="tally-name">Rush</span><img class="tally-face" src="${ART("cast/rush.webp")}" alt=""></span>
           </div>
+          <div class="cast cast-hero" aria-hidden="true">
+            <span class="kid k-vex" data-id="vex"><img class="backing" src="${ART("comic/back-vex.webp")}" alt=""><img class="body" src="${ART("rig/vex-body.webp")}" alt=""><img class="part scarf" src="${ART("rig/vex-scarf.webp")}" alt=""></span>
+            <span class="kid k-rush" data-id="rush"><img class="backing" src="${ART("comic/back-rush.webp")}" alt=""><img class="body" src="${ART("rig/rush-body.webp")}" alt=""><img class="part arm" src="${ART("rig/rush-arm.webp")}" alt=""></span>
+          </div>
+          <button class="scroll-cue" type="button" aria-label="Scroll down to the machine"><i aria-hidden="true"></i></button>
         </section>
 
-        <div class="cast" aria-hidden="true">
-          <span class="kid k-vex" data-id="vex"><img class="backing" src="${ART("comic/back-vex.webp")}" alt=""><img class="body" src="${ART("rig/vex-body.webp")}" alt=""><img class="part scarf" src="${ART("rig/vex-scarf.webp")}" alt=""></span>
-          <span class="kid k-rush" data-id="rush"><img class="backing" src="${ART("comic/back-rush.webp")}" alt=""><img class="body" src="${ART("rig/rush-body.webp")}" alt=""><img class="part arm" src="${ART("rig/rush-arm.webp")}" alt=""></span>
-        </div>
 
         <section class="spin" id="machine">
+          <div class="cast cast-machine" aria-hidden="true">
+            <span class="kid k-vex" data-id="vex"><img class="backing" src="${ART("comic/back-vex.webp")}" alt=""><img class="body" src="${ART("rig/vex-body.webp")}" alt=""><img class="part scarf" src="${ART("rig/vex-scarf.webp")}" alt=""></span>
+            <span class="kid k-rush" data-id="rush"><img class="backing" src="${ART("comic/back-rush.webp")}" alt=""><img class="body" src="${ART("rig/rush-body.webp")}" alt=""><img class="part arm" src="${ART("rig/rush-arm.webp")}" alt=""></span>
+          </div>
           <div class="slot">
             <div class="slot-window" aria-label="The reels: you, the duel, your rival">
               <div class="reel reel-p1" style="left:25.5%;top:38.94%;width:12.8%;height:29.02%"><div class="strip" aria-hidden="true"></div></div>
