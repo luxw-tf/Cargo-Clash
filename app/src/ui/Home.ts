@@ -34,15 +34,13 @@ export function wordmark(cls = ""): string {
   return `<span class="mark ${cls}" aria-hidden="true">${tiles}</span>`;
 }
 
-type Paper = "orange" | "lime" | "cream" | "night";
-/** A section title built like the logo: a small ink kicker tag, then two torn paper slabs that collide at an
- *  angle, each inside a cream cut edge with a hard ink shadow, tape on the first. All live type. */
-function title(o: { id?: string; kick: string; a: string; b: string; pa: Paper; pb: Paper; seed: number; big?: boolean }): string {
-  const slab = (txt: string, paper: Paper, k: number, cls: string) =>
-    `<span class="ttl-sh ${cls}"><span class="ttl-cut" style="clip-path:${torn(o.seed + k, 7)}"><span class="ttl-slab t-${paper}" style="clip-path:${torn(o.seed + k + 40, 5)}">${txt}</span></span></span>`;
-  return `<h2 class="ttl${o.big ? " big" : ""}"${o.id ? ` id="${o.id}"` : ""}>
-    <span class="ttl-kick">${o.kick}</span>
-    <span class="ttl-row">${o.big ? `<span class="close-burst" aria-hidden="true"></span>` : ""}${slab(o.a, o.pa, 0, "s-a")}<span class="sr-only"> </span>${slab(o.b, o.pb, 9, "s-b")}</span>
+/** A section title as a fighting-game splash: big slanted cream letters with a thick ink outline, an orange
+ *  and lime misprint behind them, halftone dots and speed lines, a small kicker above. No paper. All live type;
+ *  the two misprint copies are hidden from screen readers. */
+function title(o: { id?: string; kick: string; text: string; tone?: "orange" | "lime"; big?: boolean }): string {
+  const t = o.text, copy = (cls: string, hide: boolean) => `<b class="fx-t ${cls}"${hide ? ' aria-hidden="true"' : ""}>${t}</b>`;
+  return `<h2 class="fx ${o.tone ?? "orange"}${o.big ? " big" : ""}"${o.id ? ` id="${o.id}"` : ""}>
+    <small class="fx-kick">${o.kick}</small>${copy("l1", true)}${copy("l2", true)}${copy("l3", false)}
   </h2>`;
 }
 
@@ -579,7 +577,7 @@ export class Home {
 
         <section class="sec qd" id="quick-draw" aria-labelledby="qd-h">
           <div class="wrap">
-            ${title({ id: "qd-h", kick: "Live on this page · no loading", a: "Settle it", b: "right here", pa: "orange", pb: "cream", seed: 91 })}
+            ${title({ id: "qd-h", kick: "Live on this page · no loading", text: "Settle it<br>right here" })}
             <p class="sec-sub">A round of Quick Draw, no loading. Wait for DRAW, then hit your key first. Fire early and the point goes to your rival. First to three.</p>
             <div class="qd-stage">
               <button class="qd-side qd-p1" type="button" data-p="0" aria-label="Rush: fire (Space)">
@@ -601,7 +599,7 @@ export class Home {
 
         <section class="sec guide-sec" id="duels" aria-labelledby="guide-h">
           <div class="wrap">
-            ${title({ id: "guide-h", kick: `Tonight · ${GAMES.length} channels`, a: "What's", b: "on", pa: "lime", pb: "orange", seed: 71 })}
+            ${title({ id: "guide-h", kick: `Tonight · ${GAMES.length} channels`, text: "What's on", tone: "lime" })}
             <p class="sec-sub">${GAMES.length} quick duels for two players on one keyboard; every 2D duel can also be practised against the computer. <span class="on-hover">Point at a listing to tune the set, click to play it.</span><span class="on-touch">Tap a listing to play it. Duels need a keyboard, so they play best on a laptop.</span> <span class="key-set"><b class="who p1">P1</b><kbd>W A S D</kbd><kbd>Space</kbd></span> <span class="key-set"><b class="who p2">P2</b><kbd>Arrows</kbd><kbd>Enter</kbd></span></p>
             <div class="guide">
               <div class="gd-paper-w"><div class="gd-paper" style="clip-path:${torn(61, 7, "tb")}">
@@ -653,7 +651,7 @@ export class Home {
 
         <section class="sec cup-sec" id="the-cup">
           <div class="wrap">
-            ${title({ kick: "The Cup", a: "Best of five", b: "takes the Belt", pa: "orange", pb: "cream", seed: 83 })}
+            ${title({ kick: "The Cup", text: "Best of five<br>takes the Belt" })}
             <p class="sec-sub">A Cup is five pulls of the lever. Win three duels and the Belt is yours. Lose it and the rematch is one click away.</p>
             <div class="lp-stage">
               <div class="cup-sheet" style="clip-path:${torn(97, 5)}">
@@ -706,7 +704,7 @@ export class Home {
           <div class="wrap">
             <div class="close-stage">
               <p class="close-bubble cb-rush" aria-hidden="true"><span style="clip-path:${torn(121, 3)}">Best of five. Right now.</span></p>
-              ${title({ kick: "Rush vs Vex · tonight", a: "Settle", b: "it.", pa: "lime", pb: "orange", seed: 113, big: true })}
+              ${title({ kick: "Rush vs Vex · tonight", text: "Settle it.", big: true })}
               <p class="close-bubble cb-vex" aria-hidden="true"><span style="clip-path:${torn(127, 3)}">Your pick. I'll wait.</span></p>
             </div>
             <div class="close-actions">
