@@ -517,3 +517,8 @@ html.on-home { scroll-behavior: smooth; scroll-padding-top: 76px; background: #0
 .lt.big .lt-art { height: clamp(170px, 22vw, 320px); object-position: center; }
 @media (max-width: 560px) { .lt-art { height: auto; width: min(100%, 340px); } .lt.big .lt-art { width: min(100%, 300px); } }
 @media (prefers-reduced-motion: reduce) { .lt-art { animation: none; } }
+/* section heads: the lettering on the left, the description (and key chips) on the right, centred on it */
+.sec-head { display: grid; grid-template-columns: auto minmax(0, 520px); justify-content: space-between; align-items: center; gap: 24px clamp(32px, 6vw, 96px); }
+.sec-head .sec-sub { margin: 0; }
+.sec-head .key-set { margin-top: 10px; }
+@media (max-width: 900px) { .sec-head { grid-template-columns: 1fr; } .sec-head .sec-sub { margin-top: 4px; } }

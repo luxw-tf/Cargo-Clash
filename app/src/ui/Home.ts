@@ -576,8 +576,10 @@ export class Home {
 
         <section class="sec qd" id="quick-draw" aria-labelledby="qd-h">
           <div class="wrap">
-            ${title({ id: "qd-h", art: "settle-here", text: "Settle it right here" })}
-            <p class="sec-sub">A round of Quick Draw, no loading. Wait for DRAW, then hit your key first. Fire early and the point goes to your rival. First to three.</p>
+            <div class="sec-head">
+              ${title({ id: "qd-h", art: "settle-here", text: "Settle it right here" })}
+              <p class="sec-sub">A round of Quick Draw, no loading. Wait for DRAW, then hit your key first. Fire early and the point goes to your rival. First to three.</p>
+            </div>
             <div class="qd-stage">
               <button class="qd-side qd-p1" type="button" data-p="0" aria-label="Rush: fire (Space)">
                 <span class="qd-fig qd-rush"><img class="qd-back" src="${ART("comic/back-rush-draw.webp")}" alt=""><img class="qd-kid" src="${ART("poses/rush-draw.webp")}" alt=""></span>
@@ -598,8 +600,10 @@ export class Home {
 
         <section class="sec guide-sec" id="duels" aria-labelledby="guide-h">
           <div class="wrap">
-            ${title({ id: "guide-h", art: "whats-on", text: "What's on" })}
-            <p class="sec-sub">${GAMES.length} quick duels for two players on one keyboard; every 2D duel can also be practised against the computer. <span class="on-hover">Point at a listing to tune the set, click to play it.</span><span class="on-touch">Tap a listing to play it. Duels need a keyboard, so they play best on a laptop.</span> <span class="key-set"><b class="who p1">P1</b><kbd>W A S D</kbd><kbd>Space</kbd></span> <span class="key-set"><b class="who p2">P2</b><kbd>Arrows</kbd><kbd>Enter</kbd></span></p>
+            <div class="sec-head">
+              ${title({ id: "guide-h", art: "whats-on", text: "What's on" })}
+              <p class="sec-sub">${GAMES.length} quick duels for two players on one keyboard; every 2D duel can also be practised against the computer. <span class="on-hover">Point at a listing to tune the set, click to play it.</span><span class="on-touch">Tap a listing to play it. Duels need a keyboard, so they play best on a laptop.</span> <span class="key-set"><b class="who p1">P1</b><kbd>W A S D</kbd><kbd>Space</kbd></span> <span class="key-set"><b class="who p2">P2</b><kbd>Arrows</kbd><kbd>Enter</kbd></span></p>
+            </div>
             <div class="guide">
               <div class="gd-paper-w"><div class="gd-paper" style="clip-path:${torn(61, 7, "tb")}">
                 <header class="gd-mast">
@@ -650,8 +654,10 @@ export class Home {
 
         <section class="sec cup-sec" id="the-cup">
           <div class="wrap">
-            ${title({ art: "cup", text: "Best of five takes the Belt" })}
-            <p class="sec-sub">A Cup is five pulls of the lever. Win three duels and the Belt is yours. Lose it and the rematch is one click away.</p>
+            <div class="sec-head">
+              ${title({ art: "cup", text: "Best of five takes the Belt" })}
+              <p class="sec-sub">A Cup is five pulls of the lever. Win three duels and the Belt is yours. Lose it and the rematch is one click away.</p>
+            </div>
             <div class="lp-stage">
               <div class="cup-sheet" style="clip-path:${torn(97, 5)}">
                 <span class="pin" aria-hidden="true"></span>
