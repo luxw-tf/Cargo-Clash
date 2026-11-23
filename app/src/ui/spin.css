@@ -96,9 +96,9 @@
 .kid.cheer .part { display: none; }
 @keyframes bob { 50% { translate: 0 -10px; } }
 .k-rush { z-index: 3; height: var(--kh); --sink: -1vh; --r: 2deg; --d: 1.2; --side: -1; right: clamp(16px, 3vw, 64px); }
-.k-brick { z-index: 3; height: var(--kh); --sink: -1vh; --r: -2deg; --d: 1.2; --side: 1; left: clamp(16px, 3vw, 64px); }
-.k-brick img.body { animation-delay: -.37s, -1.1s; }
-.k-brick .scarf { animation-delay: -.37s, -1.1s, 0s; }
+.k-vex { z-index: 3; height: var(--kh); --sink: -1vh; --r: -2deg; --d: 1.2; --side: 1; left: clamp(16px, 3vw, 64px); }
+.k-vex img.body { animation-delay: -.37s, -1.1s; }
+.k-vex .scarf { animation-delay: -.37s, -1.1s, 0s; }
 /* while the reels spin they lean in toward the machine and bob faster */
 .cast.lean .kid { --lean: 1; }
 .cast.lean .kid img { animation-duration: .5s, .6s; }
@@ -228,125 +228,216 @@ html.payout-open, html.payout-open body { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) { .ticket.out { animation-duration: 1ms; } .sp-genre, .reel.landed .rf { animation: none; } .lever { transition: none; } }
 
-/* ================= Hero: a Y2K arcade screen running Puck Rush on its own =================
-   A bright Y2K sky with a perspective grid and twinkling sparkles, a chrome bubble logo, a glossy
-   monitor with CRT scanlines, candy buttons. Rush and Brick stand either side of the screen. */
+/* ================= Intro: two comic frames, one per rival =================
+   Vex and Rush each stand in a big slanted frame (they break out over its edges); the frames slap in
+   one after the other while that rival talks, then the name slams in across the middle at a slant.
+   One scroll throws the frames off and the machine rises. */
 .intro {
-  --kh: calc((100svh - 64px) * .74);
-  position: relative; height: calc(100svh - 64px); min-height: 560px; overflow: hidden;
-  display: grid; grid-template-rows: auto 1fr auto auto; justify-items: center; align-items: center; gap: 10px;
-  padding: clamp(10px, 2vh, 22px) var(--edge) clamp(14px, 2.6vh, 28px);
+  --kh1: calc((100svh - 64px) * .8); --kh: calc((100svh - 64px) * .86); --mx: 0; --my: 0;
+  position: relative; container-type: size; height: calc(100svh - 64px); min-height: 520px; display: grid; place-items: center; overflow: hidden;
 }
-.sky { position: absolute; inset: 0; z-index: 0; pointer-events: none;
-  background:
-    radial-gradient(ellipse 60% 40% at 50% 64%, rgb(255 120 210 / .55), transparent 70%),
-    linear-gradient(180deg, #120734 0%, #2a1488 34%, #6b2fd6 56%, #ff6fbf 78%, #ffb86b 100%); }
-.sky-grid { position: absolute; left: -25%; right: -25%; bottom: -8%; height: 42%; transform: perspective(380px) rotateX(62deg); transform-origin: 50% 100%;
-  background:
-    repeating-linear-gradient(90deg, rgb(255 255 255 / .55) 0 2px, transparent 2px 70px),
-    repeating-linear-gradient(0deg, rgb(255 255 255 / .55) 0 2px, transparent 2px 46px);
-  -webkit-mask: linear-gradient(transparent, #000 45%); mask: linear-gradient(transparent, #000 45%);
-  animation: grid-run 1.6s linear infinite; }
-@keyframes grid-run { to { background-position: 0 0, 0 46px; } }
-/* four-point Y2K sparkles */
-.star { position: absolute; width: 34px; aspect-ratio: 1; background: #fff; filter: drop-shadow(0 0 8px #fff) drop-shadow(0 0 18px #b9a3ff);
-  clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%); animation: twinkle 2.4s ease-in-out infinite; }
-.s1 { left: 12%; top: 12%; } .s2 { right: 14%; top: 20%; width: 22px; animation-delay: -.8s; }
-.s3 { left: 22%; top: 46%; width: 18px; animation-delay: -1.5s; } .s4 { right: 24%; top: 54%; width: 26px; animation-delay: -2s; }
-@keyframes twinkle { 50% { scale: .45; opacity: .5; rotate: 45deg; } }
-
-/* chrome bubble logo */
-.chrome-logo { position: relative; z-index: 4; margin: 0; line-height: .9; }
-.chrome { display: inline-block; font-family: var(--display); font-weight: 800; font-stretch: 78%; font-style: italic; letter-spacing: .02em;
-  font-size: clamp(54px, 8.4vw, 128px); transform: skewX(-8deg);
-  background: linear-gradient(180deg, #ffffff 0%, #e4ecff 34%, #8e9ccf 48%, #2b2f6a 51%, #a9b8ff 68%, #ffffff 100%);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  -webkit-text-stroke: 2px #0d0b2e; filter: drop-shadow(0 4px 0 #0d0b2e) drop-shadow(0 0 22px rgb(185 163 255 / .8)); }
-
-/* the arcade monitor */
-.arc { position: relative; z-index: 2; align-self: stretch; display: grid; place-items: center; min-height: 0; }
-.arc-bezel { position: relative; box-sizing: border-box; height: calc(100% - 14px); max-height: calc((100vw - 2 * var(--edge)) * .62 * 9 / 16); aspect-ratio: 16 / 9; padding: clamp(8px, 1.1vw, 16px); border-radius: 26px;
-  background: linear-gradient(160deg, #f6f8ff 0%, #c9d1ee 40%, #8d97bf 100%);
-  box-shadow: 0 0 0 3px #0d0b2e, 0 14px 0 #0d0b2e, 0 22px 40px rgb(0 0 0 / .5), inset 0 2px 0 #fff, inset 0 -6px 12px rgb(0 0 0 / .25); }
-.arc-bezel::before { content: ""; position: absolute; left: 6%; right: 40%; top: 5px; height: 14px; border-radius: 99px; background: linear-gradient(rgb(255 255 255 / .9), rgb(255 255 255 / 0)); pointer-events: none; }
-.arc-canvas { display: block; width: 100%; height: 100%; border-radius: 14px; background: #0b0b0b; box-shadow: inset 0 0 0 3px #0d0b2e; }
-.crt { position: absolute; inset: clamp(8px, 1.1vw, 16px); border-radius: 14px; pointer-events: none;
-  background:
-    repeating-linear-gradient(180deg, rgb(0 0 0 / .16) 0 1px, transparent 1px 3px),
-    radial-gradient(ellipse at 50% 50%, transparent 60%, rgb(0 0 0 / .45) 100%),
-    linear-gradient(115deg, rgb(255 255 255 / .12), transparent 35%);
-  animation: flicker 3s steps(2) infinite; }
-@keyframes flicker { 50% { opacity: .92; } }
-.arc-hud { position: absolute; left: 50%; top: calc(clamp(8px, 1.1vw, 16px) + 10px); translate: -50% 0; display: flex; align-items: center; gap: 10px; pointer-events: none; }
-.arc-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 99px; font-family: var(--display); font-weight: 800; text-transform: uppercase; font-size: 14px; color: #0d0b2e;
-  box-shadow: 0 0 0 2px #0d0b2e, 0 3px 0 #0d0b2e, inset 0 2px 0 rgb(255 255 255 / .7); }
-.arc-chip em { font-style: normal; font-size: 20px; }
-.arc-chip.p1 { background: linear-gradient(#ffb08a, #ff5a1f); } .arc-chip.p2 { background: linear-gradient(#f0ff9a, #a6e600); }
-.arc-mode { padding: 4px 10px; border-radius: 6px; background: #0d0b2e; color: #9ff7ff; font-family: var(--type); font-size: 13px; text-transform: uppercase; letter-spacing: .08em; box-shadow: 0 0 12px rgb(110 240 255 / .6); }
-.intro.joined .arc-mode { color: #c6ff2e; box-shadow: 0 0 12px rgb(198 255 46 / .7); }
-.intro.goal .arc-bezel { animation: goal .5s cubic-bezier(.3, 1.6, .5, 1); }
-@keyframes goal { 30% { scale: 1.025; box-shadow: 0 0 0 3px #0d0b2e, 0 14px 0 #0d0b2e, 0 0 60px rgb(255 111 191 / .9); } }
-
-.arc-prompt { position: relative; z-index: 4; margin: 18px 0 0; color: #fff; text-align: center; font-family: var(--type); font-size: clamp(13px, 1.05vw, 16px); text-shadow: 0 2px 0 #0d0b2e; }
-.arc-prompt kbd { padding: 1px 7px; border-radius: 5px; background: #fff; color: #0d0b2e; box-shadow: 0 2px 0 #0d0b2e; font-family: var(--display); font-weight: 800; font-size: .9em; }
-.blink { animation: blink 1s steps(1) infinite; }
-@keyframes blink { 50% { opacity: .25; } }
-.intro.joined .blink { animation: none; }
-
-/* glossy candy buttons */
-.arc-actions { position: relative; z-index: 4; display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
-.candy { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 12px 26px 11px; border-radius: 99px; color: #0d0b2e; text-decoration: none;
-  font-family: var(--display); font-weight: 800; font-stretch: 80%; text-transform: uppercase; font-size: 18px;
-  background: linear-gradient(#f2ff9e, #b6ee12 55%, #8ccc00); box-shadow: 0 0 0 3px #0d0b2e, 0 6px 0 #0d0b2e; transition: translate .12s, box-shadow .12s; }
-.candy::after { content: ""; position: absolute; left: 14%; right: 14%; top: 4px; height: 38%; border-radius: 99px; background: linear-gradient(rgb(255 255 255 / .85), rgb(255 255 255 / 0)); pointer-events: none; }
-.candy.alt { background: linear-gradient(#ffd0b8, #ff7a3d 55%, #ff5a1f); }
-.candy:hover { translate: 0 -2px; box-shadow: 0 0 0 3px #0d0b2e, 0 8px 0 #0d0b2e; }
-.candy:active { translate: 0 4px; box-shadow: 0 0 0 3px #0d0b2e, 0 2px 0 #0d0b2e; }
-.candy:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
-
-/* Rush and Brick: hard cut-paper shadow, a torn sheet that moves with them, a floor shadow */
-.cast .kid img { filter: drop-shadow(12px 12px 0 rgb(0 0 0 / .5)) drop-shadow(0 22px 26px rgb(0 0 0 / .45)); }
-.cast .kid .part { filter: drop-shadow(8px 9px 0 rgb(0 0 0 / .4)); z-index: 2; }
-.cast .kid .body { position: relative; z-index: 1; }
-.cast .kid::before { content: ""; position: absolute; z-index: 0; left: 8%; right: 4%; bottom: 1%; height: 7%; background: radial-gradient(closest-side, rgb(0 0 0 / .7), transparent); }
+.frame { position: absolute; inset: 0; z-index: 1; filter: drop-shadow(10px 14px 0 rgb(0 0 0 / .55)) drop-shadow(0 20px 30px rgb(0 0 0 / .45)); }
+.frame-in { position: absolute; inset: 0; }
+/* each panel is lit from behind its rival and falls off to dark at the edges, so it reads as a lit space, not a flat fill */
+/* each panel is filled with a huge close-up of the RIVAL's glare (Rush stands in front of Vex's stare and vice versa) (from the comic page), dimmed so the
+   rival standing in front of it and the lettering read first; lit from behind the rival, dark at the edges */
+.f-rush .frame-in { background:
+  radial-gradient(ellipse 34% 60% at 84% 26%, rgb(255 110 40 / .22), transparent 70%),
+  linear-gradient(rgb(20 14 10 / .68), rgb(20 14 10 / .68)),
+  var(--shot) right 14% top -4% / auto 64% no-repeat,
+  #2f2410 var(--tex-night) center / 400px; }
+.f-vex .frame-in { background:
+  radial-gradient(ellipse 34% 60% at 17% 74%, rgb(212 255 58 / .16), transparent 70%),
+  linear-gradient(rgb(14 16 10 / .68), rgb(14 16 10 / .68)),
+  var(--shot) left 16% bottom 22% / auto 56% no-repeat,
+  #2a2410 var(--tex-night) center / 400px; }
+/* the border: one torn paper strip per edge, laid from corner to corner and pivoting on its start corner;
+   strips run a little past the corners so they overlap like taped paper, and each one wobbles at 8 fps */
+.edge {
+  --len: hypot(calc(var(--dx) * 1cqw), calc(var(--dy) * 1cqh));
+  position: absolute; width: calc(var(--len) + 14px); height: clamp(14px, 1.4vw, 22px); margin: calc(clamp(14px, 1.4vw, 22px) / -2) 0 0 -7px;
+  transform-origin: 7px 50%; rotate: atan2(calc(var(--dy) * 1cqh), calc(var(--dx) * 1cqw));
+  background: 0 50% / clamp(420px, 40vw, 760px) 100% repeat-x;
+}
+@keyframes edge-warp { 0% { translate: 0 0; scale: 1 1; } 33% { translate: 0 -2px; scale: 1.004 1.18; } 66% { translate: 0 1.5px; scale: .998 .9; } }
+/* the whole frame warps a hair too, like a sheet that is not quite flat */
+.intro.playing .edge { animation: edge-warp .5s steps(1) 10; animation-delay: calc(var(--k) * -.17s); }
+.f-vex { animation-delay: -.25s; }
+@keyframes frame-warp { 0% { transform: none; } 50% { transform: skew(.25deg, -.15deg) scale(1.003); } }
+/* the rivals: hard cut-paper shadow on the panel behind, and a soft floor shadow under their feet */
+.cast .kid img { filter: drop-shadow(12px 12px 0 rgb(0 0 0 / .5)) drop-shadow(0 22px 26px rgb(0 0 0 / .55)); }
+/* each rival stands on a torn sheet cut around his own silhouette (scripts/torn_backing.py), in the OTHER
+   rival's colour so he pops: orange behind Vex, lime behind Rush. The sheet image is padded 70px around
+   the cast art, so it is placed in % of the rival's own box. */
 .cast .kid .backing { position: absolute; z-index: 0; width: auto; display: block; pointer-events: none; max-width: none;
   filter: drop-shadow(10px 12px 0 rgb(0 0 0 / .5)); animation: jitter .5s steps(1) infinite, bob 1.8s steps(4) infinite; }
-.cast .k-brick .backing { left: -16.99%; top: -13.86%; height: 127.72%; animation-delay: -.37s, -1.1s; }
-.cast .k-brick img.body { animation-delay: -.37s, -1.1s; }
+.cast .k-vex .backing { animation-delay: -.37s, -1.1s; }
+.cast .k-vex .backing { left: -15.59%; top: -11.71%; height: 123.41%; }
 .cast .k-rush .backing { left: -18.72%; top: -11.63%; height: 123.26%; }
 .cast .kid.cheer .backing { display: none; }
+/* Vex steps out over both border strips: a deeper cast shadow makes that read as a deliberate break-out */
+.cast .k-vex img.body { filter: drop-shadow(16px 16px 0 rgb(0 0 0 / .6)) drop-shadow(0 26px 30px rgb(0 0 0 / .6)); }
+.cast .kid .part { filter: drop-shadow(8px 9px 0 rgb(0 0 0 / .4)); }
+.cast .kid .body { position: relative; z-index: 1; }
+.cast .kid .part { z-index: 2; }
+.cast .kid::before { content: ""; position: absolute; z-index: 0; left: 8%; right: 4%; bottom: 1%; height: 7%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / .75), transparent); }
+.intro-title .tile { filter: drop-shadow(.07em .09em 0 rgb(0 0 0 / .6)); }
+/* the name: across the gutter in the middle, tilted with it */
+/* dialogue: lettered straight onto the panel in the speaker's empty corner, no balloon, word by word */
+.line { position: absolute; z-index: 4; margin: 0; color: var(--cream); font-family: var(--display); font-weight: 800; font-stretch: 76%;
+  text-transform: uppercase; font-size: clamp(24px, 2.6vw, 42px); line-height: .94; -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill;
+  filter: drop-shadow(5px 6px 0 rgb(0 0 0 / .55)); }
+/* the lines run parallel to the diagonal, like the name: Rush's just above the orange edge, Vex's just below the lime one */
+.line-rush { left: 61%; top: 21%; transform: translate(-50%, -50%) rotate(16deg); text-align: center; }
+.line-rush .w:nth-child(5) { color: var(--orange); }
+.line-vex { left: 41%; top: 72%; transform: translate(-50%, -50%) rotate(21deg); text-align: center; }
+.line-vex .w:nth-child(n+5) { color: var(--lime); }
+.w { display: inline-block; }
+/* small torn scraps collaged into the empty corners, over the frames and under the lettering */
+.bit { position: absolute; z-index: 2; height: auto; pointer-events: none; filter: drop-shadow(6px 8px 0 rgb(0 0 0 / .5));
+  animation: jitter .5s steps(1) infinite; opacity: calc(1 - var(--p, 0) * 1.6); }
+/* scraps with a job: a checkerboard "race flag" patch tucked under Vex's sheet in the top-left corner,
+   and an orange layer peeking out from under the bottom-right corner behind Rush's lime sheet */
+.bit-1 { width: 12%; left: -1.5%; top: -2%; rotate: -9deg; }
+.bit-3 { width: 7%; right: 0; left: auto; bottom: 1%; rotate: -78deg; z-index: 2; }
+.intro.playing .bit { opacity: 0; }
+.intro.playing .bit-1 { animation: slap .3s steps(3) 1s both; }
+.intro.playing .bit-3 { animation: slap .3s steps(3) 2.7s both; }
+/* runs down the diagonal band, exactly parallel to the orange strip above it (16deg) */
+.vs-title { position: absolute; z-index: 4; left: 56%; top: 49.5%; translate: -50% -50%; display: grid; justify-items: center; gap: 24px; rotate: 16deg; text-align: center; }
+.f-rush polygon { stroke: var(--orange); }
+.f-vex polygon { stroke: var(--lime); }
+.intro-title { position: relative; margin: 0; line-height: 0; }
+/* the name sits on a torn kraft strip, so it is attached to the page */
+.title-sheet { position: absolute; z-index: -1; left: -7%; right: -7%; top: -26%; bottom: -30%; pointer-events: none; }
+.ts-paper { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(8px 10px 0 rgb(0 0 0 / .5)); }
+.intro.playing .title-sheet { animation: slap .3s steps(3) 2.95s both; }
+.mark.hero { font-size: min(5.2vw, 9.6cqh, 88px); gap: .07em; }
+.intro-line { margin: 0 4% 0 0; justify-self: end; max-width: 27ch; text-align: right; color: var(--cream); font-family: var(--type); font-size: clamp(15px, 1.25vw, 19px); line-height: 1.3; text-shadow: 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink); }
+.intro-cue {
+  position: relative; z-index: 4; justify-self: end; margin-right: 16%; padding: 9px 18px 8px; color: var(--ink); text-decoration: none; white-space: nowrap;
+  font-family: var(--display); font-weight: 800; font-stretch: 80%; text-transform: uppercase; font-size: 17px;
+  background: var(--cream) var(--tex-cream) center / 160px; filter: drop-shadow(6px 7px 0 rgb(0 0 0 / .55)); animation: nudge 1.2s steps(2) infinite;
+}
+@keyframes nudge { 50% { translate: 0 5px; } }
+.intro-skip {
+  position: absolute; z-index: 5; bottom: 10px; right: 18px; min-height: 36px; padding: 6px 12px; border: 0; color: var(--dim);
+  font-family: var(--type); font-size: 13px; background: none; text-decoration: underline;
+}
+.intro.done .intro-skip { display: none; }
 
-/* ================= hero -> machine: one smooth move, driven by --p (0 = hero, 1 = machine) =================
-   Rush and Brick sit in a fixed layer and walk from beside the screen to either side of the machine; the
-   screen, logo and buttons shrink away and the machine grows in. Past the machine the layer scrolls away. */
+/* the scene, one rival at a time: he slides up into place, then his triangle sweeps in behind him,
+   then he says his line word by word. Rush first, Vex answers, then the name slams in. */
+.intro.playing .frame, .intro.playing ~ .cast .kid, .intro.playing .w, .intro.playing .intro-title .tile, .intro.playing .intro-line, .intro.playing .intro-cue { opacity: 0; }
+.intro.playing ~ .cast .k-rush { animation: kid-up .55s cubic-bezier(.2, .9, .3, 1.15) .2s both; }
+.intro.playing .f-rush { animation: sweep-r .45s cubic-bezier(.6, 0, .2, 1) .65s both, frame-warp .5s steps(1) 1.1s 6; }
+.intro.playing ~ .cast .k-vex { animation: kid-up .55s cubic-bezier(.2, .9, .3, 1.15) 1.9s both; }
+.intro.playing .f-vex { animation: sweep-l .45s cubic-bezier(.6, 0, .2, 1) 2.35s both, frame-warp .5s steps(1) 2.8s 5; }
+.intro.playing ~ .cast .k-rush .backing, .intro.playing ~ .cast .k-rush img.body { animation: jitter .5s steps(1) infinite, talk .22s steps(2) 1.05s 5; }
+.intro.playing ~ .cast .k-rush .arm { animation: jitter .5s steps(1) infinite, talk .22s steps(2) 1.05s 5, jab .3s steps(3) 1.05s 4; }
+.intro.playing ~ .cast .k-vex .backing, .intro.playing ~ .cast .k-vex img.body { animation: jitter .5s steps(1) infinite, talk .22s steps(2) 2.7s 5; }
+.intro.playing ~ .cast .k-vex .scarf { animation: jitter .5s steps(1) infinite, talk .22s steps(2) 2.7s 5, flap 1.1s steps(8) infinite; }
+@keyframes kid-up { 0% { opacity: 0; transform: translateY(75%); } 1% { opacity: 1; transform: translateY(75%); } 75% { opacity: 1; transform: translateY(-3%); } 100% { opacity: 1; transform: none; } }
+@keyframes sweep-r { 0% { opacity: 0; clip-path: inset(0 0 0 100%); } 1% { opacity: 1; clip-path: inset(0 0 0 100%); } 100% { opacity: 1; clip-path: inset(0 0 0 0); } }
+@keyframes sweep-l { 0% { opacity: 0; clip-path: inset(0 100% 0 0); } 1% { opacity: 1; clip-path: inset(0 100% 0 0); } 100% { opacity: 1; clip-path: inset(0 0 0 0); } }
+.intro.playing .intro-title .tile { animation: slam .28s steps(3) calc(3.9s + var(--n) * .08s) both, jitter .5s steps(1) 4.8s infinite; }
+.intro.playing .intro-title .tile:nth-child(1) { --n: 0; } .intro.playing .intro-title .tile:nth-child(2) { --n: 1; }
+.intro.playing .intro-title .tile:nth-child(3) { --n: 2; } .intro.playing .intro-title .tile:nth-child(4) { --n: 3; }
+.intro.playing .intro-title .tile:nth-child(5) { --n: 4; } .intro.playing .intro-title .tile:nth-child(6) { --n: 5; }
+.intro.playing .intro-title .tile:nth-child(7) { --n: 6; } .intro.playing .intro-title .tile:nth-child(8) { --n: 7; }
+.intro.playing .vs-title { animation: shake .3s steps(3) 4.55s; }
+.intro.playing .intro-line { animation: in-d .3s steps(3) 4.8s both; }
+.intro.playing .intro-cue { animation: in-cue .3s steps(3) 5.1s both; }
+.intro.playing .w { animation: word .2s steps(2) var(--d) both; }
+@keyframes slap { 0% { opacity: 0; scale: 1.12; transform: skew(-5deg, 2deg); } 1% { opacity: 1; scale: 1.12; transform: skew(-5deg, 2deg); } 60% { opacity: 1; scale: .98; transform: skew(2deg, -1deg); } 100% { opacity: 1; scale: 1; transform: none; } }
+@keyframes word { 0% { opacity: 0; scale: 1.6; } 1% { opacity: 1; scale: 1.6; } 100% { opacity: 1; scale: 1; } }
+@keyframes slam { 0% { opacity: 0; scale: 2.6; translate: 0 -40px; } 1% { opacity: 1; scale: 2.6; translate: 0 -40px; } 70% { opacity: 1; scale: .9; translate: 0 4px; } 100% { opacity: 1; scale: 1; translate: 0 0; } }
+@keyframes in-d { 0% { opacity: 0; translate: 0 -20px; } 1% { opacity: 1; translate: 0 -20px; } 100% { opacity: 1; translate: 0 0; } }
+@keyframes in-cue { 0% { opacity: 0; translate: 0 -20px; } 1% { opacity: 1; translate: 0 -20px; } 100% { opacity: 1; translate: 0 0; } }
+@keyframes shake { 33% { translate: calc(-50% - 9px) calc(-50% + 6px); } 66% { translate: calc(-50% + 8px) calc(-50% - 5px); } }
+@keyframes talk { 50% { translate: 0 -14px; scale: 1.025; } }
+@keyframes jab { 50% { rotate: -16deg; } }
+
+/* ================= the hero stays alive after the reveal =================
+   new lines land word by word while the speaker bounces; every few lines the two lunge at each other,
+   the frames shake and the name's letters jolt in a ripple; the panels drift like a slow camera push;
+   paper dust floats through the gutter. */
+.intro .line.fresh .w { animation: word .2s steps(2) var(--d) both; }
+.intro[data-talk="rush"] ~ .cast .k-rush img.body, .intro[data-talk="rush"] ~ .cast .k-rush .backing { animation: jitter .5s steps(1) infinite, talk .22s steps(2) 0s 4; }
+.intro[data-talk="vex"] ~ .cast .k-vex img.body, .intro[data-talk="vex"] ~ .cast .k-vex .backing { animation: jitter .5s steps(1) infinite, talk .22s steps(2) 0s 4; }
+.intro.clash ~ .cast .k-rush { animation: lunge-l .7s cubic-bezier(.3, 1.6, .5, 1); }
+.intro.clash ~ .cast .k-vex { animation: lunge-r .7s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes lunge-l { 35% { transform: translateX(-46px) rotate(-4deg); } 100% { transform: none; } }
+@keyframes lunge-r { 35% { transform: translateX(46px) rotate(4deg); } 100% { transform: none; } }
+.intro.clash .frame { animation: frame-shake .45s steps(5); }
+@keyframes frame-shake { 20% { translate: -7px 4px; } 40% { translate: 6px -5px; } 60% { translate: -4px 3px; } 80% { translate: 3px -2px; } }
+.intro-title .tile:nth-child(1) { --n: 0; } .intro-title .tile:nth-child(2) { --n: 1; } .intro-title .tile:nth-child(3) { --n: 2; } .intro-title .tile:nth-child(4) { --n: 3; } .intro-title .tile:nth-child(5) { --n: 4; } .intro-title .tile:nth-child(6) { --n: 5; } .intro-title .tile:nth-child(7) { --n: 6; } .intro-title .tile:nth-child(8) { --n: 7; } 
+.intro.clash .intro-title .tile { animation: tile-hop .36s steps(3) calc(.12s + var(--n, 0) * .045s), jitter .5s steps(1) infinite; }
+@keyframes tile-hop { 40% { translate: 0 -16px; rotate: calc(var(--r) * -2); } }
+.intro.done .frame { animation: cam 18s ease-in-out infinite alternate; }
+.intro.done .f-vex { animation-direction: alternate-reverse; }
+@keyframes cam { from { scale: 1; } to { scale: 1.025; } }
+.dust { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: calc(.55 - var(--p, 0));
+  background:
+    radial-gradient(circle, rgb(243 230 207 / .7) 1.2px, transparent 2px) 0 0 / 190px 170px,
+    radial-gradient(circle, rgb(243 230 207 / .45) 1px, transparent 1.8px) 60px 90px / 260px 230px,
+    radial-gradient(circle, rgb(255 110 40 / .5) 1.4px, transparent 2.2px) 120px 30px / 330px 290px;
+  -webkit-mask: linear-gradient(160deg, transparent 18%, #000 40%, #000 62%, transparent 85%); mask: linear-gradient(160deg, transparent 18%, #000 40%, #000 62%, transparent 85%);
+  animation: dust 26s linear infinite; }
+@keyframes dust { to { background-position: 190px -340px, 320px -370px, 450px -550px; } }
+@media (prefers-reduced-motion: reduce) { .intro.done .frame, .dust, .intro.clash * { animation: none !important; } }
+
+/* ================= intro -> machine: one smooth move, driven by --p (0 = intro, 1 = machine) =================
+   The rivals sit in a fixed layer and walk from their frames to either side of the machine, shrinking a little;
+   the frames drift apart and fade, the name and lines shrink away, and the machine grows in. Past the machine,
+   the layer scrolls away with the page (--lift). */
 .cast {
-  --kh0: calc((100svh - 64px) * .74); --kh1: calc((100svh - 64px) * .8);
+  --kh0: calc((100svh - 64px) * .86); --kh1: calc((100svh - 64px) * .8);
   --kh: calc(var(--kh0) + (var(--kh1) - var(--kh0)) * var(--p, 0));
   --mw: min(1240px, calc(100vw - 2 * var(--edge)), calc((100svh - 64px - 178px) * 1586 / 1022));
   position: fixed; z-index: 3; left: 0; right: 0; top: 64px; height: calc(100svh - 64px); pointer-events: none;
   transform: translateY(var(--lift, 0px));
 }
-.cast .k-brick { height: calc(var(--kh) * .84); left: calc(clamp(10px, 2vw, 40px) * (1 - var(--p, 0)) + max(0px, 50% - var(--mw) / 2 - .62 * var(--kh)) * var(--p, 0)); }
-.cast .k-rush { right: calc(clamp(10px, 2vw, 40px) * (1 - var(--p, 0)) + max(0px, 50% - var(--mw) / 2 - .46 * var(--kh)) * var(--p, 0)); }
-.intro .arc, .intro .chrome-logo, .intro .arc-prompt, .intro .arc-actions { opacity: calc(1 - var(--p, 0) * 1.6); }
-.intro .arc { scale: calc(1 - var(--p, 0) * .25); }
+.cast .k-vex { left: calc(clamp(16px, 3vw, 64px) * (1 - var(--p, 0)) + max(0px, 50% - var(--mw) / 2 - .62 * var(--kh)) * var(--p, 0)); }
+/* in the intro Vex stands a little higher so his head touches the frame's top edge */
+.cast .k-vex { bottom: calc(1vh + 9.4% * (1 - var(--p, 0))); }
+.cast .k-rush { right: calc(clamp(16px, 3vw, 64px) * (1 - var(--p, 0)) + max(0px, 50% - var(--mw) / 2 - .46 * var(--kh)) * var(--p, 0)); }
+.intro .f-rush { translate: calc(var(--p, 0) * 22vw) calc(var(--p, 0) * -10vh); opacity: calc(1 - var(--p, 0) * 1.4); }
+.intro .f-vex { translate: calc(var(--p, 0) * -22vw) calc(var(--p, 0) * 10vh); opacity: calc(1 - var(--p, 0) * 1.4); }
+.vs-title { scale: calc(1 - var(--p, 0) * .45); opacity: calc(1 - var(--p, 0) * 1.7); }
+.line-rush { translate: calc(var(--p, 0) * 12vw) 0; opacity: calc(1 - var(--p, 0) * 2.2); }
+.line-vex { translate: calc(var(--p, 0) * -12vw) 0; opacity: calc(1 - var(--p, 0) * 2.2); }
+.intro-cue { opacity: calc(1 - var(--p, 0) * 3); }
 .spin .slot { scale: calc(.84 + .16 * var(--p, 1)); }
 /* the machine's steps and buttons sit above the rivals, so feet never cover them */
 .slot-under { position: relative; z-index: 5; }
 .spin-lede { margin: 0; font-family: var(--type); font-size: clamp(14px, 1.15vw, 17px); color: var(--cream); text-shadow: 0 2px 0 var(--ink); }
 
-/* smaller screens: the screen takes the width and the two rivals step aside */
+/* narrow screens: the rivals are hidden (see .kid), so the frames go and the name stands alone */
+/* smaller screens: the same diagonal face-off, scaled down. The rivals stop riding the scroll and sit
+   in the intro: Rush top-right, Vex bottom-left, the name across the middle, each line beside its speaker */
 @media (max-width: 1180px) {
   #main { position: relative; }
+  .intro { min-height: 560px; }
   .cast { position: absolute; top: 0; height: max(560px, calc(100svh - 64px)); transform: none; overflow: clip; }
-  .cast .kid { display: none; }
-  .arc-bezel { max-height: none; width: min(100%, 860px); height: auto; }
+  .cast .kid { display: block; }
+  .cast .k-rush { right: 2vw; left: auto; top: 3%; bottom: auto; height: 46%; }
+  .cast .k-vex { left: 2vw; right: auto; bottom: 1%; height: 52%; }
+  .vs-title { left: 50%; top: 50%; rotate: 14deg; width: 92vw; }
+  .bit { display: none; }
+  .mark.hero { font-size: min(8.6vw, 7cqh, 64px); }
+  .intro-line { justify-self: center; white-space: normal; max-width: 34ch; }
+  .line { font-size: clamp(20px, 3.6vw, 34px); }
+  .line-rush { left: 5%; right: auto; top: 6%; transform: rotate(-3deg); text-align: left; }
+  .line-vex { left: auto; right: 5%; top: auto; bottom: 18%; transform: rotate(-3deg); text-align: right; white-space: normal; }
+  @keyframes shake { 33% { translate: calc(-50% - 8px) calc(-50% + 5px); } 66% { translate: calc(-50% + 7px) calc(-50% - 4px); } }
 }
 @media (max-width: 760px) {
-  .intro { height: auto; min-height: 0; grid-template-rows: auto auto auto auto; gap: 16px; padding-top: 22px; padding-bottom: 30px; }
-  .arc-prompt kbd { font-size: .8em; }
-  .arc-hud { gap: 6px; } .arc-chip { font-size: 11px; padding: 2px 8px; } .arc-chip em { font-size: 15px; }
+  .cast .k-rush { height: 38%; } .cast .k-vex { height: 44%; }
+  .line-rush { top: 8%; max-width: 52vw; } .line-vex { bottom: 20%; max-width: 50vw; }
+  .vs-title { rotate: 10deg; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sky-grid, .star, .crt, .blink, .intro.goal .arc-bezel { animation: none !important; }
+  .intro.playing *, .intro.playing ~ .cast *, .intro-cue { animation: none !important; opacity: 1; }
 }

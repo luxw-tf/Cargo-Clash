@@ -229,11 +229,11 @@ html.on-home { scroll-behavior: smooth; scroll-padding-top: 76px; background: #0
 /* character + her torn sheet are one figure, so they wobble and move as a single piece of paper;
    the sheet image is padded 70px around the cast art, placed in % of the figure's own box */
 .qd-fig { position: absolute; left: 50%; bottom: 0; height: 92%; translate: -50% 0; animation: jitter .5s steps(1) infinite; transition: translate .15s steps(2); }
-.qd-dot { aspect-ratio: 468 / 597; } .qd-vex { aspect-ratio: 449 / 598; }
+.qd-dot { aspect-ratio: 468 / 597; } .qd-brick { aspect-ratio: 412 / 505; height: 80%; }
 .qd-kid { position: relative; display: block; height: 100%; width: auto; filter: drop-shadow(9px 11px 0 rgb(0 0 0 / .5)); }
 .qd-back { position: absolute; width: auto; max-width: none; filter: drop-shadow(9px 11px 0 rgb(0 0 0 / .45)); }
 .qd-dot .qd-back { left: -14.96%; top: -11.73%; height: 123.45%; }
-.qd-vex .qd-back { left: -15.59%; top: -11.71%; height: 123.41%; }
+.qd-brick .qd-back { left: -16.99%; top: -13.86%; height: 127.72%; }
 .qd-key { position: absolute; left: 50%; bottom: -14px; translate: -50% 0; z-index: 2; }
 .qd-side.armed .qd-fig { translate: -50% -10px; }
 .qd-side.won .qd-fig { translate: -50% -26px; }
@@ -264,9 +264,3 @@ html.on-home { scroll-behavior: smooth; scroll-padding-top: 76px; background: #0
   .snd { font-size: 0; } .snd b { font-size: 13px; }
   .snd + .nav-cta { margin-left: 8px; }
 }
-
-/* Y2K nav: a glossy dark-violet bar with a candy call to action */
-.topnav { background: linear-gradient(180deg, #2a1870 0%, #170c45 60%, #0f0832 100%); box-shadow: 0 3px 0 #0d0b2e, inset 0 1px 0 rgb(255 255 255 / .25), 0 8px 20px rgb(0 0 0 / .4); }
-.nav-links a { color: #e8e2ff; }
-.nav-links a:hover { color: #c6ff2e; text-shadow: 0 0 10px rgb(198 255 46 / .7); }
-.topnav .nav-cta { border-radius: 99px; clip-path: none; background: linear-gradient(#f2ff9e, #b6ee12 55%, #8ccc00); box-shadow: 0 0 0 2px #0d0b2e, 0 4px 0 #0d0b2e; }
